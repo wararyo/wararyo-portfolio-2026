@@ -1,0 +1,371 @@
+# 実装計画
+
+> **状態:** 第2版（2026-11-27。コンテンツを最初からMarkdown / MDXにし、リポジトリを公開・非公開の2つに分ける構成に改めた）
+> **前提とする文書:**
+> - [実装コンセプト](concept.md)（以下「コンセプト」）
+> - [Figmaデザイン案との差分整理](figma-alignment.md)（以下「差分整理」。決定事項D1〜D32、未決事項U1〜U9）
+
+---
+
+## 1. 進め方
+
+- **順番:** コンテンツが先、WebGLは後（コンセプト17章）。PCが先、モバイルは後（D11）。音声は公開の直前（D30）。
+- **各フェーズは「動く状態」で終える。** フェーズの終わりにプレビューでデスクトップの見た目を確認し、wararyoさんの確認を得てからコミットする（コンセプト17章の8）。
+- **コンテンツの作業は並行して進める。** 本文、ひとことの説明、3Dモデルなどはwararyoさんの作業になる。どのフェーズまでに何が要るかを7章にまとめる。
+- **プロトタイプはコピーしない。** 検証済みの知見とコードを、モジュールの境界とテストを設計し直して移す（コンセプト17章の7）。
+
+フェーズの全体像:
+
+| フェーズ | 内容 | 終わったときの状態 |
+|---|---|---|
+| 0 | 準備 | `.htaccess`の動作、バージョン、2つのリポジトリが揃い、Contentfulの34件がMarkdownになっている |
+| 1 | 静的サイトの骨格 | WebGLもデザインもない状態で、すべての公開先のサイトがビルドできる |
+| 2 | PCのデザイン | Figmaどおりの見た目。Archiveの絞り込み、作品のモーダル、Contactが動く。ヒーローとFeaturedは静止画 |
+| 3 | WebGL | ヒーローとFeaturedの3Dモデルが動く |
+| 4 | モバイル | モバイルのデザインが入る |
+| 5 | 音声 | イントロ画面、BGM、SEが入る |
+| 6 | 公開 | `work.wararyo.com`が新しいサイトになり、Privateも配布できる。最初の公開はFTPで手動で行う |
+| 7 | 自動公開 | コンテンツのリポジトリへのpushで、ビルドから公開までが自動で行われる |
+
+---
+
+## 2. 技術構成
+
+| 項目 | 採用 | 備考 |
+|---|---|---|
+| Node.js | 24 LTS | `.nvmrc`と`package.json#engines`で固定。Astro 7は22.23.4以上が必要。手元は現在v23.9.0なので切り替える |
+| Astro | 7.4系（2026-11-27時点の最新は7.4.13） | Phase 0のADRで確定 |
+| TypeScript | 6.0系 | 最新は7.0.2だが、`@astrojs/check`（0.9.12）が対応しているかを確認してから上げる |
+| Three.js | r187（0.187） | プロトタイプと同じ |
+| コンテンツ | Astroのコンテンツコレクション（`glob`ローダー）+ `@astrojs/mdx` | 場所は環境変数`CONTENT_DIR`で受け取る。frontmatterをスキーマ（`astro/zod`）で検証する |
+| 本文の部品 | YouTube・SoundCloudの埋め込み（押すと読み込む形）、画像、ギャラリーなど | `.md`では記法から、`.mdx`では部品として使う |
+| 画像 | `astro:assets` | コンテンツのリポジトリの画像を、ビルド時に最適化して自分のサーバーから配信する |
+| 単体テスト | Vitest | データの変換、絞り込みのロジック、公開先の振り分け |
+| E2Eテスト | Playwright | JSなし、モーダル、Archive、reduced-motion、WebGLのフォールバック |
+| CI | GitHub Actions | サイトのリポジトリはテストだけ。ビルドと公開はコンテンツのリポジトリで行う |
+| クライアントのJS | Vanilla TypeScript | フレームワークは入れない（コンセプト15章） |
+
+---
+
+## 3. リポジトリの構成
+
+リポジトリは2つに分ける（コンセプト12.9、差分整理D32）。**サイトのリポジトリは、コンテンツのリポジトリを一切参照しない。**
+
+### 3.1 サイトのリポジトリ（公開。このリポジトリ）
+
+```text
+.
+├─ docs/                          設計文書（この文書など）、docs/adr/
+├─ fixtures/content/              テスト用のダミーの作品と公開先の設定（コンテンツのリポジトリと同じ形）
+├─ public/
+│  ├─ models/                     PublicのFeaturedの3Dモデル（.glb）
+│  └─ images/                     静的フォールバックの画像、godray
+├─ scripts/
+│  ├─ build-all.ts                すべての公開先のビルド
+│  ├─ verify-build.ts             ビルド後の検査（4.3）
+│  └─ htaccess.ts                 .htaccessの生成
+├─ src/
+│  ├─ content.config.ts           コンテンツコレクションの定義（CONTENT_DIRから読む）
+│  ├─ lib/
+│  │  ├─ content/                 スキーマ、参照の検証、エラーの報告
+│  │  ├─ markdown/                remark・rehypeのプラグイン、本文の部品
+│  │  ├─ audience.ts              公開先の判定と、作品の振り分け
+│  │  └─ works.ts                 主カテゴリー、関連作品、並び順
+│  ├─ data/
+│  │  ├─ capabilities.ts          スキルの6項目（Used inは公開先の設定から読む）
+│  │  └─ categories.ts            カテゴリーの名前、色、表示順
+│  ├─ components/
+│  │  ├─ home/                    Hero、Featured、Capabilities、Archive
+│  │  ├─ featured/                汎用のFeaturedのカードと、PublicのFeaturedの作品ごとの設定
+│  │  ├─ work/                    作品ページの部品（WorkDetail、RelatedWorks、WorkMeta）
+│  │  ├─ mdx/                     本文の部品（YouTube、SoundCloud、Gallery）
+│  │  └─ common/                  WorkCard、Dialog、Button、SectionHeading
+│  ├─ layouts/BaseLayout.astro    メタデータ、OGP、アナリティクス
+│  ├─ pages/
+│  │  ├─ index.astro
+│  │  ├─ [category]/[work].astro
+│  │  └─ 404.astro
+│  ├─ scripts/                    クライアントのJS（archive.ts、work-modal.ts、contact.ts、intro.ts、audio.ts）
+│  ├─ webgl/                      WebGL（6章）
+│  └─ styles/                     tokens.css、global.css
+├─ tests/
+│  ├─ unit/
+│  └─ e2e/
+└─ .github/workflows/test.yml     astro check、単体テスト、E2E、fixturesでのビルド
+```
+
+### 3.2 コンテンツのリポジトリ（非公開）
+
+名前は、中身が推測できないものにする（Phase 0で決める）。
+
+```text
+.
+├─ works/
+│  └─ <slug>/
+│     ├─ index.md または index.mdx   frontmatter（コンセプト6.2）と本文
+│     └─ *.jpg / *.png / *.webp       その作品の画像
+├─ audiences/
+│  ├─ public.yaml                 Featuredの作品の並び、CapabilitiesのUsed in
+│  └─ <id>.yaml                  限定公開の公開先ごとに1つ（数と名前はサイトのリポジトリには書かない）
+├─ private-featured/
+│  └─ <slug>/                     PrivateのFeaturedのデータ（紹介文、ボタン、モデルのパス、カメラや動きのパラメーター）と3Dモデル
+├─ tools/
+│  └─ export-contentful.ts        Contentfulからの移行のスクリプト（Phase 0で一度だけ使う）
+└─ .github/workflows/deploy.yml   サイトのリポジトリを取り込んでビルド・検査・公開する
+```
+
+- **公開先の設定（`audiences/`）をコンテンツのリポジトリに置く理由:** PrivateのFeaturedやUsed inには、Publicに載せない作品のslugが入り、Privateの場所（`base`）も秘密のため。サイトのリポジトリには、`fixtures/`にダミーの設定だけを置く。
+- **PublicのFeatured（CapsuleChord、MameJog）の作品ごとの設定と3Dモデルは、サイトのリポジトリに置く。** 公開して困るものではなく、WebGLのコードと一緒に開発するため。PrivateのFeaturedは同じ汎用のカードで描く。
+
+---
+
+## 4. 公開先とビルド
+
+### 4.1 環境変数
+
+| 名前 | 内容 | 置き場所 |
+|---|---|---|
+| `CONTENT_DIR` | コンテンツのリポジトリの場所。未指定なら`fixtures/content/` | ローカル、コンテンツのリポジトリのCI |
+| `SITE_AUDIENCE` | `public`、または`audiences/`に定義した限定公開のid | ビルドのスクリプトが設定する |
+| `HTPASSWD_PATH` | サーバー上の`.htpasswd`の絶対パス | 同上 |
+| `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_PATH`、SSHの秘密鍵 | サーバーへの送信（Phase 7から） | コンテンツのリポジトリのCIのsecretだけ |
+
+サイトのリポジトリには秘密の値を一切置かない。`.env.example`に名前だけを書く。
+
+### 4.2 ビルド
+
+- サイトのリポジトリの`npm run build:all`で、`audiences/`に定義したすべての公開先をビルドし、`dist/<id>/`へ出力する。公開先ごとに`npm run build -- --audience <id>`でも実行できる。
+- Privateのビルドでは、Astroの`base`を`audiences/<id>.yaml`の`base`にし、すべてのリンクをその中に収める。全ページに`<meta name="robots" content="noindex, nofollow">`を入れ、sitemapを出さない。
+- Privateの`.htaccess`（Basic認証、`X-Robots-Tag`）は、ビルド時に`dist/<id>/`へ書き出す。
+- 下書き（`draft: true`）の作品は、開発サーバーでは表示し、ビルドの出力には含めない。
+
+### 4.3 ビルド後の検査（`scripts/verify-build.ts`）
+
+ビルドのたびに実行し、1つでも失敗したら公開しない。
+
+- **Privateの内容の漏れ:** `dist/public/`のHTML・JS・CSS・ファイル名に、Publicに載らない作品のslug・作品名、`private-featured/`の内容、PrivateのFeaturedのモデルのファイル名が含まれない。比べる対象は、コンテンツのリポジトリから組み立てる。
+- **下書きの漏れ:** どの公開先の出力にも、下書きの作品が含まれない。
+- **内部リンク:** すべての`href`・`src`が、出力の中の実在するファイルを指す。Privateのビルドでは、Privateの場所の外を指さない。
+- **メタデータ:** すべてのページに、一意の`<title>`、`description`、canonical、OGP（title / description / image）がある。OGPの画像が実在する。
+- **sitemapとrobots:** Publicにはあり、Privateにはない。
+
+### 4.4 CI
+
+| リポジトリ | きっかけ | 内容 |
+|---|---|---|
+| サイト（公開） | push、Pull Request | `astro check`、単体テスト、E2E、`fixtures/`での`build:all`と検査 |
+| コンテンツ（非公開） | `main`へのpush、手動実行 | 1. 自分をチェックアウト 2. サイトのリポジトリをチェックアウト（手動実行では取り込むコミットやタグを指定できる。指定がなければ`main`の最新） 3. `build:all` 4. 検査 5. サーバーへ送る（Phase 7から。それまではビルドと検査だけ） 6. 使った2つのリポジトリのコミットを、実行の記録に残す |
+
+サイトのリポジトリから、コンテンツのリポジトリのCIを自動で起動することはしない（起動用のトークンと非公開のリポジトリの名前を、公開側に置くことになるため）。サイトのコードを公開したいときは、コンテンツのリポジトリのCIを手動で実行する。
+
+---
+
+## 5. フェーズの詳細
+
+### Phase 0: 準備
+
+| # | 作業 | 担当 | 備考 |
+|---|---|---|---|
+| 0-1 | `.htaccess`の動作確認（FTPで）: テスト用のフォルダに、Basic認証と`Header set`を書いた`.htaccess`と`index.html`を置き、パスワードを聞かれるか、ヘッダーが付くかを確かめる。`.htpasswd`に書くサーバー上の絶対パスは、`<?php echo __DIR__;`だけのPHPファイルを一時的に置いて調べ、すぐに消す。終わったらテスト用のフォルダごと消す。あわせて、ドキュメントルートと、その外に`.htpasswd`を置ける場所があるかを確かめる | wararyo（Claudeが`.htaccess`と手順書を用意） | Basic認証や404、ヘッダーの前提になるので、最初に確かめる。SSHとGitHub Actionsからの送信はPhase 7で確かめる |
+| 0-2 | ADR-0001: Node.js、Astro、TypeScript、Three.jsのバージョンを決めて記録する | Claude | `docs/adr/` |
+| 0-3 | サイトのリポジトリをGitHubに**公開**で作る。公開の前に、`docs/`に公開したくない内容がないかを確認する | wararyo（作成と確認）、Claude（`.gitignore`、`.env.example`、`.nvmrc`） | |
+| 0-4 | コンテンツのリポジトリをGitHubに**非公開**で作る。名前を決める | wararyo | |
+| 0-5 | Contentfulからの移行: `tools/export-contentful.ts`で34件を`works/<slug>/index.md`と画像に書き出す。本文中のHTMLを記法や部品に置き換え、`pick-up`を除き、カテゴリーをコンセプト6.2の一覧に合わせる | Claude（スクリプト）、wararyo（実行と内容の確認） | 項目の対応表は作品の棚卸し（非公開）。移した後はContentfulで編集しない |
+| 0-6 | `fixtures/content/`: テスト用のダミーの作品（Public・Private・下書き・複数カテゴリー・埋め込みありなど、条件ごとに数件）と公開先の設定 | Claude | |
+
+**完了条件:** サーバーで`.htaccess`によるBasic認証とヘッダーの設定が使えると分かっている。バージョンが記録されている。2つのリポジトリがあり、コンテンツのリポジトリに34件のMarkdownと画像が入っている。
+
+### Phase 1: 静的サイトの骨格
+
+WebGLもデザインもない状態で、サイトの構造とデータの流れを完成させる。
+
+| # | 作業 |
+|---|---|
+| 1-1 | Astroのプロジェクトを作る。`astro check`、Vitest、Playwright、サイトのリポジトリのCIを用意する |
+| 1-2 | コンテンツコレクション: `CONTENT_DIR`の`works/`を読み、frontmatterをスキーマで検証する。違反があればファイル名を示してビルドを失敗させる |
+| 1-3 | 公開先の振り分け: `audiences/<公開先>.yaml`を読み、`audience`で作品を絞る。Featured・Used inに書いたslugが、その公開先に存在しなければビルドを失敗させる |
+| 1-4 | 作品の扱い: 主カテゴリー（`categories`の先頭）、URL（`/:category/:work/`）、関連作品（主カテゴリーが同じ作品、Featuredを含む、新しい順）、下書きの除外 |
+| 1-5 | 本文: MDXの部品（YouTube・SoundCloudを押すと読み込む形、画像、ギャラリー）、Markdownで許可する要素 |
+| 1-6 | 画像: `astro:assets`で最適化し、`srcset`を出す。代替テキストが空ならビルド時に警告する |
+| 1-7 | ページ: Home（ヒーローの文字、Featured、Capabilities、Archiveの一覧）、作品ページ、404。見た目は最小限 |
+| 1-8 | メタデータ: title、description、canonical、OGP、Twitter Card、JSON-LD（Home: ProfilePage、作品: CreativeWork）、sitemap、robots.txt、favicon |
+| 1-9 | すべての公開先のビルド、ビルド後の検査（4章） |
+| 1-10 | コンテンツのリポジトリのCI（ビルドと検査まで。サーバーへの送信はPhase 7） |
+
+**移したコンテンツについて対応すること:**
+
+- 本文のMarkdownに直接書かれていたHTML（`<iframe>`、`<img>`、`<a>`）は、移行のスクリプトでMarkdownの記法や部品に置き換える（YouTubeの`<iframe>`は5件の作品で使われていた）。置き換えられないものは、許可する要素として扱う（コンセプト6.5）。
+- 作品の`embed`（YouTube 17件、SoundCloud 1件）を作品ページでどう見せるか（メイン画像の場所に置くか、画像の下に置くか）。外部の埋め込みはCookieを発生させるので、押すまで読み込まない（サムネイルを表示し、押すと再生）形にする（コンセプト6.5、12.7）。
+- 画像の比率: 現在の`eyecatch`はすべて16:9。Archiveのカードの画像（約4:3）と、作品ページのメイン画像（約2.25:1）では切り抜かれる。切り抜く位置を作品ごとに指定するか、中央で切るかを決める。
+
+**テスト:**
+
+- 単体: スキーマの検証、主カテゴリーとURL、関連作品、公開先の振り分け、下書きの除外、本文の部品の置き換え
+- E2E（JSなし）: Homeから全作品のページへリンクで移動できる。作品ページを直接開ける。404が返る
+- 検査: `fixtures/`のPrivateのダミーの作品が、Publicの出力に入っていない
+
+**完了条件:** `fixtures/`と本物のコンテンツの両方で`build:all`と検査が通る。JSを切ったブラウザで、全作品を閲覧できる。
+
+### Phase 2: PCのデザイン
+
+| # | 作業 | 備考 |
+|---|---|---|
+| 2-1 | デザインのトークン: 色、文字の大きさ、余白、角丸。Figmaの正確な値を使う | 差分整理4章の値は近似 |
+| 2-2 | 共通の部品: ボタン、セクションの見出し（英字ラベル + 日本語）、WorkCard、Dialog | |
+| 2-3 | Hero（静止画）: 文字の配置、静的フォールバックの画像（Orbは左）、godrayをCSSで重ねる、「SCROLL」、左上の「戻る」でロゴだけの場面に切り替える | D6、D22。WebGLなしでも動く |
+| 2-4 | Featured（静止画）: 汎用のカード（作品名、ひとことの説明、紹介文、ボタン、レンダリング画像がカードからはみ出す配置）と、PublicのFeaturedの作品ごとの設定 | D10、D28。PrivateのFeaturedも同じカードで描けることを`fixtures/`で確かめる |
+| 2-5 | Capabilities | D9 |
+| 2-6 | Archive: カードの一覧、絞り込み（カテゴリー・発表時期とも一つだけ選ぶ）、検索、並び替え、URLのクエリとの同期、該当なしの表示、`aria-live` | D4、D26 |
+| 2-7 | 作品ページ: 単体のページのデザイン | D8 |
+| 2-8 | 作品のモーダル: `fetch`して本文を取り出し、`<dialog>`で開く。`pushState`、戻るボタン、Esc、フォーカスの移動、背景のスクロールの固定、先読み、モーダルの中での作品の移動、「もっと見る」 | 差分整理2.3、D14 |
+| 2-9 | Contactのモーダル | D13 |
+| 2-10 | フッター（U6の結論しだい）、404のデザイン | |
+
+**テスト（E2E）:**
+
+- Archive: 絞り込み・検索・並び替えの結果、URLのクエリから状態を復元できる、戻るボタン
+- 作品のモーダル: 開く、閉じる（3通り）、URLとタイトルが変わって戻る、閉じた後にフォーカスがリンクへ戻る、モーダルを開いたまま再読み込みすると単体のページになる、「もっと見る」でArchiveが絞り込まれる
+- Contact: 開閉、フォーカス
+- キーボードだけで、すべての操作ができる
+
+**完了条件:** デスクトップでFigmaのデザインと見比べて確認が取れている。
+
+### Phase 3: WebGL
+
+| # | 作業 | 備考 |
+|---|---|---|
+| 3-1 | プロトタイプのモジュールを`src/webgl/`へ移す（6章） | |
+| 3-2 | rendererを共有する仕組み: 1つのcanvasに、ヒーローとFeaturedの各モデルを`setViewport`/`setScissor`で描く。見えている間だけ描く | 最初に試作してcanvasの重ね方を決める（差分整理2.7） |
+| 3-3 | ヒーロー: Orbを左へ、godrayを背景のパスで加算、群れの横断の導入、ロゴが現れる演出、ロゴだけの場面 | D5、D6 |
+| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt + KTX2、近づいてから読み込む、画像からの切り替え、動き（U4の結論しだい）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10 |
+| 3-5 | 止める条件: ヒーローが画面外、作品のモーダルを開いている、タブが非表示、reduced-motion（途中で変わった場合も） | |
+| 3-6 | フォールバック: WebGL2なし、読み込みの失敗、シェーダーの失敗、context lost、品質の最低の段でも20fpsに届かない（プロトタイプで未実装だった動作を実装する） | コンセプト8.7 |
+| 3-7 | 性能の計測: ヒーローとFeaturedを同時に描いたときを含め、デスクトップ、Android、iPad、iPhone（U8）で測る | コンセプト8.10の採用ゲート |
+
+**テスト:**
+
+- E2E（SwiftShader。正しさの確認だけに使う）: WebGLが準備できたらcanvasに切り替わる、reduced-motionでは始まらない、WebGLを無効にすると静止画のまま、`webglcontextlost`で静止画へ戻る、ページを離れるときに解放される
+- 実機: 屈折の見え方（前景の群れが球の中に映り込まない）、フレームレート、Long Task
+
+**完了条件:** コンセプト8.10の採用ゲートを満たす。満たせない部分は、静止画で公開できる状態にしておく。
+
+### Phase 4: モバイル
+
+| # | 作業 | 担当 |
+|---|---|---|
+| 4-1 | モバイルのデザイン | wararyo（Figma） |
+| 4-2 | レスポンシブの実装。WebGLの構図（Orbの位置）、Featuredのモデルの配置、モーダル、Archiveの絞り込み | Claude |
+| 4-3 | 320×568の縦画面、568×320の横画面、タッチ操作、実機での確認 | 両方 |
+
+### Phase 5: 音声
+
+| # | 作業 | 備考 |
+|---|---|---|
+| 5-1 | BGMとSEの素材: 形式（Opus/AAC）、容量の上限、ループのつなぎ目 | wararyo（制作） |
+| 5-2 | イントロ画面: 「音ありで続行」「音なしで続行」「スキップ」、出す条件（JSとWebGLが使えるとき）、イントロを見たかの記録と前回の音の設定（`localStorage`） | D7、D23 |
+| 5-3 | Web Audio: BGMのフェードイン・アウト、群れの横断に合わせたSE、音のオン／オフのボタン、タブが非表示のときの扱い | 差分整理2.1 |
+| 5-4 | 「もっと見る」からHomeへ来たときの扱い | U7 |
+
+### Phase 6: 公開
+
+最初の公開は、ローカルでビルドと検査をしてから、FTPで手動で送る。
+
+| # | 作業 | 担当 |
+|---|---|---|
+| 6-1 | アナリティクス（U5の結論しだい）。公開先を区別して記録する。プライバシーについての記載 | Claude |
+| 6-2 | `.htaccess`: キャッシュ（コンセプト12.5）、セキュリティヘッダー（12.7）、404 | Claude |
+| 6-3 | 公開の手順書: 送る前の確認、送る先（`dist/public/`をドキュメントルートへ、Privateの出力をそれぞれの場所へ）、`.htpasswd`の置き場所、戻す手順 | Claude |
+| 6-4 | Privateの準備: `.htpasswd`を作り、見せる相手ごとのID・パスワードを用意する。`.htpasswd`は公開ディレクトリの外に置く | wararyo |
+| 6-5 | ローカルで`build:all`とビルド後の検査を実行し、通ったものだけを送る。CIがない間は、これがPrivateの内容の漏れを防ぐ唯一の確認になる | wararyo（Claudeが実行を手伝う） |
+| 6-6 | 現行サイトのファイル（`index.php`、`ogp.php`など）をダウンロードしてバックアップを取ってから、FTPで置き換える。FTPクライアントの同期で、サーバーにしかないファイルを消す設定にするときは、Privateの場所や`.htpasswd`を巻き込まないよう対象を確認する | wararyo |
+| 6-7 | Contentfulの古いトークンを無効にし、古いトークンで読めないことを確かめる。Contentfulのスペースは、控えとして残すか消すかを決める | wararyo |
+| 6-8 | 公開後の確認: Home、主要な作品、Archive、404、sitemap、robots、OGPの画像、Privateの認証 | 両方 |
+
+**完了条件:** `work.wararyo.com`が新しいサイトになっている。Privateが認証付きで開ける。古いトークンが無効になっている。
+
+### Phase 7: 自動公開
+
+公開の後、コンテンツのリポジトリへのpushで公開まで自動で行われるようにする。
+
+| # | 作業 | 担当 |
+|---|---|---|
+| 7-1 | サーバーの確認: SSHで入れるか、GitHub Actionsから鍵で入れるか、rsyncが使えるか（U3） | wararyo（Claudeが確認手順を用意） |
+| 7-2 | 送り方を決める（rsync over SSH、使えなければSFTPやFTPS）。SSHの鍵を作り、サーバーとコンテンツのリポジトリのsecretに登録する | wararyo（Claudeが手順を用意） |
+| 7-3 | コンテンツのリポジトリのCIに、サーバーへの送信を足す。送る前にサーバーの中身をバックアップし、前の版へ戻す手順も用意する。Privateの場所と`.htpasswd`を消さないよう、送る対象を限定する | Claude |
+| 7-4 | 試しに一度CIから公開し、6-8と同じ確認をする | 両方 |
+
+**完了条件:** コンテンツのリポジトリへのpushと手動実行で、ビルド・検査・公開が行われる。
+
+---
+
+## 6. プロトタイプからの移植
+
+プロトタイプ（`wararyo-work-2026-prototype`の`src/scripts/`）のモジュールと、移す先。
+
+| プロトタイプ | 移す先 | 変えること |
+|---|---|---|
+| `orbital.ts`（全体の制御、860行） | `webgl/hero/HeroScene.ts`、`webgl/core/Stage.ts` | rendererを外から受け取り、Featuredと共有する。Orbの位置を左へ。イントロ画面との連携の口を用意する |
+| `orb.ts` | `webgl/hero/orb.ts` | |
+| `flock.ts`（1612行） | `webgl/hero/flock/` | Boids、Ribbon、導入の曲線に分ける |
+| `dust.ts`、`bloom.ts`、`constellation.ts` | `webgl/hero/` | |
+| `concept.ts`（背景の色など） | `webgl/hero/background.ts` | godrayの加算を足す |
+| `quality.ts` | `webgl/core/quality.ts` | ヒーローとFeaturedの両方の負荷で判定する。最低の段でも届かないときの静止画への切り替えを実装する |
+| `gpu-timing.ts`、`intro-debug.ts` | `webgl/debug/` | 開発サーバーでだけ読み込む |
+| `pages/index.astro`の能力判定とフォールバック | `scripts/webgl-boot.ts` | |
+| — | `webgl/featured/ModelView.ts` | 新規。GLBの読み込み、見えている間だけ描く、画像との切り替え |
+
+コンセプト8.5の原則（ジオメトリを作り直さない、大きな定数配列を頂点シェーダーで可変の添字で読まない、フレームレートに依存しない更新、確実な解放）はそのまま守る。
+
+---
+
+## 7. コンテンツの作業（wararyoさん）
+
+作品のファイルは、すべてコンテンツのリポジトリに書く。フェーズに合わせて、次のものが要る。
+
+| いつまでに | 内容 |
+|---|---|
+| Phase 0の終わり | 移行したMarkdown（34件）の確認、カテゴリーの結論（U2） |
+| Phase 2の開始 | CapsuleChordの本文（作品ページのデザインの確認に使う）、Featuredの紹介文（CapsuleChord、MameJog）、Featuredのレンダリング画像 |
+| Phase 2の途中 | 追加する15件のファイル（画像を含む）、全作品の`summary` |
+| Phase 3の開始 | CapsuleChordとMameJogの3Dモデル（`.glb`） |
+| Phase 5の前 | BGMとSE |
+| Phase 6の前 | MameJogの本文、Privateに載せる内容（非公開の文書）、リンク切れ・ゼロ幅スペース・小さい画像の修正、全作品の代替テキスト、MameJogのリポジトリの公開 |
+
+BGMとSEの制作は、公開の時期を左右する。Phase 3のころから並行して進めておくとよい。
+
+---
+
+## 8. 決めること
+
+着手の前、またはフェーズの中で決める。
+
+| # | 内容 | 決める時期 |
+|---|---|---|
+| 1 | `.htaccess`で何ができるか | Phase 0 |
+| 2 | コンテンツのリポジトリの名前 | Phase 0 |
+| 3 | カテゴリーの案（U2） | Phase 0 |
+| 4 | フッターを設けるか（U6） | Phase 2 |
+| 5 | Featuredの3Dモデルの動き（U4） | Phase 3 |
+| 6 | 「もっと見る」からHomeへ来たときのイントロ画面（U7） | Phase 5 |
+| 7 | アナリティクスのツール（U5） | Phase 6の前 |
+| 8 | Privateに載せる内容（U1。非公開の文書） | Phase 6の前 |
+| 9 | 自動公開の送り方（U3） | Phase 7 |
+
+決定済み: 音声は公開の前に入れる（D30）。コンテンツは最初からMarkdown / MDX（D31）。リポジトリは公開・非公開の2つに分ける（D32）。
+
+---
+
+## 9. リスクと対策
+
+| リスク | 対策 |
+|---|---|
+| Privateだけの内容がPublicに漏れる | Privateに関わるものはすべてコンテンツのリポジトリ（非公開）に置く。公開先ごとに別々にビルドし、ビルド後に検査する（4.3）。画像は自分のサーバーから配信する |
+| サイトのリポジトリ（公開）に、公開したくない情報が入る | 秘密の値はコンテンツのリポジトリのCIのsecretにだけ置く。サイトのリポジトリを公開する前と、`docs/`を更新したときに中身を確認する |
+| 2つのリポジトリの組み合わせが合わなくなる（frontmatterの項目を変えたときなど） | 項目を変えるときは、サイトのリポジトリで`fixtures/`と一緒に変え、コンテンツのリポジトリを直してから、CIで取り込むサイトのコードを進める。項目を増やすときは、しばらく省略できる形にする |
+| 古いContentfulのトークンが公開されたまま | Privateの作品はContentfulに入れないので漏れる心配はない。Phase 6で現行サイトを止めたら無効にする |
+| ヒーローとFeaturedのWebGLを同時に動かすと重い | rendererを共有し、見えている間だけ描く。品質の自動切り替えを両方の負荷で判定する。採用ゲートを満たせなければ、Featuredは静止画で公開する |
+| 3Dモデルや画像でリポジトリが大きくなる | 圧縮し、1モデルあたりの上限を決める。増えてきたらGit LFSを検討する |
+| サーバーで`.htaccess`が使えない | Phase 0でFTPを使って確認する。使えなければ、Privateの見せ方や認証の方式を変える（PHPでの認証、ホスティングの変更も含めて相談する） |
+| サーバーにSSHで入れず、自動公開ができない | Phase 7で確認する。使えなければSFTPやFTPSで送るか、手動の公開を続ける |
+| 公開の作業で現行サイトを壊す | 送る前に必ずバックアップを取り、戻す手順を用意してから置き換える。手動の公開では、ローカルでの検査を省かない |
+| コンテンツの作業が実装を待たせる | 7章の時期を目安に進め、間に合わない部分は仮の内容で実装を進める |

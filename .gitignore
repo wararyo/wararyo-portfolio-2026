@@ -1,0 +1,12 @@
+# 非公開の文書（コンテンツのリポジトリへ移すまでの置き場所）
+/private-docs/
+
+# 環境変数
+.env
+.env.*
+!.env.example
+
+# ビルドと依存
+node_modules/
+dist/
+.astro/
