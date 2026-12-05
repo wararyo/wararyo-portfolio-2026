@@ -18,9 +18,25 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], javaScriptEnabled: false },
     },
     {
+      // WebGL を切り、静止画の経路で確かめる（WebGL の有無で結果が変わらないように）
       name: 'chromium',
       testMatch: /with-js.spec.ts/,
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 960 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 960 },
+        launchOptions: { args: ['--disable-webgl', '--disable-webgl2'] },
+      },
+    },
+    {
+      // WebGL を SwiftShader（CPU で動く実装）で動かす。正しさの確認だけに使い、性能は見ない。
+      // --disable-gpu は付けない（コンセプト13.2）
+      name: 'chromium-webgl',
+      testMatch: /webgl.spec.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 960 },
+        launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
+      },
     },
   ],
   webServer: {

@@ -68,7 +68,7 @@ export function setupWorkModal(): void {
       depth += 1;
       history.pushState({ workModal: url, depth } satisfies ModalState, '', url);
     }
-    // Phase 3: ここで背後の WebGL の描画を止める
+    // 背後の WebGL の描画を止める（webgl-boot.ts が受ける）
     document.dispatchEvent(new CustomEvent('work-modal:open'));
   };
 

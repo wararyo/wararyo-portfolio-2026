@@ -1,7 +1,7 @@
 ---
 // Homeの背景（2026-12-05）。グラデーションとOrbを画面に固定し、スクロールしても付いてくる。
 // ヒーローを半分ほど過ぎたら、ぼかして本文の背景にする。
-// Phase 2では静止画（Concept-Transparent.png）。Phase 3でWebGLのcanvasをここに置く。
+// 初期のHTMLは静止画（Concept-Transparent.png）。WebGLが使えれば、webgl-boot.tsがcanvasを静止画の上に差し込む。
 import { Picture } from 'astro:assets';
 import concept from '../../assets/hero/concept-transparent.png';
 ---
@@ -44,6 +44,24 @@ import concept from '../../assets/hero/concept-transparent.png';
     translate: -50% -50%;
   }
 
+  /*
+   * WebGL の canvas（webgl-boot.ts が差し込む）。静止画の上に重ね、初回の描画が済んでから見せる。
+   * 失敗したら canvas ごと外し、静止画に戻る（コンセプト8.7）
+   */
+  .backdrop :global(.backdrop__canvas) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1s ease;
+  }
+
+  .backdrop[data-webgl='ready'] :global(.backdrop__canvas) {
+    opacity: 1;
+  }
+
   /* 幅の狭い画面での最低限（モバイルのデザインはPhase 4） */
   @media (max-width: 832px) {
     .backdrop__still :global(img),
@@ -55,6 +73,10 @@ import concept from '../../assets/hero/concept-transparent.png';
 </style>
 
 <script>
+  import { bootHeroWebGL } from '../../scripts/webgl-boot.ts';
+
+  bootHeroWebGL();
+
   // ヒーローが半分より上へ出たら、背景をぼかす
   const backdrop = document.querySelector<HTMLElement>('[data-backdrop]');
   const hero = document.querySelector<HTMLElement>('[data-hero]');
