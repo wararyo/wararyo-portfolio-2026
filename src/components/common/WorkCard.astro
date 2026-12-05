@@ -1,0 +1,32 @@
+---
+// 作品のカード（Archive、同じカテゴリの作品）
+import { Image } from 'astro:assets';
+import { getCategory } from '../../data/categories.ts';
+import type { Work } from '../../lib/site-data.ts';
+import { primaryCategory, workPath } from '../../lib/works.ts';
+
+interface Props {
+  work: Work;
+}
+const { work } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const category = getCategory(primaryCategory(work));
+---
+
+<article class="work-card" data-categories={work.data.categories.join(' ')} data-year={work.data.date.getFullYear()}>
+  <a href={`${base}${workPath(work)}`}>
+    <Image
+      src={work.data.eyecatch}
+      alt={work.data.eyecatchAlt}
+      widths={[320, 640]}
+      sizes="(min-width: 72rem) 18rem, 50vw"
+      loading="lazy"
+    />
+    <h3>{work.data.title}</h3>
+  </a>
+  {work.data.summary && <p>{work.data.summary}</p>}
+  <p class="work-card__meta">
+    <span>{category.name}</span>
+    <span>{work.data.date.getFullYear()}</span>
+  </p>
+</article>

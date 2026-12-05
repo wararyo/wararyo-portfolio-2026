@@ -1,0 +1,13 @@
+---
+// 作品のメインの埋め込み（frontmatter の embed）。本文の埋め込みと同じ形で出す
+import { embedView, type Embed } from '../../lib/markdown/embed.ts';
+
+interface Props {
+  embed: Embed;
+}
+const view = embedView(Astro.props.embed);
+---
+
+<div class={`embed embed--${view.type}`} data-embed={view.type} data-embed-src={view.playerUrl}>
+  <a class="embed__fallback" href={view.pageUrl} target="_blank" rel="noopener">{view.label}</a>
+</div>

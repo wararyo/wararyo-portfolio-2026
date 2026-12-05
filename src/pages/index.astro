@@ -1,0 +1,109 @@
+---
+// Home（実装計画1-7）。Phase 1では構造と導線だけを作り、見た目はPhase 2で整える
+import { Image } from 'astro:assets';
+import WorkCard from '../components/common/WorkCard.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CATEGORIES } from '../data/categories.ts';
+import { defaultOgImageUrl } from '../lib/og.ts';
+import { getSiteData } from '../lib/site-data.ts';
+import { workPath } from '../lib/works.ts';
+
+const { featured, capabilities, archive } = await getSiteData();
+const site = Astro.site!;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const description = '「あったら楽しいかも」を自分でカタチにしています。ハードウェア、ソフトウェア、Web、UI、音楽を横断して制作しているwararyoのポートフォリオです。';
+const usedCategories = CATEGORIES.filter((c) => archive.some((w) => w.data.categories.includes(c.slug)));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  mainEntity: {
+    '@type': 'Person',
+    name: 'wararyo',
+    url: new URL(import.meta.env.BASE_URL, site).href,
+    sameAs: ['https://github.com/wararyo', 'https://x.com/wararyo'],
+  },
+};
+---
+
+<BaseLayout title="wararyo" description={description} path="/" ogImage={defaultOgImageUrl(site)} jsonLd={jsonLd}>
+  <main>
+    <section class="hero container" aria-labelledby="hero-title">
+      <p class="hero__logo">wararyo</p>
+      <h1 id="hero-title">「あったら楽しいかも」を<br />自分でカタチにしています。</h1>
+      <p>見て・聴いて・触って楽しいものを、自分の手で形にするのが好きです。</p>
+      <p>ハードウェア、ソフトウェア、Web、UI、音楽…<br />理想とする体験を叶えるため、さまざまな分野を横断しながら<br />一つずつ作品を制作してまいりました。</p>
+      <p>このサイトでは、完成したものだけでなく、<br />考えたことや作るまでの過程も紹介します。</p>
+      <p class="hero__actions">
+        <a href="#featured">作品を見る</a>
+        <a href="#contact">お問い合わせ</a>
+      </p>
+    </section>
+
+    <section id="featured" class="container" aria-labelledby="featured-title">
+      <h2 id="featured-title"><span lang="en">FEATURED</span></h2>
+      {
+        featured.map((work) => (
+          <article class="featured-card">
+            <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[480, 960]} sizes="(min-width: 72rem) 30rem, 100vw" />
+            <h3>{work.data.title}</h3>
+            {work.data.summary && <p>{work.data.summary}</p>}
+            <p>
+              <a href={`${base}${workPath(work)}`}>詳しく見る</a>
+            </p>
+          </article>
+        ))
+      }
+    </section>
+
+    <section id="capabilities" class="container" aria-labelledby="capabilities-title">
+      <h2 id="capabilities-title"><span lang="en">CAPABILITIES</span><span class="visually-hidden">（スキル）</span></h2>
+      <h3>スキル</h3>
+      <ul>
+        {
+          capabilities.map((c) => (
+            <li>
+              <h4>{c.title}</h4>
+              <p>{c.description}</p>
+              {c.usedIn.length > 0 && (
+                <p>
+                  <span lang="en">Used in</span> -{' '}
+                  {c.usedIn.map((w, i) => (
+                    <>
+                      {i > 0 && ', '}
+                      <a href={`${base}${workPath(w)}`}>{w.data.title}</a>
+                    </>
+                  ))}
+                </p>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section id="archive" class="container" aria-labelledby="archive-title">
+      <h2 id="archive-title"><span lang="en">ARCHIVE</span><span class="visually-hidden">（その他の作品）</span></h2>
+      <h3>その他の作品</h3>
+      <p class="archive__categories">
+        カテゴリ:
+        {usedCategories.map((c) => <span data-category={c.slug}>{c.name}</span>)}
+      </p>
+      <div class="archive__list">
+        {archive.map((work) => <WorkCard work={work} />)}
+      </div>
+    </section>
+
+    <section id="contact" class="container" aria-labelledby="contact-title">
+      <h2 id="contact-title">お問い合わせ</h2>
+      <p>作品についてのご質問、展示・取材、共同制作、お仕事についてのご相談などがありましたら、お気軽にご連絡ください。</p>
+      <p>個別の作曲・編曲、ハードウェア・ソフトウェア開発のご依頼は、現在積極的には募集していませんが、内容や時期によってはお引き受けできる場合があります。</p>
+      <p><a href="mailto:contact@wararyo.com">contact@wararyo.com</a></p>
+      <p>3日以上返事がない場合は、お手数ですがXのDMまでご連絡ください。</p>
+      <ul>
+        <li><a href="https://github.com/wararyo">GitHub: wararyo</a></li>
+        <li><a href="https://x.com/wararyo">X: @wararyo</a></li>
+      </ul>
+    </section>
+  </main>
+</BaseLayout>

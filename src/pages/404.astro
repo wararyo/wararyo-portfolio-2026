@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { defaultOgImageUrl } from '../lib/og.ts';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<BaseLayout title="ページが見つかりません - wararyo" description="お探しのページは見つかりませんでした。" path={null} ogImage={defaultOgImageUrl(Astro.site!)}>
+  <main class="container">
+    <h1>ページが見つかりません</h1>
+    <p>お探しのページは、移動したか削除された可能性があります。</p>
+    <ul>
+      <li><a href={`${base}/`}>トップへ</a></li>
+      <li><a href={`${base}/#featured`}>作品を見る</a></li>
+      <li><a href={`${base}/#contact`}>お問い合わせ</a></li>
+    </ul>
+  </main>
+</BaseLayout>

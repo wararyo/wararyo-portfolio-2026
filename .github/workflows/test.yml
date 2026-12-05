@@ -1,0 +1,26 @@
+# サイトのリポジトリのCI（実装計画4.4）。テストだけを行い、公開はしない。
+# fixtures/content/ のダミーの作品でビルドし、ビルド後の検査とE2Eを通す。
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build:all
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

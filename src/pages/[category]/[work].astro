@@ -1,0 +1,116 @@
+---
+// 作品ページ（単体のページ）。URLは /<主カテゴリー>/<slug>/（差分整理D15）
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Embed from '../../components/common/Embed.astro';
+import WorkCard from '../../components/common/WorkCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCategory } from '../../data/categories.ts';
+import { ogImageUrl } from '../../lib/og.ts';
+import { getSiteData, type Work } from '../../lib/site-data.ts';
+import { primaryCategory, RELATED_MORE_THRESHOLD, relatedWorks, workPath, yearLabel } from '../../lib/works.ts';
+
+export async function getStaticPaths() {
+  const { works } = await getSiteData();
+  return works.map((work) => ({
+    params: { category: primaryCategory(work), work: work.id },
+    props: { work },
+  }));
+}
+
+interface Props {
+  work: Work;
+}
+
+const { work } = Astro.props;
+const { works } = await getSiteData();
+const { Content } = await render(work);
+const site = Astro.site!;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const category = getCategory(primaryCategory(work));
+const related = relatedWorks(work, works);
+const description = work.data.seoDescription || work.data.summary || `${work.data.title}（${category.name}、${yearLabel(work)}）`;
+const ogImage = await ogImageUrl(work.data.ogImage ?? work.data.eyecatch, site);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  name: work.data.title,
+  description,
+  dateCreated: work.data.date.toISOString().slice(0, 10),
+  genre: category.name,
+  keywords: work.data.tags.join(', ') || undefined,
+  image: ogImage,
+  author: { '@type': 'Person', name: 'wararyo', url: new URL(import.meta.env.BASE_URL, site).href },
+  url: new URL(`${base}${workPath(work)}`, site).href,
+};
+---
+
+<BaseLayout title={`${work.data.title} - wararyo`} description={description} path={workPath(work)} ogImage={ogImage} ogType="article" jsonLd={jsonLd}>
+  <main class="container">
+    <p><a href={`${base}/`}>トップへ</a></p>
+    <article>
+      <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[640, 1280, 1920]} sizes="(min-width: 72rem) 72rem, 100vw" />
+      <h1>{work.data.title}</h1>
+      {work.data.summary && <p class="work__summary">{work.data.summary}</p>}
+      <dl class="work__meta">
+        <div>
+          <dt lang="en">YEAR</dt>
+          <dd>{yearLabel(work)}</dd>
+        </div>
+        <div>
+          <dt lang="en">CATEGORY</dt>
+          <dd>{work.data.categories.map((c) => getCategory(c).name).join('、')}</dd>
+        </div>
+        {
+          work.data.tags.length > 0 && (
+            <div>
+              <dt lang="en">TAGS</dt>
+              <dd>{work.data.tags.join('、')}</dd>
+            </div>
+          )
+        }
+        {
+          work.data.links.length > 0 && (
+            <div>
+              <dt lang="en">LINKS</dt>
+              <dd>
+                <ul>
+                  {work.data.links.map((link) => (
+                    <li>
+                      <a href={link.url} target="_blank" rel="noopener">
+                        {link.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+      {work.data.embed && <Embed embed={work.data.embed} />}
+      <div class="work__body">
+        <Content />
+      </div>
+    </article>
+
+    {
+      related.length > 0 && (
+        <section aria-labelledby="related-title">
+          <h2 id="related-title">同じカテゴリの作品</h2>
+          <div class="related__list">
+            {related.slice(0, RELATED_MORE_THRESHOLD).map((w) => (
+              <WorkCard work={w} />
+            ))}
+          </div>
+          {related.length >= RELATED_MORE_THRESHOLD && (
+            <p>
+              <a href={`${base}/?category=${category.slug}#archive`}>{category.name}の作品をもっと見る</a>
+            </p>
+          )}
+        </section>
+      )
+    }
+  </main>
+</BaseLayout>

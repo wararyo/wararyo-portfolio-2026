@@ -1,0 +1,50 @@
+---
+// すべてのページの土台。メタデータ（title、description、canonical、OGP、Twitter Card、JSON-LD）をここで出す（実装計画1-8）。
+import '../styles/global.css';
+import { getSiteData } from '../lib/site-data.ts';
+
+interface Props {
+  title: string;
+  description: string;
+  /** base を含まないパス（例: /product/capsulechord/）。404ページのように正規のURLがないページは null */
+  path: string | null;
+  /** OGPの画像の絶対URL */
+  ogImage: string;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown>;
+}
+
+const { title, description, path, ogImage, ogType = 'website', jsonLd } = Astro.props;
+const { isPrivate } = await getSiteData();
+const base = import.meta.env.BASE_URL;
+const canonical = path === null ? null : new URL(base.replace(/\/$/, '') + path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {isPrivate && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#f9f9e7" />
+    <link rel="icon" href={`${base}favicon.ico`} />
+
+    <meta property="og:site_name" content="wararyo" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@wararyo" />
+
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

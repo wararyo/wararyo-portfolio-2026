@@ -14,4 +14,4 @@ links:
 
 ## 見出し
 
-テスト用の本文。[同じカテゴリの作品](/product/sample-music-game/)へのリンクを含む。
+テスト用の本文。[同じカテゴリの作品](/game/sample-music-game/)へのリンクを含む。

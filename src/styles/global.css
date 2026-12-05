@@ -1,0 +1,52 @@
+/* Phase 1: 見た目は最小限。デザインはPhase 2でFigmaのデザイン案に合わせる */
+
+:root {
+  color-scheme: light;
+  --color-bg: #f6f8eb;
+  --color-text: #2f3a33;
+  --color-muted: #5f6b62;
+  --color-link: #3f6b55;
+  /* フォント（差分整理D24）。Webフォントは読み込まない */
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  line-height: 1.8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-link);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.container {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.embed {
+  margin-block: 1.5rem;
+  padding: 1rem;
+  border: 1px solid #cbd6c0;
+  border-radius: 0.75rem;
+}

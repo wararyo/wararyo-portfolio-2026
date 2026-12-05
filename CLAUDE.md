@@ -50,4 +50,14 @@ wararyoの新しいポートフォリオサイト（`work.wararyo.com`）の、�
 
 ## コマンド
 
-Phase 1でプロジェクトを作ったら、ここに開発・テスト・ビルド・検査のコマンドを書く。
+| コマンド | 内容 |
+|---|---|
+| `npm run dev` | 開発サーバー。`CONTENT_DIR`を指定しなければ`fixtures/content/`で動く |
+| `npm run build:all` | すべての公開先をビルドし（`dist/<id>/`）、最後にビルド後の検査を行う |
+| `npm run build -- --audience <id>` | 指定した公開先だけをビルドする |
+| `npm run verify` | ビルド後の検査だけを行う |
+| `npm run check` | 型チェック（`astro check`） |
+| `npm test` | 単体テスト（Vitest） |
+| `npm run test:e2e` | E2E（Playwright、JSなし）。先に`npm run build:all`を実行しておく |
+
+本物のコンテンツで確かめるときは、`CONTENT_DIR`にコンテンツのリポジトリの場所を、公開までは`CONTENT_LENIENT=1`も指定する。

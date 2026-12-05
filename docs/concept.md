@@ -272,7 +272,7 @@ ROLE（担当範囲）とSTATUS（状態）は当面設けない。担当範囲�
 | `seoDescription`、`ogImage` | なければ`summary`と`eyecatch`を使う |
 | `draft` | 下書き。本番の出力に含めない |
 
-本文中の動画は、YouTubeのURLだけの行として書き、ビルド時に「押すと読み込む」形の部品へ置き換える（`.md`のまま書けるようにするため）。Contentfulから移した作品には、移行のための一時的な項目`excerpt`（旧サイトの紹介文）が残っている。`summary`と本文に反映したら消す。
+本文中の動画は、YouTubeのURLだけの行として書き、ビルド時に「押すと読み込む」形の部品へ置き換える（`.md`のまま書けるようにするため）。本文（`.md`）に直接HTMLを書くとビルドを止める。部品が要る作品は`.mdx`にする。本文の中のサイト内へのリンク（`/music/…/`など）には、ビルド時に公開先の場所（base）を付ける。Contentfulから移した作品には、移行のための一時的な項目`excerpt`（旧サイトの紹介文）が残っている。`summary`と本文に反映したら消す。
 
 - Featuredの作品・紹介文・3Dモデルと、Capabilitiesはサイトのコードに書く（差分整理D28、D9）。PrivateのFeaturedは、コンテンツのリポジトリにデータと素材として置く（12.9）。
 - `role`、`status`、`outcome`、`gallery`は公開後に検討する（差分整理D12）。
@@ -312,6 +312,7 @@ ROLE（担当範囲）とSTATUS（状態）は当面設けない。担当範囲�
 ### 6.4 コンテンツの運用要件
 
 - frontmatterのスキーマ検証に加え、未知のカテゴリー、存在しない作品のslugの参照（Featured、Capabilitiesの「Used in」）でビルドを失敗させる。
+- ひとことの説明（`summary`）・代替テキスト（`eyecatchAlt`）が空の作品と、まだない作品への参照も、ビルドを失敗させる。公開までの作業中は、環境変数`CONTENT_LENIENT=1`でこれらを警告にとどめられる（2026-12-05決定）。
 - `draft: true`の作品は、開発サーバーでは表示し、本番の出力には含めない。
 - 公開先（`audience`）ごとに作品を振り分け、ビルド後にPrivateの内容の漏れを検査する（12.8）。
 - 画像はコンテンツのリポジトリに置き、`astro:assets`で最適化する。3Dモデルなど大きい素材が増えたらGit LFSを検討する。
@@ -748,7 +749,8 @@ Internet Explorerは対象外とする。対象外ブラウザでも、可能な
 
 #### データの持ち方
 
-- 作品のfrontmatterの`audience`に、載せる公開先のidを書く。省略すれば`public`だけに載る。
+- 作品のfrontmatterの`audience`に、載せる公開先のidを書く。省略すれば`public`になる。
+- **Publicに載る作品は、すべての公開先に載る**（2026-12-05決定）。Privateは「Publicの作品 + そのPrivateに載せる作品」になる。Privateにだけ載せる作品は、`audience`にそのPrivateのidだけを書く。
 - 公開先ごとの設定は、コンテンツのリポジトリの`audiences/<id>.yaml`に書く。
   ```yaml
   # audiences/<id>.yaml（例。idと内容はダミー）

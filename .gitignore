@@ -10,3 +10,10 @@
 node_modules/
 dist/
 .astro/
+
+# テスト
+playwright-report/
+test-results/
+
+# Claude Code のローカル設定
+.claude/settings.local.json
