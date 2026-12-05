@@ -147,6 +147,11 @@ import godray from '../../assets/hero/godray.png';
     height: auto;
   }
 
+  /* 群れが横切る間は、同じロゴを WebGL の中に描く（logo-plane.ts）。DOM のロゴは隠し、位置と大きさの基準にだけ使う */
+  :global(html[data-hero-logo='webgl']) .hero__stage-logo :global(svg) {
+    opacity: 0;
+  }
+
   .hero.is-logo-only .hero__stage-logo,
   :global(html[data-intro='pending']) .hero__stage-logo,
   :global(html[data-intro='crossing']) .hero__stage-logo {

@@ -59,3 +59,13 @@ export function applyHeroLayout(camera: THREE.PerspectiveCamera, layout: HeroLay
   camera.setViewOffset(width, height, width / 2 - layout.centerX, height / 2 - layout.centerY, width, height);
   camera.updateProjectionMatrix();
 }
+
+/**
+ * 画面の上の点（CSS のピクセル、左上から）を、Orb の中心からの深さ z の平面の上の座標にする。
+ * root を傾けていない状態の写り方で計算する。
+ */
+export function screenToWorld(x: number, y: number, z: number, layout: HeroLayout): [number, number] {
+  // その深さでの、CSS の 1px あたりの長さ
+  const scale = (layout.unitsPerPixel * (CAMERA_DISTANCE - z)) / CAMERA_DISTANCE;
+  return [(x - layout.centerX) * scale, (layout.centerY - y) * scale];
+}

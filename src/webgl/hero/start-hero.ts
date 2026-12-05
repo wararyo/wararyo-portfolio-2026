@@ -46,7 +46,14 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
       canvas: options.canvas,
       context: options.context,
       createView: (renderer) =>
-        (scene = new HeroScene({ renderer, colors, matcap, devParams, onIntroMilestone: options.onIntroMilestone })),
+        (scene = new HeroScene({
+          renderer,
+          colors,
+          matcap,
+          devParams,
+          logoElement: document.querySelector<HTMLElement>('[data-hero-stage-logo]'),
+          onIntroMilestone: options.onIntroMilestone,
+        })),
       onFatal: (error) => {
         removeListeners();
         options.onFatal(error);

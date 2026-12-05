@@ -2,12 +2,24 @@
 // Homeの背景（2026-12-05）。グラデーションとOrbを画面に固定し、スクロールしても付いてくる。
 // ヒーローを半分ほど過ぎたら、ぼかして本文の背景にする。
 // 初期のHTMLは静止画（Concept-Transparent.png）。WebGLが使えれば、webgl-boot.tsがcanvasを静止画の上に差し込む。
+// 導入のロゴだけの場面（html[data-intro]、hero-intro.ts）の間は、群れのいない静止画（Concept-Before-Intro-Transparent.png）を出す。
 import { Picture } from 'astro:assets';
+import conceptBeforeIntro from '../../assets/hero/concept-before-intro-transparent.png';
 import concept from '../../assets/hero/concept-transparent.png';
 ---
 
 <div class="backdrop" data-backdrop aria-hidden="true">
-  <Picture class="backdrop__still" src={concept} alt="" formats={['avif', 'webp']} widths={[984, 1968]} sizes="984px" loading="eager" />
+  <Picture class="backdrop__still backdrop__still--default" src={concept} alt="" formats={['avif', 'webp']} widths={[984, 1968]} sizes="984px" loading="eager" />
+  <!-- 導入をしないときは表示しないので読み込まない（display: none の lazy の画像は読み込まれない） -->
+  <Picture
+    class="backdrop__still backdrop__still--before-intro"
+    src={conceptBeforeIntro}
+    alt=""
+    formats={['avif', 'webp']}
+    widths={[984, 1968]}
+    sizes="984px"
+    loading="lazy"
+  />
 </div>
 
 <style>
@@ -42,6 +54,21 @@ import concept from '../../assets/hero/concept-transparent.png';
     height: auto;
     aspect-ratio: 1;
     translate: -50% -50%;
+  }
+
+  /* 導入のロゴだけの場面の間だけ、群れのいない静止画に替える */
+  .backdrop :global(.backdrop__still--before-intro) {
+    display: none;
+  }
+
+  :global(html[data-intro='pending']) .backdrop :global(.backdrop__still--before-intro),
+  :global(html[data-intro='crossing']) .backdrop :global(.backdrop__still--before-intro) {
+    display: block;
+  }
+
+  :global(html[data-intro='pending']) .backdrop :global(.backdrop__still--default),
+  :global(html[data-intro='crossing']) .backdrop :global(.backdrop__still--default) {
+    visibility: hidden;
   }
 
   /*

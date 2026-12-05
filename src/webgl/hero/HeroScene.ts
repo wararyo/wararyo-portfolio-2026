@@ -12,6 +12,7 @@ import { Flock } from './flock/Flock.ts';
 import { resolveIntroControls } from './flock/intro-path.ts';
 import { FLOCK_PARAMS } from './flock/params.ts';
 import { FlockRibbons, makeRibbonBloomMaterial, makeRibbonMaterial } from './flock/Ribbons.ts';
+import { LogoPlane } from './logo-plane.ts';
 import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, type HeroLayout } from './layout.ts';
 import { Orb } from './orb/Orb.ts';
 import { RefractionPass } from './orb/RefractionPass.ts';
@@ -40,6 +41,8 @@ export interface HeroSceneOptions {
   /** loadOrbMatcap() で読み込んだもの（失敗したら null） */
   matcap: THREE.Texture | null;
   devParams: DevParams;
+  /** 導入のロゴの場面の、DOM のロゴの入れ物（[data-hero-stage-logo]）。群れが横切る間、ロゴを WebGL で描く */
+  logoElement?: HTMLElement | null;
   /** 導入の節目を知らせる */
   onIntroMilestone?: (milestone: HeroIntroMilestone) => void;
 }
@@ -65,6 +68,7 @@ export class HeroScene implements StageView {
   private readonly dust: Dust;
   private readonly bloom: Bloom;
   private readonly constellation: Constellation;
+  private readonly logo: LogoPlane | null;
   private readonly devParams: DevParams;
   readonly mist: MistUniforms;
 
@@ -122,6 +126,9 @@ export class HeroScene implements StageView {
     this.root.add(this.dust.mesh);
     this.bloom.addRootLocal(this.dust.bloomMesh);
     this.constellation = new Constellation(options.renderer, this.mist);
+    // ロゴは root に入れない（ポインターで傾けず、DOM のロゴの位置に合わせる）
+    this.logo = options.logoElement ? new LogoPlane(options.logoElement) : null;
+    if (this.logo) this.scene.add(this.logo.mesh);
 
     this.onIntroMilestone = options.onIntroMilestone;
     if (import.meta.env.DEV && options.devParams.introDebug) {
@@ -136,6 +143,7 @@ export class HeroScene implements StageView {
 
   /** 群れを横切らせる（導入の流れ、hero-intro.ts から）。何度呼んでもよい */
   startIntro() {
+    if (!this.introRequested) this.logo?.begin();
     this.introRequested = true;
     this.flock?.startIntro();
   }
@@ -157,6 +165,7 @@ export class HeroScene implements StageView {
     applyHeroLayout(this.camera, this.layout, width, height);
     this.drawingBufferSize.set(Math.round(width * size.pixelRatio), Math.round(height * size.pixelRatio));
     this.orb.setPixelRatio(this.drawingBufferSize.x / width);
+    this.logo?.setPixelRatio(this.drawingBufferSize.x / width);
     this.refraction.setSize(width, height);
     // Bloom と Constellation の RenderTarget も、DPR によらず CSS のピクセルを基準にする（もともとぼけている）
     this.bloom.setSize(width, height);
@@ -191,11 +200,16 @@ export class HeroScene implements StageView {
     this.scene.updateMatrixWorld();
     this.camera.updateMatrixWorld();
     this.orb.update(time, this.camera);
+    this.logo?.update(this.layout);
     this.introDebug?.update(this.root, this.camera, flock, this.size.width, this.size.height);
   }
 
   render(renderer: THREE.WebGLRenderer) {
+    // ロゴは Orb より手前にあり、屈折で映るものではないので、屈折のパスには描かない
+    const logoVisible = this.logo?.mesh.visible ?? false;
+    if (this.logo) this.logo.mesh.visible = false;
     this.refraction.render(renderer, this.scene, this.camera, this.drawingBufferSize, this.mist);
+    if (this.logo) this.logo.mesh.visible = logoVisible;
     renderer.setRenderTarget(null);
     renderer.render(this.scene, this.camera);
     // 光る部分（Dust）の Bloom を重ねる。Orb の奥の屈折には付けない
@@ -206,7 +220,11 @@ export class HeroScene implements StageView {
   }
 
   compile(renderer: THREE.WebGLRenderer) {
+    // 見えていないものはコンパイルされないので、ロゴも一時的に見せてコンパイルする
+    const logoVisible = this.logo?.mesh.visible ?? false;
+    if (this.logo) this.logo.mesh.visible = true;
     renderer.compile(this.scene, this.camera);
+    if (this.logo) this.logo.mesh.visible = logoVisible;
     this.refraction.compile(renderer, this.camera);
     this.bloom.compile(renderer, this.camera);
     this.constellation.compile(renderer, this.camera);
@@ -222,6 +240,7 @@ export class HeroScene implements StageView {
     this.dust.dispose();
     this.bloom.dispose();
     this.constellation.dispose();
+    this.logo?.dispose();
     this.orb.dispose();
     this.refraction.dispose();
     disposeObjectTree(this.scene);

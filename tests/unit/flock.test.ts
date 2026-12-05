@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { Flock } from '../../src/webgl/hero/flock/Flock.ts';
 import { buildIntroPath, resolveIntroControls } from '../../src/webgl/hero/flock/intro-path.ts';
 import { FLOCK_INTRO_PARAMS, FLOCK_PARAMS } from '../../src/webgl/hero/flock/params.ts';
-import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout } from '../../src/webgl/hero/layout.ts';
+import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, NARROW_MAX_WIDTH_PX } from '../../src/webgl/hero/layout.ts';
+import { LOGO_PLANE_Z } from '../../src/webgl/hero/logo-plane.ts';
 
 const SIZES: Array<[number, number]> = [
   [1440, 900],
@@ -46,6 +47,56 @@ describe('導入の曲線', () => {
     for (let i = 1; i < path.samples; i += 1) expect(path.lengths[i]).toBeGreaterThan(path.lengths[i - 1]);
     expect(path.exitLength).toBeGreaterThan(0);
     expect(path.exitLength).toBeLessThan(path.lengths[path.samples - 1]);
+  });
+});
+
+/**
+ * 導入のロゴの矩形（CSS のピクセル）。Hero.astro の .hero__stage-logo と同じ計算
+ * （上下は 43% の位置が中心、幅は clamp(256px, 34vw, 490px)、高さは素材の縦横比。狭い画面では左右の中央）
+ */
+const stageLogoRect = (width: number, height: number) => {
+  const logoWidth = Math.min(Math.max(256, width * 0.34), 490);
+  const logoHeight = (logoWidth * 20.6079) / 110.6255;
+  const left = width <= NARROW_MAX_WIDTH_PX ? width / 2 - logoWidth / 2 : width / 2;
+  const top = height * 0.43 - logoHeight / 2;
+  return { left, top, right: left + logoWidth, bottom: top + logoHeight };
+};
+
+describe('導入の曲線とロゴの前後関係', () => {
+  // 群れの広がりと Ribbon の太さの分の余裕
+  const SCREEN_MARGIN = 48;
+  const DEPTH_MARGIN = 0.6;
+
+  it('画面の上でロゴと重なるところでは、曲線がロゴの板の深さから十分に離れている', () => {
+    for (const [width, height] of SIZES) {
+      const layout = computeHeroLayout(width, height);
+      const project = projector(width, height);
+      const rect = stageLogoRect(width, height);
+      const path = buildIntroPath(
+        resolveIntroControls(layout, width, height),
+        FLOCK_INTRO_PARAMS.preRollSec * FLOCK_PARAMS.speed + FLOCK_INTRO_PARAMS.leadIn,
+      );
+      for (let i = 0; i < path.samples; i += 1) {
+        const point = [path.points[i * 3], path.points[i * 3 + 1], path.points[i * 3 + 2]] as const;
+        const { x, y } = project(point);
+        const overlaps =
+          x > rect.left - SCREEN_MARGIN && x < rect.right + SCREEN_MARGIN && y > rect.top - SCREEN_MARGIN && y < rect.bottom + SCREEN_MARGIN;
+        if (!overlaps) continue;
+        expect(Math.abs(point[2] - LOGO_PLANE_Z), `${width}x${height} sample ${i} z=${point[2].toFixed(2)}`).toBeGreaterThan(DEPTH_MARGIN);
+      }
+    }
+  });
+
+  it('横切る区間（画面の上へ抜けるまで）は、ロゴの板より手前を通る', () => {
+    const [width, height] = [1440, 900];
+    const path = buildIntroPath(resolveIntroControls(computeHeroLayout(width, height), width, height), 0);
+    for (let i = 0; i < path.samples && path.lengths[i] <= path.exitLength; i += 1) {
+      expect(path.points[i * 3 + 2]).toBeGreaterThan(LOGO_PLANE_Z + DEPTH_MARGIN);
+    }
+  });
+
+  it('ロゴの板は、周回の殻より手前にある', () => {
+    expect(LOGO_PLANE_Z - DEPTH_MARGIN).toBeGreaterThan(FLOCK_PARAMS.shellRadius);
   });
 });
 

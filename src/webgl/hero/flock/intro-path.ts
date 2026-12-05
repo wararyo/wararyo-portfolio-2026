@@ -1,4 +1,4 @@
-import { CAMERA_DISTANCE, type HeroLayout } from '../layout.ts';
+import { type HeroLayout, screenToWorld } from '../layout.ts';
 import { FLOCK_INTRO_PARAMS, type ScreenAnchor } from './params.ts';
 
 /*
@@ -28,9 +28,8 @@ export interface IntroPath {
  * ポインターで root を傾けていない状態の写り方で計算する（導入の間はポインターの影響を弱めている）。
  */
 export function screenAnchorToLocal(anchor: ScreenAnchor, layout: HeroLayout, width: number, height: number): Point3 {
-  // その深さでの、CSS の 1px あたりの長さ
-  const scale = (layout.unitsPerPixel * (CAMERA_DISTANCE - anchor.z)) / CAMERA_DISTANCE;
-  return [(anchor.x * width - layout.centerX) * scale, (layout.centerY - anchor.y * height) * scale, anchor.z];
+  const [x, y] = screenToWorld(anchor.x * width, anchor.y * height, anchor.z, layout);
+  return [x, y, anchor.z];
 }
 
 /** 画面の大きさから、導入の曲線の制御点（start、exit、waypoints）を決める */

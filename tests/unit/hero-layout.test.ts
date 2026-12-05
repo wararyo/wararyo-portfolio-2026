@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { CAMERA_DISTANCE, applyHeroLayout, computeHeroLayout } from '../../src/webgl/hero/layout.ts';
+import { CAMERA_DISTANCE, applyHeroLayout, computeHeroLayout, screenToWorld } from '../../src/webgl/hero/layout.ts';
 
 /** カメラを構図どおりに置き、世界の点を画面の CSS のピクセルへ写す */
 const project = (width: number, height: number, point: THREE.Vector3) => {
@@ -36,6 +36,19 @@ describe('ヒーローの構図', () => {
       const right = project(width, height, new THREE.Vector3(1, 0, 0));
       expect(right.x - left.x).toBeCloseTo(984 * (2 / (2 * CAMERA_DISTANCE * (18 / 70))), 3);
       expect(right.x - left.x).toBeCloseTo(382.7, 0);
+    }
+  });
+
+  it('画面の点を奥行きのある平面に置くと、その点に写る（ロゴの板を DOM のロゴに重ねるのに使う）', () => {
+    for (const [width, height, x, y, z] of [
+      [1440, 900, 720, 330, 3],
+      [2560, 1440, 1900, 100, 6],
+      [390, 844, 30, 700, -1],
+    ]) {
+      const [wx, wy] = screenToWorld(x, y, z, computeHeroLayout(width, height));
+      const point = project(width, height, new THREE.Vector3(wx, wy, z));
+      expect(point.x).toBeCloseTo(x, 3);
+      expect(point.y).toBeCloseTo(y, 3);
     }
   });
 });

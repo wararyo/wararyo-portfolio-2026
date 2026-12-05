@@ -15,7 +15,7 @@ test.describe('ヒーローの WebGL', () => {
     await expect(page.locator(canvas)).toHaveCount(1);
     await expect(page.locator(canvas)).toHaveCSS('opacity', '1');
     // 静止画は初期の HTML に残っている（失敗したときに戻る先）
-    await expect(page.locator('[data-backdrop] img')).toHaveCount(1);
+    await expect(page.locator('[data-backdrop] img.backdrop__still--default')).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 
@@ -24,7 +24,7 @@ test.describe('ヒーローの WebGL', () => {
     await page.goto('/');
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback');
     await expect(page.locator(canvas)).toHaveCount(0);
-    await expect(page.locator('[data-backdrop] img')).toBeVisible();
+    await expect(page.locator('[data-backdrop] img.backdrop__still--default')).toBeVisible();
     await expect(page.locator('html')).not.toHaveAttribute('data-intro');
     await expect(page.locator('[data-hero-content]')).toHaveCSS('opacity', '1');
   });
@@ -48,7 +48,7 @@ test.describe('ヒーローの WebGL', () => {
     await page.goto('/');
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback');
     await expect(page.locator(canvas)).toHaveCount(0);
-    await expect(page.locator('[data-backdrop] img')).toBeVisible();
+    await expect(page.locator('[data-backdrop] img.backdrop__still--default')).toBeVisible();
     await expect(page.locator('html')).not.toHaveAttribute('data-intro');
   });
 
@@ -113,8 +113,13 @@ test.describe('ヒーローの導入', () => {
     await page.goto('/');
     await expect(page.locator(html)).toHaveAttribute('data-intro', /pending|crossing/);
     await expect(page.locator(stageLogo)).toBeVisible();
-    // 導入の間は、文字とボタンにフォーカスや読み上げが届かない
-    expect(await page.locator(content).evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+    // 導入の間は、文字とボタンにフォーカスや読み上げが届かない（状態と inert を同時に読む。
+    // 並んで動くテストで WebGL の準備が遅れると、待ちすぎで先に文字の場面になることがあるため）
+    const during = await page.locator(content).evaluate((element) => ({
+      intro: document.documentElement.dataset.intro,
+      inert: (element as HTMLElement).inert,
+    }));
+    expect(during.inert).toBe(during.intro !== 'done');
     await expect(page.getByRole('img', { name: 'wararyo' })).toHaveCount(1);
 
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
@@ -124,12 +129,24 @@ test.describe('ヒーローの導入', () => {
     await expect(page.getByRole('img', { name: 'wararyo' })).toHaveCount(1);
   });
 
+  test('群れが横切る間はロゴを WebGL で描き、文字の場面になったら DOM のロゴに戻す', async ({ page }) => {
+    await page.goto('/');
+    // 横切り始めてから、文字の場面へのフェードが終わるまで（1秒ほど）は WebGL で描く
+    await expect(page.locator(html)).toHaveAttribute('data-hero-logo', 'webgl');
+    await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '0');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    await expect(page.locator(html)).not.toHaveAttribute('data-hero-logo');
+    await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '1');
+  });
+
   test('キーを押すと、すぐに文字の場面になる', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'pending');
     await page.keyboard.press('Tab');
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
     await expect(page.locator(content)).toHaveCSS('opacity', '1');
+    // 横切る前に飛ばしたときは、ロゴを WebGL で描かない
+    await expect(page.locator(html)).not.toHaveAttribute('data-hero-logo');
   });
 
   test('WebGL の準備が遅すぎれば、待たずに文字の場面になる', async ({ page }) => {
