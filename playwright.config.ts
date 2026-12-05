@@ -32,6 +32,8 @@ export default defineConfig({
       // --disable-gpu は付けない（コンセプト13.2）
       name: 'chromium-webgl',
       testMatch: /webgl.spec.ts/,
+      // CPU で描くので、ほかのテストと並んで動くと準備に時間がかかることがある
+      expect: { timeout: 15_000 },
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 960 },

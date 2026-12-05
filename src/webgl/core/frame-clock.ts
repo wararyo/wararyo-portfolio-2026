@@ -30,19 +30,30 @@ export class FrameClock {
  */
 export class FixedStepper {
   readonly step: number;
+  private readonly maxDelta: number;
   private accumulator = 0;
 
-  constructor(step = 1 / 60) {
+  /**
+   * @param step 刻み（秒）
+   * @param maxDelta 1回の advance() で進める時間の上限。時間を速めて進めるときは、呼ぶ側で速める前に打ち切り、ここは Infinity にする
+   */
+  constructor(step = 1 / 60, maxDelta = MAX_FRAME_DELTA) {
     this.step = step;
+    this.maxDelta = maxDelta;
+  }
+
+  /** 次の刻みまでに溜まっている時間（秒） */
+  get remainder() {
+    return this.accumulator;
   }
 
   /**
-   * @param delta 進める時間（秒）。MAX_FRAME_DELTA で打ち切る
+   * @param delta 進める時間（秒）。maxDelta で打ち切る
    * @param onStep 刻みごとに呼ぶ
    * @returns 次の刻みまでの割合（0〜1）。描画で前の刻みとの間を補間するのに使う
    */
   advance(delta: number, onStep: (step: number) => void): number {
-    this.accumulator += Math.min(Math.max(delta, 0), MAX_FRAME_DELTA);
+    this.accumulator += Math.min(Math.max(delta, 0), this.maxDelta);
     // 浮動小数の誤差で、ちょうど刻みの倍数のときに1回少なくならないよう、わずかに余裕を持たせる
     const epsilon = this.step * 1e-6;
     while (this.accumulator + epsilon >= this.step) {

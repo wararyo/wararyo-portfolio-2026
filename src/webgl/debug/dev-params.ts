@@ -8,6 +8,8 @@
  * - orbDetail=31            Orb の頂点の細かさ
  * - orbIor=1.15             Orb の屈折率
  * - orbBlur=0               屈折像のぼかしの半径（CSS のピクセル）
+ * - intro=0                 導入を飛ばし、最初から周回させる
+ * - introDebug=1            導入の曲線を重ねて表示する。R キーで導入をやり直す
  */
 
 export interface DevParams {
@@ -16,9 +18,11 @@ export interface DevParams {
   orbDetail?: number;
   orbIor?: number;
   orbBlur?: number;
+  intro: boolean;
+  introDebug: boolean;
 }
 
-const DEFAULTS: DevParams = { refractionScissor: 'on' };
+const DEFAULTS: DevParams = { refractionScissor: 'on', intro: true, introDebug: false };
 
 export function readDevParams(): DevParams {
   if (!import.meta.env.DEV) return DEFAULTS;
@@ -36,5 +40,7 @@ export function readDevParams(): DevParams {
     orbDetail: number('orbDetail'),
     orbIor: number('orbIor'),
     orbBlur: number('orbBlur'),
+    intro: params.get('intro') !== '0',
+    introDebug: params.get('introDebug') === '1',
   };
 }

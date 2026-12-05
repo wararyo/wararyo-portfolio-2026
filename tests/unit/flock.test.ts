@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { Flock } from '../../src/webgl/hero/flock/Flock.ts';
+import { buildIntroPath, resolveIntroControls } from '../../src/webgl/hero/flock/intro-path.ts';
+import { FLOCK_INTRO_PARAMS, FLOCK_PARAMS } from '../../src/webgl/hero/flock/params.ts';
+import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout } from '../../src/webgl/hero/layout.ts';
+
+const SIZES: Array<[number, number]> = [
+  [1440, 900],
+  [1280, 720],
+  [2560, 1440],
+  [1024, 1366],
+  [390, 844],
+];
+
+/** 構図どおりのカメラで、Orb の中心のローカル座標の点を画面の CSS のピクセルへ写す */
+const projector = (width: number, height: number) => {
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  camera.position.set(0, 0, CAMERA_DISTANCE);
+  camera.updateMatrixWorld();
+  applyHeroLayout(camera, computeHeroLayout(width, height), width, height);
+  return (point: readonly [number, number, number]) => {
+    const ndc = new THREE.Vector3(...point).project(camera);
+    return { x: (ndc.x * 0.5 + 0.5) * width, y: (0.5 - ndc.y * 0.5) * height };
+  };
+};
+
+const isOffscreen = ({ x, y }: { x: number; y: number }, width: number, height: number) =>
+  x < 0 || x > width || y < 0 || y > height;
+
+describe('導入の曲線', () => {
+  it('始点と、上へ抜ける点は、画面の大きさによらず画面の外にある', () => {
+    for (const [width, height] of SIZES) {
+      const project = projector(width, height);
+      const [start, exit] = resolveIntroControls(computeHeroLayout(width, height), width, height);
+      expect(isOffscreen(project(start), width, height), `start ${width}x${height}`).toBe(true);
+      expect(isOffscreen(project(exit), width, height), `exit ${width}x${height}`).toBe(true);
+    }
+  });
+
+  it('始点の手前に足した点も画面の外にあり、長さは単調に増える', () => {
+    const [width, height] = [1440, 900];
+    const controls = resolveIntroControls(computeHeroLayout(width, height), width, height);
+    const path = buildIntroPath(controls, FLOCK_INTRO_PARAMS.preRollSec * FLOCK_PARAMS.speed + FLOCK_INTRO_PARAMS.leadIn);
+    expect(isOffscreen(projector(width, height)(path.controls[0]), width, height)).toBe(true);
+    for (let i = 1; i < path.samples; i += 1) expect(path.lengths[i]).toBeGreaterThan(path.lengths[i - 1]);
+    expect(path.exitLength).toBeGreaterThan(0);
+    expect(path.exitLength).toBeLessThan(path.lengths[path.samples - 1]);
+  });
+});
+
+describe('Flock', () => {
+  it('同じ seed なら、同じ動きになる', () => {
+    const a = new Flock();
+    const b = new Flock();
+    for (let i = 0; i < 30; i += 1) {
+      a.advance(1 / 60);
+      b.advance(1 / 60);
+    }
+    expect(Array.from(a.headPositions)).toEqual(Array.from(b.headPositions));
+  });
+
+  it('フレームレートによらず、同じ時間なら同じ位置になる', () => {
+    const at30 = new Flock();
+    const at60 = new Flock();
+    for (let i = 0; i < 30; i += 1) at30.advance(1 / 30);
+    for (let i = 0; i < 60; i += 1) at60.advance(1 / 60);
+    expect(Array.from(at30.headPositions)).toEqual(Array.from(at60.headPositions));
+  });
+
+  it('導入は startIntro() まで止まっていて、始めると横切ってから周回に入る', () => {
+    const [width, height] = [1440, 900];
+    const flock = new Flock({ introControls: resolveIntroControls(computeHeroLayout(width, height), width, height) });
+    const before = Array.from(flock.headPositions);
+    for (let i = 0; i < 60; i += 1) flock.advance(1 / 60);
+    expect(Array.from(flock.headPositions)).toEqual(before);
+    expect(flock.introAmount).toBe(1);
+
+    flock.startIntro();
+    let previous = flock.introProgress;
+    let seconds = 0;
+    while (flock.introProgress < 1 && seconds < 30) {
+      flock.advance(1 / 60);
+      seconds += 1 / 60;
+      expect(flock.introProgress).toBeGreaterThanOrEqual(previous);
+      previous = flock.introProgress;
+    }
+    expect(flock.introProgress).toBe(1);
+    expect(flock.introAmount).toBe(0);
+    expect(flock.timeScale).toBe(1);
+  });
+});

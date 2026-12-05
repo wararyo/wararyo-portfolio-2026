@@ -35,12 +35,17 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
     return null;
   }
   let stage: Stage;
+  let scene: HeroScene | null = null;
+  let removeListeners = () => {};
   try {
     stage = new Stage({
       canvas: options.canvas,
       context: options.context,
-      createView: () => new HeroScene({ colors, matcap, devParams }),
-      onFatal: options.onFatal,
+      createView: () => (scene = new HeroScene({ colors, matcap, devParams })),
+      onFatal: (error) => {
+        removeListeners();
+        options.onFatal(error);
+      },
       onPauseChange: options.onPauseChange,
     });
   } catch (error) {
@@ -48,9 +53,33 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
     matcap?.dispose();
     throw error;
   }
+  const heroScene = scene!;
+
+  // ポインターでシーンを少し傾ける（コンセプト8.8）。タッチは触れている間だけ傾け、離すと戻す
+  const handlePointerMove = (event: PointerEvent) => {
+    heroScene.setPointer((event.clientX / window.innerWidth) * 2 - 1, 1 - (event.clientY / window.innerHeight) * 2);
+  };
+  const handlePointerEnd = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') heroScene.resetPointer();
+  };
+  const handlePointerLeave = () => heroScene.resetPointer();
+  window.addEventListener('pointermove', handlePointerMove, { passive: true });
+  window.addEventListener('pointerup', handlePointerEnd, { passive: true });
+  window.addEventListener('pointercancel', handlePointerEnd, { passive: true });
+  document.documentElement.addEventListener('pointerleave', handlePointerLeave);
+  removeListeners = () => {
+    window.removeEventListener('pointermove', handlePointerMove);
+    window.removeEventListener('pointerup', handlePointerEnd);
+    window.removeEventListener('pointercancel', handlePointerEnd);
+    document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
+  };
+
   stage.start();
   return {
     setPaused: (reason, paused) => stage.setPaused(reason, paused),
-    dispose: () => stage.dispose(),
+    dispose: () => {
+      removeListeners();
+      stage.dispose();
+    },
   };
 }

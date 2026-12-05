@@ -1,11 +1,29 @@
 import * as THREE from 'three';
 import type { StageSize, StageView } from '../core/Stage.ts';
 import type { DevParams } from '../debug/dev-params.ts';
+import type { IntroDebugOverlay } from '../debug/intro-debug.ts';
 import { disposeObjectTree } from '../core/dispose.ts';
+import { followFactor } from '../core/frame-clock.ts';
 import { type BackgroundColors, makeBackgroundTexture, makeMistUniforms, type MistUniforms } from './background.ts';
-import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout } from './layout.ts';
+import { Flock } from './flock/Flock.ts';
+import { resolveIntroControls } from './flock/intro-path.ts';
+import { FLOCK_PARAMS } from './flock/params.ts';
+import { FlockRibbons, makeRibbonMaterial } from './flock/Ribbons.ts';
+import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, type HeroLayout } from './layout.ts';
 import { Orb } from './orb/Orb.ts';
 import { RefractionPass } from './orb/RefractionPass.ts';
+
+/** canvas が現れてから群れが横切り始めるまで（秒）。導入の演出（実装計画 H5）で、ロゴを見せる時間に置き換える */
+const INTRO_DELAY_SEC = 0.8;
+
+/**
+ * ポインターへの追従の速さ（1/秒）。目標との差が 1 秒あたり exp(-速さ) 倍に縮む。フレームレートに依存しない
+ */
+const POINTER_TILT_FOLLOW_RATE = 1.8;
+const POINTER_SHIFT_FOLLOW_RATE = 1.5;
+/** ポインターが画面の端にあるときの、root の傾き（ラジアン）とずれ（m） */
+const POINTER_TILT = { x: 0.08, y: 0.13 };
+const POINTER_SHIFT = { x: 0.1, y: 0.06 };
 
 export interface HeroSceneOptions {
   colors: BackgroundColors;
@@ -28,9 +46,27 @@ export class HeroScene implements StageView {
   private readonly drawingBufferSize = new THREE.Vector2(1, 1);
   private readonly refraction: RefractionPass;
   private readonly orb: Orb;
+  private readonly ribbonMaterial: THREE.ShaderMaterial;
+  private readonly devParams: DevParams;
   readonly mist: MistUniforms;
 
+  /** 群れは最初の resize で作る（導入の曲線の始点と終点が、画面の大きさで決まるため） */
+  private flock: Flock | null = null;
+  private ribbons: FlockRibbons | null = null;
+  private layout: HeroLayout | null = null;
+  private size = { width: 0, height: 0 };
+  /** この時刻（動き始めてからの秒）を過ぎたら群れを横切らせる。null なら、もう始めた */
+  private introStartAt: number | null = INTRO_DELAY_SEC;
+  private time = 0;
+
+  /** ポインターの位置（画面の中央が 0、端が ±1。上が +） */
+  private readonly pointerTarget = new THREE.Vector2();
+
+  private introDebug: IntroDebugOverlay | null = null;
+  private disposed = false;
+
   constructor(options: HeroSceneOptions) {
+    this.devParams = options.devParams;
     this.background = makeBackgroundTexture(options.colors);
     this.scene.background = this.background;
     this.mist = makeMistUniforms(this.background, this.drawingBufferSize);
@@ -57,26 +93,76 @@ export class HeroScene implements StageView {
     );
     this.root.add(this.orb.mesh);
     this.refraction.setOrb(this.orb);
+    this.ribbonMaterial = makeRibbonMaterial(this.mist);
+
+    if (!options.devParams.intro) this.introStartAt = null;
+    if (import.meta.env.DEV && options.devParams.introDebug) {
+      void import('../debug/intro-debug.ts').then(({ IntroDebugOverlay }) => {
+        if (this.disposed) return;
+        this.introDebug = new IntroDebugOverlay(FLOCK_PARAMS.shellRadius);
+        this.introDebug.setPath(this.flock?.introDebugInfo ?? null);
+        window.addEventListener('keydown', this.handleIntroDebugKey);
+      });
+    }
+  }
+
+  /** ポインターの位置（画面の中央が 0、端が ±1。上が +） */
+  setPointer(x: number, y: number) {
+    this.pointerTarget.set(x, y);
+  }
+
+  resetPointer() {
+    this.pointerTarget.set(0, 0);
   }
 
   resize(size: StageSize) {
     const { width, height } = size;
-    applyHeroLayout(this.camera, computeHeroLayout(width, height), width, height);
+    const sizeChanged = width !== this.size.width || height !== this.size.height;
+    this.size = { width, height };
+    this.layout = computeHeroLayout(width, height);
+    applyHeroLayout(this.camera, this.layout, width, height);
     this.drawingBufferSize.set(Math.round(width * size.pixelRatio), Math.round(height * size.pixelRatio));
     this.orb.setPixelRatio(this.drawingBufferSize.x / width);
     this.refraction.setSize(width, height);
+    // 横切り始める前なら、新しい画面の大きさで導入の曲線を作り直す
+    if (!this.flock || (sizeChanged && !this.flock.moving)) this.resetFlock();
   }
 
-  update(time: number, _delta: number) {
+  update(time: number, delta: number) {
+    this.time = time;
+    const flock = this.flock;
+    if (flock && this.introStartAt !== null && time >= this.introStartAt) {
+      this.introStartAt = null;
+      flock.startIntro();
+    }
+
+    // 導入の間（群れが手前を横切る間）は、ポインターの影響を弱める。
+    // root の原点は Orb なので、カメラに近い群れは少し傾けただけでも大きく振られるため
+    const pointerInfluence = 1 - (flock?.introAmount ?? 0);
+    const pointerX = this.pointerTarget.x * pointerInfluence;
+    const pointerY = this.pointerTarget.y * pointerInfluence;
+    const tiltFollow = followFactor(POINTER_TILT_FOLLOW_RATE, delta);
+    const shiftFollow = followFactor(POINTER_SHIFT_FOLLOW_RATE, delta);
+    const root = this.root;
+    root.rotation.y += (pointerX * POINTER_TILT.y - root.rotation.y) * tiltFollow;
+    root.rotation.x += (-pointerY * POINTER_TILT.x - root.rotation.x) * tiltFollow;
+    root.position.x += (pointerX * POINTER_SHIFT.x - root.position.x) * shiftFollow;
+    root.position.y += (pointerY * POINTER_SHIFT.y - root.position.y) * shiftFollow;
+
+    flock?.advance(delta);
+    this.ribbons?.update();
+
     this.scene.updateMatrixWorld();
     this.camera.updateMatrixWorld();
     this.orb.update(time, this.camera);
+    this.introDebug?.update(this.root, this.camera, flock, this.size.width, this.size.height);
   }
 
   render(renderer: THREE.WebGLRenderer) {
     this.refraction.render(renderer, this.scene, this.camera, this.drawingBufferSize, this.mist);
     renderer.setRenderTarget(null);
     renderer.render(this.scene, this.camera);
+    this.introDebug?.render(renderer, this.camera);
   }
 
   compile(renderer: THREE.WebGLRenderer) {
@@ -85,9 +171,40 @@ export class HeroScene implements StageView {
   }
 
   dispose() {
+    this.disposed = true;
+    window.removeEventListener('keydown', this.handleIntroDebugKey);
+    this.introDebug?.dispose();
+    this.introDebug = null;
+    this.ribbons?.dispose();
     this.orb.dispose();
     this.refraction.dispose();
     disposeObjectTree(this.scene);
+    this.ribbonMaterial.dispose();
     this.background.dispose();
   }
+
+  /** 群れを作り直す（導入があれば、曲線の手前の端から） */
+  private resetFlock() {
+    const layout = this.layout;
+    if (!layout) return;
+    const introControls = this.devParams.intro
+      ? resolveIntroControls(layout, this.size.width, this.size.height)
+      : null;
+    this.flock = new Flock({ introControls });
+    if (this.ribbons) {
+      this.ribbons.setFlock(this.flock);
+    } else {
+      this.ribbons = new FlockRibbons(this.flock, this.ribbonMaterial);
+      this.root.add(this.ribbons.mesh);
+    }
+    this.introDebug?.setPath(this.flock.introDebugInfo);
+  }
+
+  /** 開発用: R キーで導入を最初からやり直す（introDebug=1 のときだけ） */
+  private readonly handleIntroDebugKey = (event: KeyboardEvent) => {
+    if (event.key !== 'r' && event.key !== 'R') return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+    this.resetFlock();
+    this.introStartAt = this.time + 0.3;
+  };
 }
