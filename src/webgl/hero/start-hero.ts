@@ -1,6 +1,8 @@
 import { type PauseReason, Stage } from '../core/Stage.ts';
+import { readDevParams } from '../debug/dev-params.ts';
 import { readBackgroundColors } from './background.ts';
 import { HeroScene } from './HeroScene.ts';
+import { loadOrbMatcap } from './orb/Orb.ts';
 
 /*
  * ヒーローの WebGL の入口。webgl-boot.ts から動的 import する（three を Home の初期の JS に含めないため）。
@@ -16,18 +18,36 @@ export interface StartHeroOptions {
   context: WebGL2RenderingContext;
   onFatal: (error: unknown) => void;
   onPauseChange?: (reasons: ReadonlySet<PauseReason>) => void;
+  /** 読み込みの間に中止されたら true を返す（そのときは描画を始めない） */
+  isCancelled?: () => boolean;
 }
 
-/** 初回の描画まで同期で行う。失敗したら例外を投げる（呼ぶ側で静止画へ戻す） */
-export function startHero(options: StartHeroOptions): HeroHandle {
+/**
+ * テクスチャを読み込んでから、初回の描画まで行う。失敗したら例外を投げる（呼ぶ側で静止画へ戻す）。
+ * 中止されたときは null を返す。
+ */
+export async function startHero(options: StartHeroOptions): Promise<HeroHandle | null> {
   const colors = readBackgroundColors();
-  const stage = new Stage({
-    canvas: options.canvas,
-    context: options.context,
-    createView: () => new HeroScene(colors),
-    onFatal: options.onFatal,
-    onPauseChange: options.onPauseChange,
-  });
+  const devParams = readDevParams();
+  const matcap = await loadOrbMatcap();
+  if (options.isCancelled?.()) {
+    matcap?.dispose();
+    return null;
+  }
+  let stage: Stage;
+  try {
+    stage = new Stage({
+      canvas: options.canvas,
+      context: options.context,
+      createView: () => new HeroScene({ colors, matcap, devParams }),
+      onFatal: options.onFatal,
+      onPauseChange: options.onPauseChange,
+    });
+  } catch (error) {
+    // HeroScene を作る前に失敗したときは、matcap を解放する人がいない
+    matcap?.dispose();
+    throw error;
+  }
   stage.start();
   return {
     setPaused: (reason, paused) => stage.setPaused(reason, paused),

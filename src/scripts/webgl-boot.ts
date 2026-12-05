@@ -75,9 +75,8 @@ export function bootHeroWebGL() {
   });
 
   import('../webgl/hero/start-hero.ts')
-    .then(({ startHero }) => {
-      if (finished) return;
-      handle = startHero({
+    .then(({ startHero }) =>
+      startHero({
         canvas,
         context,
         onFatal: (error) => {
@@ -89,7 +88,15 @@ export function bootHeroWebGL() {
           if (reasons.size > 0) backdrop.dataset.webglPaused = [...reasons].join(' ');
           else delete backdrop.dataset.webglPaused;
         },
-      });
+        isCancelled: () => finished,
+      }),
+    )
+    .then((started) => {
+      if (!started || finished) {
+        started?.dispose();
+        return;
+      }
+      handle = started;
       setState('ready');
 
       // ヒーローが画面の外にあるとき

@@ -1,0 +1,61 @@
+import type * as THREE from 'three';
+
+/*
+ * ヒーローの構図（Orb の画面上の位置と大きさ）。three の値は型だけを使う純粋な計算。
+ *
+ * 静止画（HomeBackdrop.astro の Concept-Transparent.png）と同じ構図にする。
+ * 静止画は Concept.blend のカメラ（70mm / センサー 36mm、Orb から 10m）で正方形に描いたもので、
+ * 984px の大きさで、Orb の中心が画像の中心に来る。WebGL でも同じカメラの写り方にし、
+ * 「984px の正方形が短辺の画角に当たる」ように画角を決める。Orb の直径は約383pxになる。
+ *
+ * Orb を画面の中央からずらすときは、Orb を動かさずに投影の窓をずらす（setViewOffset。レンズのシフト）。
+ * Orb は常にカメラの正面にあるので、静止画と同じ見え方になる。
+ */
+
+/** Concept.blend のカメラ */
+export const CAMERA_LENS_MM = 70;
+export const CAMERA_SENSOR_MM = 36;
+/** カメラから Orb の中心までの距離 */
+export const CAMERA_DISTANCE = 10;
+
+/** 静止画の表示の大きさ（CSS のピクセル）。HomeBackdrop.astro の .backdrop__still の width と同じ */
+export const STILL_IMAGE_SIZE_PX = 984;
+
+/** これより狭い画面では、Orb を上の中央に置く。HomeBackdrop.astro の @media (max-width: 832px) と同じ */
+export const NARROW_MAX_WIDTH_PX = 832;
+
+/** Orb の中心の位置（画面の幅・高さに対する割合）。HomeBackdrop.astro の .backdrop__still と同じ */
+const ORB_CENTER_WIDE = { x: 0.29, y: 0.5 };
+const ORB_CENTER_NARROW = { x: 0.5, y: 0.24 };
+
+export interface HeroLayout {
+  /** Orb の中心（CSS のピクセル、画面の左上から） */
+  centerX: number;
+  centerY: number;
+  /** 縦の画角（度） */
+  fov: number;
+  /** カメラの位置での、CSS の 1px あたりの長さ（Orb の中心の深さで） */
+  unitsPerPixel: number;
+}
+
+/** 画面の大きさ（CSS のピクセル）から構図を求める */
+export function computeHeroLayout(width: number, height: number): HeroLayout {
+  const center = width <= NARROW_MAX_WIDTH_PX ? ORB_CENTER_NARROW : ORB_CENTER_WIDE;
+  // 984px の正方形の1辺が、短辺の画角（tan = 18mm / 70mm）に当たる
+  const halfTan = CAMERA_SENSOR_MM / 2 / CAMERA_LENS_MM;
+  const unitsPerPixel = (2 * CAMERA_DISTANCE * halfTan) / STILL_IMAGE_SIZE_PX;
+  const fov = (2 * Math.atan((height * unitsPerPixel) / 2 / CAMERA_DISTANCE) * 180) / Math.PI;
+  return { centerX: width * center.x, centerY: height * center.y, fov, unitsPerPixel };
+}
+
+/**
+ * カメラに構図を当てはめる。カメラは原点（Orb の中心）を向き、CAMERA_DISTANCE だけ離れていること。
+ * Orb が画面の (centerX, centerY) に来るよう、投影の窓をずらす。
+ */
+export function applyHeroLayout(camera: THREE.PerspectiveCamera, layout: HeroLayout, width: number, height: number) {
+  camera.fov = layout.fov;
+  camera.aspect = width / height;
+  // 光軸（Orb の中心）が画面の中央に来る全体の窓から、Orb が (centerX, centerY) に来るようずらした窓を切り出す
+  camera.setViewOffset(width, height, width / 2 - layout.centerX, height / 2 - layout.centerY, width, height);
+  camera.updateProjectionMatrix();
+}

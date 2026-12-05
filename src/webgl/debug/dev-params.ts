@@ -1,0 +1,40 @@
+/*
+ * 開発サーバーでだけ有効な、URL のクエリによる確認用の設定（コンセプト8.5）。
+ * 本番のビルドでは import.meta.env.DEV が false になり、すべて既定の値になる。
+ *
+ * - refractionScissor=0     屈折のパスを画面全体に描く（Orb のまわりに絞らない）
+ * - refractionScissor=debug 絞った範囲の外をマゼンタで塗る（Orb にマゼンタが映れば範囲が足りない）
+ * - refractionScale=0.5     屈折の RenderTarget の解像度（CSS のピクセルに対する比）
+ * - orbDetail=31            Orb の頂点の細かさ
+ * - orbIor=1.15             Orb の屈折率
+ * - orbBlur=0               屈折像のぼかしの半径（CSS のピクセル）
+ */
+
+export interface DevParams {
+  refractionScissor: 'on' | 'off' | 'debug';
+  refractionScale?: number;
+  orbDetail?: number;
+  orbIor?: number;
+  orbBlur?: number;
+}
+
+const DEFAULTS: DevParams = { refractionScissor: 'on' };
+
+export function readDevParams(): DevParams {
+  if (!import.meta.env.DEV) return DEFAULTS;
+  const params = new URLSearchParams(window.location.search);
+  const number = (key: string) => {
+    const raw = params.get(key);
+    if (raw === null) return undefined;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : undefined;
+  };
+  const scissor = params.get('refractionScissor');
+  return {
+    refractionScissor: scissor === '0' ? 'off' : scissor === 'debug' ? 'debug' : 'on',
+    refractionScale: number('refractionScale'),
+    orbDetail: number('orbDetail'),
+    orbIor: number('orbIor'),
+    orbBlur: number('orbBlur'),
+  };
+}
