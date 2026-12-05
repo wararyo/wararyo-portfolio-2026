@@ -46,7 +46,7 @@ const jsonLd = {
 <BaseLayout title={`${work.data.title} - wararyo`} description={description} path={workPath(work)} ogImage={ogImage} ogType="article" jsonLd={jsonLd}>
   <main class="work-page">
     <a class="text-button work-page__back" href={`${base}/`}>
-      <Icon name="arrow-left" size={36} />
+      <Icon name="arrow-left" size={32} />
       トップへ
     </a>
     <WorkDetail work={work} works={works} />
@@ -58,11 +58,11 @@ const jsonLd = {
     width: min(100% - 2 * var(--page-inline), var(--content-max));
     min-height: 100svh;
     margin-inline: auto;
-    padding-block-end: 4rem;
+    padding-block-end: 64px;
     background: rgb(255 255 255 / 0.3);
   }
 
   .work-page__back {
-    margin: 0.75rem 0 1.75rem 1rem;
+    margin: 16px 0 24px 16px;
   }
 </style>

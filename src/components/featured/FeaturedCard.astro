@@ -21,9 +21,9 @@ const titleId = `featured-${work.id}`;
   <div class="featured-card__visual">
     {
       card?.image ? (
-        <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960]} sizes="(min-width: 72rem) 36rem, 60vw" />
+        <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960]} sizes="(min-width: 1152px) 576px, 60vw" />
       ) : (
-        <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[480, 720, 960]} sizes="(min-width: 72rem) 30rem, 60vw" />
+        <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[480, 720, 960]} sizes="(min-width: 1152px) 480px, 60vw" />
       )
     }
   </div>
@@ -64,15 +64,15 @@ const titleId = `featured-${work.id}`;
     display: grid;
     grid-template-columns: minmax(0, 30fr) minmax(0, 54fr);
     align-items: center;
-    min-height: 32rem;
+    min-height: 512px;
     margin-inline-start: 15.625%; /* Figma: カードは右寄せ（1280pxのうち左200pxを空ける） */
     border-radius: var(--radius-panel);
     background: var(--color-surface);
   }
 
   .featured-card__visual :global(img) {
-    width: calc(100% - 2.5rem);
-    margin-inline-start: 2.5rem;
+    width: calc(100% - 40px);
+    margin-inline-start: 40px;
     border-radius: var(--radius-card);
     aspect-ratio: 4 / 3;
     object-fit: cover;
@@ -97,7 +97,7 @@ const titleId = `featured-${work.id}`;
   }
 
   .featured-card__body {
-    padding: 4rem 5rem 4rem 4rem;
+    padding: 64px 80px 64px 64px;
   }
 
   .featured-card__title {
@@ -107,7 +107,7 @@ const titleId = `featured-${work.id}`;
   }
 
   .featured-card__summary {
-    margin-block-start: 1.5rem;
+    margin-block-start: 24px;
     font-size: var(--text-md);
     font-weight: 700;
   }
@@ -115,27 +115,27 @@ const titleId = `featured-${work.id}`;
   .featured-card__description {
     display: grid;
     gap: 1em;
-    margin-block-start: 2rem;
+    margin-block-start: 32px;
     font-size: var(--text-base);
   }
 
   .featured-card__actions {
-    margin-block-start: 2.5rem;
+    margin-block-start: 40px;
   }
 
-  @media (max-width: 52rem) {
+  @media (max-width: 832px) {
     .featured-card {
       grid-template-columns: 1fr;
       margin-inline-start: 0;
     }
 
     .featured-card__visual :global(img) {
-      width: calc(100% - 3rem);
-      margin: 1.5rem 1.5rem 0;
+      width: calc(100% - 48px);
+      margin: 24px 24px 0;
     }
 
     .featured-card--render .featured-card__visual {
-      min-height: 16rem;
+      min-height: 256px;
     }
 
     .featured-card--render .featured-card__visual :global(img) {
@@ -146,7 +146,7 @@ const titleId = `featured-${work.id}`;
     }
 
     .featured-card__body {
-      padding: 2rem 1.5rem;
+      padding: 32px 24px;
     }
   }
 </style>

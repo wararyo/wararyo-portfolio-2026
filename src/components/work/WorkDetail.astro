@@ -21,7 +21,7 @@ const { Content } = await render(work);
 <div class="work-detail" data-work-detail>
   <article class="work" aria-labelledby="work-title">
     <div class="work__hero">
-      <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[640, 1280, 1920]} sizes="(min-width: 80rem) 74rem, 92vw" loading="eager" />
+      <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[640, 1280, 1920]} sizes="(min-width: 1280px) 1184px, 92vw" loading="eager" />
     </div>
     <header class="work__heading">
       <h1 class="work__title" id="work-title">{work.data.title}</h1>
@@ -63,7 +63,7 @@ const { Content } = await render(work);
                   <li>
                     <a href={link.url} target="_blank" rel="noopener">
                       {link.label}
-                      <Icon name="external" size={14} />
+                      <Icon name="external" size={16} />
                     </a>
                   </li>
                 ))}

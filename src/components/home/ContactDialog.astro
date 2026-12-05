@@ -6,7 +6,7 @@ import Icon from '../common/Icon.astro';
 
 <dialog id="contact" class="panel-dialog contact" aria-labelledby="contact-title" data-contact-dialog>
   <a class="text-button panel-dialog__close" href="#" data-dialog-close>
-    <Icon name="close" size={28} />
+    <Icon name="close" size={24} />
     戻る
   </a>
   <div class="contact__content">
@@ -17,14 +17,14 @@ import Icon from '../common/Icon.astro';
       <p>個別の作曲・編曲、ハードウェア・ソフトウェア開発のご依頼は、<br />現在積極的には募集していませんが、内容や時期によってはお引き受けできる場合があります。</p>
     </div>
     <p class="contact__mail">
-      <Icon name="mail" size={34} />
+      <Icon name="mail" size={32} />
       <a href="mailto:contact@wararyo.com">contact@wararyo.com</a>
     </p>
     <p class="contact__note">3日以上返事がない場合は、お手数ですがXのDMまでご連絡ください。</p>
     <ul class="contact__social" role="list">
       <li>
         <a href="https://github.com/wararyo" target="_blank" rel="noopener">
-          <Icon name="github" size={36} />
+          <Icon name="github" size={32} />
           <span>wararyo<span class="visually-hidden">（GitHub）</span></span>
         </a>
       </li>
@@ -42,7 +42,7 @@ import Icon from '../common/Icon.astro';
   .contact__content {
     display: grid;
     justify-items: center;
-    padding: 2rem 2rem 5rem;
+    padding: 32px 32px 80px;
     text-align: center;
   }
 
@@ -54,7 +54,7 @@ import Icon from '../common/Icon.astro';
   }
 
   .contact__title {
-    margin-block-start: 4rem;
+    margin-block-start: 64px;
     font-size: var(--text-md);
     font-weight: 700;
   }
@@ -62,7 +62,7 @@ import Icon from '../common/Icon.astro';
   .contact__text {
     display: grid;
     gap: 1.25em;
-    margin-block-start: 2.5rem;
+    margin-block-start: 40px;
     font-size: var(--text-base);
     color: var(--color-green);
   }
@@ -70,8 +70,8 @@ import Icon from '../common/Icon.astro';
   .contact__mail {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
-    margin-block-start: 3rem;
+    gap: 24px;
+    margin-block-start: 48px;
     font-size: var(--text-lg);
     font-weight: 600;
   }
@@ -86,7 +86,7 @@ import Icon from '../common/Icon.astro';
   }
 
   .contact__note {
-    margin-block-start: 1rem;
+    margin-block-start: 16px;
     font-size: var(--text-sm);
     color: var(--color-green);
   }
@@ -95,15 +95,15 @@ import Icon from '../common/Icon.astro';
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 3rem;
-    margin-block-start: 5rem;
+    gap: 48px;
+    margin-block-start: 80px;
     padding: 0;
   }
 
   .contact__social a {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    gap: 24px;
     font-size: var(--text-lg);
     font-weight: 600;
     color: var(--color-green);

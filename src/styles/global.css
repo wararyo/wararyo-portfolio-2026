@@ -103,10 +103,10 @@ html:not(.js) .needs-js {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-  min-width: 11rem;
-  padding: 0.5rem 1.75rem;
+  gap: 8px;
+  min-height: 48px;
+  min-width: 176px;
+  padding: 8px 24px;
   border: 2px solid var(--color-green);
   border-radius: var(--radius-pill);
   font-size: var(--text-base);
@@ -141,15 +141,15 @@ html:not(.js) .needs-js {
 .button-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 16px;
 }
 
 /* 文字だけのボタン（戻る、閉じる、スキップ） */
 .text-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.25rem;
+  gap: 16px;
+  padding: 4px;
   border: 0;
   background: none;
   color: var(--color-green);
@@ -165,7 +165,7 @@ html:not(.js) .needs-js {
   position: relative;
   display: grid;
   place-items: center;
-  margin-block: 1.5rem;
+  margin-block: 24px;
   border-radius: var(--radius-card);
   background: var(--color-surface-tint);
   overflow: hidden;
@@ -176,7 +176,7 @@ html:not(.js) .needs-js {
 }
 
 .embed--soundcloud {
-  min-height: 10rem;
+  min-height: 160px;
 }
 
 .embed iframe {
@@ -190,8 +190,8 @@ html:not(.js) .needs-js {
 .embed__fallback {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
+  gap: 8px;
+  padding: 16px 24px;
   border-radius: var(--radius-pill);
   background: var(--color-green);
   color: var(--color-on-green);
@@ -211,10 +211,10 @@ html:not(.js) .needs-js {
 
 .panel-dialog {
   position: fixed;
-  inset: 5rem var(--page-inline) auto;
+  inset: 80px var(--page-inline) auto;
   width: auto;
   max-width: var(--content-max);
-  max-height: calc(100svh - 10rem);
+  max-height: calc(100svh - 160px);
   margin-inline: auto;
   padding: 0;
   border: 0;
@@ -223,7 +223,7 @@ html:not(.js) .needs-js {
   color: var(--color-text);
   overflow: auto;
   overscroll-behavior: contain;
-  box-shadow: 0 1.5rem 4rem rgb(45 58 55 / 0.12);
+  box-shadow: 0 24px 64px rgb(45 58 55 / 0.12);
 }
 
 .panel-dialog::backdrop {
@@ -243,7 +243,7 @@ html:not(.js) .panel-dialog:target {
   z-index: 1;
   display: flex;
   width: fit-content;
-  margin: 1.75rem 0 0 2.5rem;
+  margin: 24px 0 0 40px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -254,7 +254,7 @@ html:not(.js) .panel-dialog:target {
   @keyframes panel-in {
     from {
       opacity: 0;
-      translate: 0 1rem;
+      translate: 0 16px;
     }
   }
 }

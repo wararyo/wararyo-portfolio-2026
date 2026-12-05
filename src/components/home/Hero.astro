@@ -22,7 +22,7 @@ import godray from '../../assets/hero/godray.png';
   </div>
 
   <button type="button" class="hero__logo-toggle text-button needs-js" data-hero-logo-toggle aria-label="文字を隠して、ロゴだけを表示する">
-    <Icon name="arrow-left" size={36} />
+    <Icon name="arrow-left" size={32} />
     <span aria-hidden="true">戻る</span>
   </button>
 
@@ -55,7 +55,7 @@ import godray from '../../assets/hero/godray.png';
   .hero {
     position: relative;
     isolation: isolate;
-    min-height: max(100svh, 40rem);
+    min-height: max(100svh, 640px);
     overflow: hidden;
   }
 
@@ -73,7 +73,7 @@ import godray from '../../assets/hero/godray.png';
     position: absolute;
     top: 0;
     right: 0;
-    width: max(70vw, 40rem);
+    width: max(70vw, 640px);
     height: auto;
     mix-blend-mode: screen;
     opacity: 0.85;
@@ -93,7 +93,7 @@ import godray from '../../assets/hero/godray.png';
 
   .hero__logo-toggle {
     position: absolute;
-    top: 0.75rem;
+    top: 16px;
     left: var(--page-inline);
     z-index: 2;
   }
@@ -102,7 +102,7 @@ import godray from '../../assets/hero/godray.png';
     position: absolute;
     top: 50%;
     left: 50%;
-    width: min(45%, 38rem);
+    width: min(45%, 608px);
     translate: 0 -50%;
     transition:
       opacity 0.3s,
@@ -118,7 +118,7 @@ import godray from '../../assets/hero/godray.png';
   }
 
   .hero__title {
-    margin-block-start: 1.5rem;
+    margin-block-start: 24px;
     font-size: var(--text-hero);
     font-weight: 700;
     line-height: var(--leading-tight);
@@ -128,12 +128,12 @@ import godray from '../../assets/hero/godray.png';
   .hero__body {
     display: grid;
     gap: 1.25em;
-    margin-block-start: 2rem;
+    margin-block-start: 32px;
     font-size: var(--text-base);
   }
 
   .hero__actions {
-    margin-block-start: 2.5rem;
+    margin-block-start: 40px;
   }
 
   .hero__logo-only {
@@ -169,11 +169,11 @@ import godray from '../../assets/hero/godray.png';
 
   .hero__scroll {
     position: absolute;
-    bottom: 1.5rem;
+    bottom: 24px;
     left: 50%;
     display: grid;
     justify-items: center;
-    gap: 0.25rem;
+    gap: 4px;
     translate: -50% 0;
     font-size: var(--text-xs);
     letter-spacing: 0.08em;
@@ -182,19 +182,19 @@ import godray from '../../assets/hero/godray.png';
   }
 
   /* 幅の狭い画面での最低限（モバイルのデザインはPhase 4） */
-  @media (max-width: 52rem) {
+  @media (max-width: 832px) {
     .hero__content {
       position: relative;
       top: auto;
       left: auto;
       width: auto;
       translate: none;
-      padding: 55svh var(--page-inline) 6rem;
+      padding: 55svh var(--page-inline) 96px;
     }
 
     .hero__still :global(img),
     .hero__still {
-      top: 4rem;
+      top: 64px;
       left: 50%;
       width: min(60svh, 100vw);
       translate: -50% 0;

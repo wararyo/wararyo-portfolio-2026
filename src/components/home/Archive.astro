@@ -43,17 +43,17 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
     </div>
     <div class="archive__toolbar">
       <label class="archive__search">
-        <Icon name="search" size={22} />
+        <Icon name="search" size={24} />
         <span class="visually-hidden">作品名・タグで検索</span>
         <input type="search" placeholder="作品名・タグで検索" data-archive-search autocomplete="off" />
       </label>
       <div class="archive__sort" role="group" aria-label="並び順">
         <button type="button" class="archive__sort-button" data-archive-sort="new" aria-pressed="true">
-          <Icon name="sort-new" size={22} />
+          <Icon name="sort-new" size={24} />
           <span>新しい順</span>
         </button>
         <button type="button" class="archive__sort-button" data-archive-sort="old" aria-pressed="false">
-          <Icon name="sort-old" size={22} />
+          <Icon name="sort-old" size={24} />
           <span>古い順</span>
         </button>
       </div>
@@ -74,32 +74,32 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
 
 <style>
   .archive {
-    padding-block: var(--section-gap) clamp(6rem, 12vw, 12rem);
+    padding-block: var(--section-gap) clamp(96px, 12vw, 192px);
   }
 
   .archive__controls {
     display: grid;
-    gap: 0.75rem;
-    margin-block-end: 1.5rem;
+    gap: 16px;
+    margin-block-end: 24px;
   }
 
   .archive__filter {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
   }
 
   .archive__filter-label {
-    min-width: 4.5rem;
+    min-width: 80px;
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--color-green);
   }
 
   .chip {
-    min-height: 2.25rem;
-    padding: 0.25rem 1.5rem;
+    min-height: 40px;
+    padding: 4px 24px;
     border: 2px solid var(--color-green);
     border-radius: var(--radius-pill);
     background: transparent;
@@ -124,17 +124,17 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    margin-block-start: 0.75rem;
+    gap: 16px;
+    margin-block-start: 8px;
   }
 
   .archive__search {
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 0.75rem;
-    max-width: 28rem;
-    padding: 0.5rem 1rem;
+    gap: 16px;
+    max-width: 448px;
+    padding: 8px 16px;
     border-radius: var(--radius-pill);
     color: var(--color-green);
   }
@@ -170,9 +170,9 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
   .archive__sort-button {
     display: inline-flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 2.75rem;
-    padding: 0.25rem 1.25rem;
+    gap: 16px;
+    min-height: 48px;
+    padding: 4px 16px;
     border: 0;
     border-radius: var(--radius-pill);
     background: transparent;
@@ -182,7 +182,7 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
   }
 
   .archive__sort-button[aria-pressed='true'] {
-    padding-inline: 1.5rem 2.25rem;
+    padding-inline: 24px 40px;
     background: var(--color-green);
     color: var(--color-on-green);
   }
@@ -198,16 +198,16 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
 
   .archive__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr));
+    gap: 16px;
     padding: 0;
   }
 
   .archive__empty {
     display: grid;
     justify-items: start;
-    gap: 1rem;
-    padding-block: 3rem;
+    gap: 16px;
+    padding-block: 48px;
   }
 
   .archive__empty[hidden] {
