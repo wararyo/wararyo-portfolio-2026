@@ -1,0 +1,230 @@
+---
+// ヒーロー（実装計画2-3、差分整理D2・D5・D6・D22）。
+// Phase 2では静止画（Concept-Transparent.png）とgodrayを重ねる。WebGLはPhase 3でこの上に重ねる。
+import { Image, Picture } from 'astro:assets';
+import Icon from '../common/Icon.astro';
+import concept from '../../assets/hero/concept-transparent.png';
+import godray from '../../assets/hero/godray.png';
+---
+
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <div class="hero__visual" aria-hidden="true">
+    <Image class="hero__godray" src={godray} alt="" widths={[960, 1672]} sizes="70vw" loading="eager" />
+    <Picture
+      class="hero__still"
+      src={concept}
+      alt=""
+      formats={['avif', 'webp']}
+      widths={[720, 960, 1440, 1920]}
+      sizes="min(100svh, 100vw)"
+      loading="eager"
+    />
+  </div>
+
+  <button type="button" class="hero__logo-toggle text-button needs-js" data-hero-logo-toggle aria-label="文字を隠して、ロゴだけを表示する">
+    <Icon name="arrow-left" size={36} />
+    <span aria-hidden="true">戻る</span>
+  </button>
+
+  <div class="hero__content" data-hero-content>
+    <p class="hero__logo" lang="en">wararyo</p>
+    <h1 class="hero__title" id="hero-title">「あったら楽しいかも」を<br />自分でカタチにしています。</h1>
+    <div class="hero__body">
+      <p>見て・聴いて・触って楽しいものを、自分の手で形にするのが好きです。</p>
+      <p>ハードウェア、ソフトウェア、Web、UI、音楽…<br />理想とする体験を叶えるため、さまざまな分野を横断しながら<br />一つずつ作品を制作してまいりました。</p>
+      <p>このサイトでは、完成したものだけでなく、<br />考えたことや作るまでの過程も紹介します。</p>
+    </div>
+    <div class="button-row hero__actions">
+      <a class="button button--primary" href="#featured">作品を見る</a>
+      <a class="button button--secondary" href="#contact" data-contact-open>お問い合わせ</a>
+    </div>
+  </div>
+
+  <!-- ロゴだけの場面（差分整理D6）。押すかEscで元に戻る -->
+  <button type="button" class="hero__logo-only" data-hero-logo-only hidden aria-label="元の表示に戻す">
+    <span lang="en" aria-hidden="true">wararyo</span>
+  </button>
+
+  <a class="hero__scroll" href="#featured" data-hero-scroll>
+    <span lang="en">SCROLL</span>
+    <Icon name="arrow-down" size={40} />
+  </a>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    min-height: max(100svh, 40rem);
+    overflow: hidden;
+  }
+
+  /* 背景のグラデーションと godray を同じ層に置く（スクリーンで重ねる相手を背景にするため） */
+  .hero__visual {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--gradient-hero);
+  }
+
+  /* 右上から差し込む光（差分整理D5、コンセプト8.11）。黒い背景の素材をスクリーンで重ねる */
+  .hero__godray {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: max(70vw, 40rem);
+    height: auto;
+    mix-blend-mode: screen;
+    opacity: 0.85;
+  }
+
+  /* 静止画: 画面の短辺に正方形を合わせ、Orbの中心を左から29%の位置に置く */
+  .hero__still :global(img),
+  .hero__still {
+    position: absolute;
+    top: 50%;
+    left: calc(29% - min(50svh, 50vw));
+    width: min(100svh, 100vw);
+    height: auto;
+    aspect-ratio: 1;
+    translate: 0 -50%;
+  }
+
+  .hero__logo-toggle {
+    position: absolute;
+    top: 0.75rem;
+    left: var(--page-inline);
+    z-index: 2;
+  }
+
+  .hero__content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(45%, 38rem);
+    translate: 0 -50%;
+    transition:
+      opacity 0.3s,
+      visibility 0.3s;
+  }
+
+  .hero__logo {
+    font-size: clamp(1.5rem, 1rem + 1vw, 1.875rem);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    color: var(--color-logo);
+  }
+
+  .hero__title {
+    margin-block-start: 1.5rem;
+    font-size: var(--text-hero);
+    font-weight: 700;
+    line-height: var(--leading-tight);
+    letter-spacing: 0.02em;
+  }
+
+  .hero__body {
+    display: grid;
+    gap: 1.25em;
+    margin-block-start: 2rem;
+    font-size: var(--text-base);
+  }
+
+  .hero__actions {
+    margin-block-start: 2.5rem;
+  }
+
+  .hero__logo-only {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 50%;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .hero__logo-only[hidden] {
+    display: none;
+  }
+
+  .hero__logo-only span {
+    font-size: clamp(4rem, 2rem + 6vw, 8rem);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: #150b0b;
+  }
+
+  .hero.is-logo-only .hero__content,
+  .hero.is-logo-only .hero__logo-toggle,
+  .hero.is-logo-only .hero__scroll {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .hero__scroll {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 50%;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    translate: -50% 0;
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    color: var(--color-green);
+    text-decoration: none;
+  }
+
+  /* 幅の狭い画面での最低限（モバイルのデザインはPhase 4） */
+  @media (max-width: 52rem) {
+    .hero__content {
+      position: relative;
+      top: auto;
+      left: auto;
+      width: auto;
+      translate: none;
+      padding: 55svh var(--page-inline) 6rem;
+    }
+
+    .hero__still :global(img),
+    .hero__still {
+      top: 4rem;
+      left: 50%;
+      width: min(60svh, 100vw);
+      translate: -50% 0;
+    }
+
+    .hero__logo-only {
+      justify-content: center;
+      padding: 0;
+    }
+  }
+</style>
+
+<script>
+  // ロゴだけの場面（差分整理D6）: 文字を隠し、ロゴだけを大きく出す。押すかEscで元に戻る
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const toggle = hero?.querySelector<HTMLButtonElement>('[data-hero-logo-toggle]');
+  const logoOnly = hero?.querySelector<HTMLButtonElement>('[data-hero-logo-only]');
+
+  if (hero && toggle && logoOnly) {
+    const content = hero.querySelector<HTMLElement>('[data-hero-content]')!;
+    const setLogoOnly = (on: boolean) => {
+      hero.classList.toggle('is-logo-only', on);
+      logoOnly.hidden = !on;
+      content.inert = on;
+      (on ? logoOnly : toggle).focus();
+    };
+    toggle.addEventListener('click', () => setLogoOnly(true));
+    logoOnly.addEventListener('click', () => setLogoOnly(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && hero.classList.contains('is-logo-only')) setLogoOnly(false);
+    });
+  }
+</script>

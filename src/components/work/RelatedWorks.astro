@@ -1,0 +1,38 @@
+---
+// 同じカテゴリの作品（差分整理D14）。8件以上なら「もっと見る」でHomeのArchiveを絞り込んで開く
+import WorkCard from '../common/WorkCard.astro';
+import { getCategory } from '../../data/categories.ts';
+import type { Work } from '../../lib/site-data.ts';
+import { primaryCategory, RELATED_MORE_THRESHOLD, relatedWorks } from '../../lib/works.ts';
+
+interface Props {
+  work: Work;
+  works: Work[];
+}
+const { work, works } = Astro.props;
+const related = relatedWorks(work, works);
+const category = getCategory(primaryCategory(work));
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+{
+  related.length > 0 && (
+    <section class="related" aria-labelledby="related-title">
+      <h2 class="related__title" id="related-title">
+        同じカテゴリの作品
+      </h2>
+      <ul class="related__list" role="list">
+        {related.slice(0, RELATED_MORE_THRESHOLD).map((w) => (
+          <WorkCard work={w} />
+        ))}
+      </ul>
+      {related.length >= RELATED_MORE_THRESHOLD && (
+        <p class="related__more">
+          <a class="button button--secondary" href={`${base}/?category=${category.slug}#archive`} data-archive-more>
+            {category.name}の作品をもっと見る
+          </a>
+        </p>
+      )}
+    </section>
+  )
+}

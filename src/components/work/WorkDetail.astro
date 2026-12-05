@@ -1,0 +1,85 @@
+---
+import '../../styles/work-detail.css';
+// 作品ページの中身（実装計画2-7）。単体のページと、Homeのモーダル（data-work-detail を取り出して使う）で共通
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Embed from '../common/Embed.astro';
+import Icon from '../common/Icon.astro';
+import RelatedWorks from './RelatedWorks.astro';
+import { getCategory } from '../../data/categories.ts';
+import type { Work } from '../../lib/site-data.ts';
+import { yearLabel } from '../../lib/works.ts';
+
+interface Props {
+  work: Work;
+  works: Work[];
+}
+const { work, works } = Astro.props;
+const { Content } = await render(work);
+---
+
+<div class="work-detail" data-work-detail>
+  <article class="work" aria-labelledby="work-title">
+    <div class="work__hero">
+      <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[640, 1280, 1920]} sizes="(min-width: 80rem) 74rem, 92vw" loading="eager" />
+    </div>
+    <header class="work__heading">
+      <h1 class="work__title" id="work-title">{work.data.title}</h1>
+      {work.data.summary && <p class="work__summary">{work.data.summary}</p>}
+    </header>
+
+    <dl class="work__meta">
+      <div class="work__meta-item">
+        <dt lang="en">YEAR</dt>
+        <dd>{yearLabel(work)}</dd>
+      </div>
+      <div class="work__meta-item">
+        <dt lang="en">CATEGORY</dt>
+        <dd>{work.data.categories.map((c) => getCategory(c).name).join('、')}</dd>
+      </div>
+      <div class="work__meta-item work__meta-item--wide">
+        <dt lang="en">TAGS</dt>
+        <dd>
+          {
+            work.data.tags.length > 0 ? (
+              <ul class="work__tags" role="list">
+                {work.data.tags.map((t) => (
+                  <li>{t}</li>
+                ))}
+              </ul>
+            ) : (
+              '—'
+            )
+          }
+        </dd>
+      </div>
+      {
+        work.data.links.length > 0 && (
+          <div class="work__meta-item work__meta-item--full">
+            <dt lang="en">LINKS</dt>
+            <dd>
+              <ul class="work__links" role="list">
+                {work.data.links.map((link) => (
+                  <li>
+                    <a href={link.url} target="_blank" rel="noopener">
+                      {link.label}
+                      <Icon name="external" size={14} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    {work.data.embed && <Embed embed={work.data.embed} />}
+
+    <div class="work__body prose">
+      <Content />
+    </div>
+  </article>
+
+  <RelatedWorks work={work} works={works} />
+</div>

@@ -14,7 +14,13 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium-no-js',
+      testMatch: /no-js.spec.ts/,
       use: { ...devices['Desktop Chrome'], javaScriptEnabled: false },
+    },
+    {
+      name: 'chromium',
+      testMatch: /with-js.spec.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 960 } },
     },
   ],
   webServer: {

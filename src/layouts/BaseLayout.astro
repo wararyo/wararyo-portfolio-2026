@@ -12,6 +12,7 @@ interface Props {
   ogImage: string;
   ogType?: 'website' | 'article';
   jsonLd?: Record<string, unknown>;
+  bodyClass?: string;
 }
 
 const { title, description, path, ogImage, ogType = 'website', jsonLd } = Astro.props;
@@ -25,6 +26,8 @@ const canonical = path === null ? null : new URL(base.replace(/\/$/, '') + path,
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- JSが動く環境だけで出す部品（.needs-js）のための目印。描画の前に付ける -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <title>{title}</title>
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical} />}
@@ -44,7 +47,10 @@ const canonical = path === null ? null : new URL(base.replace(/\/$/, '') + path,
 
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
-  <body>
+  <body class={Astro.props.bodyClass}>
     <slot />
+    <script>
+      import '../scripts/embeds.ts';
+    </script>
   </body>
 </html>

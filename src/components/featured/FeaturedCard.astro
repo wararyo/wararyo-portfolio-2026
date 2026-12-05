@@ -1,0 +1,152 @@
+---
+// Featured の汎用のカード（実装計画2-4、差分整理D10・D28）。Public・Private の Featured を同じカードで描く。
+// 左側には、背景を透過したレンダリング画像をカードからはみ出させて置く（Phase 3 で WebGL の3Dモデルに置き換える）。
+// レンダリング画像がまだない作品は、作品の eyecatch をカードの中に置く。
+import { Image } from 'astro:assets';
+import Icon from '../common/Icon.astro';
+import type { FeaturedItem } from '../../lib/site-data.ts';
+import { workPath } from '../../lib/works.ts';
+
+interface Props {
+  item: FeaturedItem;
+}
+const { work, card, isPrivateCard } = Astro.props.item;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = `${base}${workPath(work)}`;
+const actions = card?.actions ?? [{ kind: 'work' as const, label: '詳しく見る' }];
+const titleId = `featured-${work.id}`;
+---
+
+<article class:list={['featured-card', { 'featured-card--render': !!card?.image }]} aria-labelledby={titleId} data-featured={work.id} data-private-featured={isPrivateCard ? '' : undefined}>
+  <div class="featured-card__visual">
+    {
+      card?.image ? (
+        <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960]} sizes="(min-width: 72rem) 36rem, 60vw" />
+      ) : (
+        <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[480, 720, 960]} sizes="(min-width: 72rem) 30rem, 60vw" />
+      )
+    }
+  </div>
+  <div class="featured-card__body">
+    <h3 class="featured-card__title" id={titleId}>{work.data.title}</h3>
+    {work.data.summary && <p class="featured-card__summary">{work.data.summary}</p>}
+    {
+      card && (
+        <div class="featured-card__description">
+          {card.description.map((p) => (
+            <p>{p}</p>
+          ))}
+        </div>
+      )
+    }
+    <div class="button-row featured-card__actions">
+      {
+        actions.map((action, i) =>
+          action.kind === 'work' ? (
+            <a class:list={['button', i === 0 ? 'button--primary' : 'button--secondary']} href={href} data-work-link>
+              {action.label}
+            </a>
+          ) : (
+            <a class:list={['button', i === 0 ? 'button--primary' : 'button--secondary']} href={action.href} target="_blank" rel="noopener">
+              {action.label}
+              <Icon name="external" size={16} />
+            </a>
+          ),
+        )
+      }
+    </div>
+  </div>
+</article>
+
+<style>
+  .featured-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 30fr) minmax(0, 54fr);
+    align-items: center;
+    min-height: 32rem;
+    margin-inline-start: 15.625%; /* Figma: カードは右寄せ（1280pxのうち左200pxを空ける） */
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+  }
+
+  .featured-card__visual :global(img) {
+    width: calc(100% - 2.5rem);
+    margin-inline-start: 2.5rem;
+    border-radius: var(--radius-card);
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  /* レンダリング画像はカードの左へはみ出させる */
+  .featured-card--render .featured-card__visual {
+    align-self: stretch;
+    position: relative;
+  }
+
+  .featured-card--render .featured-card__visual :global(img) {
+    position: absolute;
+    top: 50%;
+    right: -4%;
+    width: 150%;
+    max-width: none;
+    margin: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    translate: 0 -50%;
+  }
+
+  .featured-card__body {
+    padding: 4rem 5rem 4rem 4rem;
+  }
+
+  .featured-card__title {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+  }
+
+  .featured-card__summary {
+    margin-block-start: 1.5rem;
+    font-size: var(--text-md);
+    font-weight: 700;
+  }
+
+  .featured-card__description {
+    display: grid;
+    gap: 1em;
+    margin-block-start: 2rem;
+    font-size: var(--text-base);
+  }
+
+  .featured-card__actions {
+    margin-block-start: 2.5rem;
+  }
+
+  @media (max-width: 52rem) {
+    .featured-card {
+      grid-template-columns: 1fr;
+      margin-inline-start: 0;
+    }
+
+    .featured-card__visual :global(img) {
+      width: calc(100% - 3rem);
+      margin: 1.5rem 1.5rem 0;
+    }
+
+    .featured-card--render .featured-card__visual {
+      min-height: 16rem;
+    }
+
+    .featured-card--render .featured-card__visual :global(img) {
+      right: auto;
+      left: 50%;
+      width: 80%;
+      translate: -50% -50%;
+    }
+
+    .featured-card__body {
+      padding: 2rem 1.5rem;
+    }
+  }
+</style>

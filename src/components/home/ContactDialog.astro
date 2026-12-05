@@ -1,0 +1,153 @@
+---
+// Contact のモーダル（実装計画2-9、差分整理D13）。
+// JSがないときは、#contact へのリンクで同じ内容を画面の上に重ねて見せる（global.css の :target）。
+import Icon from '../common/Icon.astro';
+---
+
+<dialog id="contact" class="panel-dialog contact" aria-labelledby="contact-title" data-contact-dialog>
+  <a class="text-button panel-dialog__close" href="#" data-dialog-close>
+    <Icon name="close" size={28} />
+    戻る
+  </a>
+  <div class="contact__content">
+    <p class="contact__logo" lang="en" aria-hidden="true">wararyo</p>
+    <h2 class="contact__title" id="contact-title">お問い合わせ</h2>
+    <div class="contact__text">
+      <p>作品についてのご質問、展示・取材、共同制作、お仕事についてのご相談などがありましたら、お気軽にご連絡ください。</p>
+      <p>個別の作曲・編曲、ハードウェア・ソフトウェア開発のご依頼は、<br />現在積極的には募集していませんが、内容や時期によってはお引き受けできる場合があります。</p>
+    </div>
+    <p class="contact__mail">
+      <Icon name="mail" size={34} />
+      <a href="mailto:contact@wararyo.com">contact@wararyo.com</a>
+    </p>
+    <p class="contact__note">3日以上返事がない場合は、お手数ですがXのDMまでご連絡ください。</p>
+    <ul class="contact__social" role="list">
+      <li>
+        <a href="https://github.com/wararyo" target="_blank" rel="noopener">
+          <Icon name="github" size={36} />
+          <span>wararyo<span class="visually-hidden">（GitHub）</span></span>
+        </a>
+      </li>
+      <li>
+        <a href="https://x.com/wararyo" target="_blank" rel="noopener">
+          <Icon name="x" size={32} />
+          <span>@wararyo<span class="visually-hidden">（X）</span></span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</dialog>
+
+<style>
+  .contact__content {
+    display: grid;
+    justify-items: center;
+    padding: 2rem 2rem 5rem;
+    text-align: center;
+  }
+
+  .contact__logo {
+    font-size: clamp(3rem, 2rem + 3vw, 4.5rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+
+  .contact__title {
+    margin-block-start: 4rem;
+    font-size: var(--text-md);
+    font-weight: 700;
+  }
+
+  .contact__text {
+    display: grid;
+    gap: 1.25em;
+    margin-block-start: 2.5rem;
+    font-size: var(--text-base);
+    color: var(--color-green);
+  }
+
+  .contact__mail {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-block-start: 3rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .contact__mail a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .contact__mail a:hover {
+    text-decoration: underline;
+  }
+
+  .contact__note {
+    margin-block-start: 1rem;
+    font-size: var(--text-sm);
+    color: var(--color-green);
+  }
+
+  .contact__social {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3rem;
+    margin-block-start: 5rem;
+    padding: 0;
+  }
+
+  .contact__social a {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--color-green);
+    text-decoration: none;
+  }
+</style>
+
+<script>
+  // JSが動くときは、#contact へのリンクでモーダルとして開く
+  const dialog = document.querySelector<HTMLDialogElement>('[data-contact-dialog]');
+  if (dialog) {
+    let opener: HTMLElement | null = null;
+    const open = (trigger: HTMLElement | null) => {
+      opener = trigger;
+      document.documentElement.classList.add('is-modal-open');
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>('[data-dialog-close]')?.focus();
+    };
+    document.addEventListener('click', (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href="#contact"], [data-contact-open]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      open(link);
+    });
+    dialog.querySelector('[data-dialog-close]')?.addEventListener('click', (event) => {
+      event.preventDefault();
+      dialog.close();
+    });
+    // パネルの外（背景）を押したら閉じる
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) {
+        const r = dialog.getBoundingClientRect();
+        const inside = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+        if (!inside) dialog.close();
+      }
+    });
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('is-modal-open');
+      opener?.focus();
+    });
+    // URL が #contact で開かれたときも、モーダルで開く
+    if (location.hash === '#contact') {
+      history.replaceState(history.state, '', location.pathname + location.search);
+      open(null);
+    }
+  }
+</script>

@@ -36,9 +36,12 @@ export function sortByDateDesc<W extends WorkLike>(works: readonly W[]): W[] {
  * Private は「Public の作品 + その Private に載せる作品」になる。
  */
 export function filterForAudience<W extends WorkLike>(works: readonly W[], audienceId: string, includeDrafts: boolean): W[] {
-  return works.filter(
-    (w) => (w.data.audience.includes(audienceId) || w.data.audience.includes('public')) && (includeDrafts || !w.data.draft),
-  );
+  return works.filter((w) => isVisibleIn(w.data, audienceId, includeDrafts));
+}
+
+/** 作品がその公開先に載るか（filterForAudience と、コンテンツの読み込みでの絞り込みで共通） */
+export function isVisibleIn(data: { audience: readonly string[]; draft: boolean }, audienceId: string, includeDrafts: boolean): boolean {
+  return (data.audience.includes(audienceId) || data.audience.includes('public')) && (includeDrafts || !data.draft);
 }
 
 /** 同じカテゴリの作品: 主カテゴリーが同じ作品（Featuredを含む、自分を除く）を新しい順に */

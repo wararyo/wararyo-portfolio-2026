@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 // fixtures の作品のうち、Public に載るもの（下書きと限定公開の作品は載らない）
 const PUBLIC_WORKS: Record<string, string> = {
   '/product/sample-product/': 'サンプルプロダクト',
+  '/product/sample-gadget/': 'サンプルガジェット',
   '/web/sample-web/': 'サンプルWebサイト',
   '/game/sample-music-game/': 'サンプルゲーム',
   '/app/sample-app/': 'サンプルアプリ',

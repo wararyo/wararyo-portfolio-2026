@@ -1,0 +1,314 @@
+---
+// Archive（その他の作品、実装計画2-6）。
+// すべての作品を静的HTMLに出しておき、JSが動くときだけ絞り込み・検索・並び替えの部品を出す。
+import Icon from '../common/Icon.astro';
+import SectionHeading from '../common/SectionHeading.astro';
+import WorkCard from '../common/WorkCard.astro';
+import { CATEGORIES } from '../../data/categories.ts';
+import { PERIODS } from '../../lib/archive-filter.ts';
+import type { Work } from '../../lib/site-data.ts';
+
+interface Props {
+  works: Work[];
+}
+const { works } = Astro.props;
+const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.includes(c.slug)));
+---
+
+<section id="archive" class="archive container" aria-labelledby="archive-title" data-archive data-categories={categories.map((c) => c.slug).join(' ')}>
+  <SectionHeading label="ARCHIVE" title="その他の作品" id="archive-title" />
+
+  <div class="archive__controls needs-js">
+    <div class="archive__filter" role="group" aria-labelledby="archive-category-label">
+      <span class="archive__filter-label" id="archive-category-label">カテゴリ</span>
+      <button type="button" class="chip" data-archive-filter="category" data-value="" aria-pressed="true">すべて</button>
+      {
+        categories.map((c) => (
+          <button type="button" class="chip" data-archive-filter="category" data-value={c.slug} aria-pressed="false">
+            {c.name}
+          </button>
+        ))
+      }
+    </div>
+    <div class="archive__filter" role="group" aria-labelledby="archive-period-label">
+      <span class="archive__filter-label" id="archive-period-label">発表時期</span>
+      <button type="button" class="chip" data-archive-filter="period" data-value="" aria-pressed="true">すべて</button>
+      {
+        PERIODS.map((p) => (
+          <button type="button" class="chip" data-archive-filter="period" data-value={p.id} aria-pressed="false">
+            {p.label}
+          </button>
+        ))
+      }
+    </div>
+    <div class="archive__toolbar">
+      <label class="archive__search">
+        <Icon name="search" size={22} />
+        <span class="visually-hidden">作品名・タグで検索</span>
+        <input type="search" placeholder="作品名・タグで検索" data-archive-search autocomplete="off" />
+      </label>
+      <div class="archive__sort" role="group" aria-label="並び順">
+        <button type="button" class="archive__sort-button" data-archive-sort="new" aria-pressed="true">
+          <Icon name="sort-new" size={22} />
+          <span>新しい順</span>
+        </button>
+        <button type="button" class="archive__sort-button" data-archive-sort="old" aria-pressed="false">
+          <Icon name="sort-old" size={22} />
+          <span>古い順</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <p class="visually-hidden" aria-live="polite" data-archive-status></p>
+
+  <ul class="archive__grid" role="list" data-archive-list>
+    {works.map((work) => <WorkCard work={work} />)}
+  </ul>
+
+  <div class="archive__empty" data-archive-empty hidden>
+    <p>条件に合う作品はありません。</p>
+    <button type="button" class="button button--secondary" data-archive-reset>条件をすべて外す</button>
+  </div>
+</section>
+
+<style>
+  .archive {
+    padding-block: var(--section-gap) clamp(6rem, 12vw, 12rem);
+  }
+
+  .archive__controls {
+    display: grid;
+    gap: 0.75rem;
+    margin-block-end: 1.5rem;
+  }
+
+  .archive__filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .archive__filter-label {
+    min-width: 4.5rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-green);
+  }
+
+  .chip {
+    min-height: 2.25rem;
+    padding: 0.25rem 1.5rem;
+    border: 2px solid var(--color-green);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-green);
+    font-size: var(--text-base);
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+
+  .chip:hover {
+    background: rgb(78 119 101 / 0.08);
+  }
+
+  .chip[aria-pressed='true'] {
+    background: var(--color-green);
+    color: var(--color-on-green);
+  }
+
+  .archive__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-block-start: 0.75rem;
+  }
+
+  .archive__search {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 28rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-pill);
+    color: var(--color-green);
+  }
+
+  .archive__search:focus-within {
+    background: rgb(255 255 255 / 0.4);
+  }
+
+  .archive__search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    font-size: var(--text-base);
+    font-weight: 500;
+    color: var(--color-text);
+  }
+
+  .archive__search input::placeholder {
+    color: var(--color-green-soft);
+  }
+
+  .archive__search input:focus-visible {
+    box-shadow: none;
+  }
+
+  .archive__sort {
+    display: flex;
+    border: 2px solid var(--color-green);
+    border-radius: var(--radius-pill);
+  }
+
+  .archive__sort-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 1.25rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-green);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .archive__sort-button[aria-pressed='true'] {
+    padding-inline: 1.5rem 2.25rem;
+    background: var(--color-green);
+    color: var(--color-on-green);
+  }
+
+  /* 選ばれていない並び順は、アイコンだけを見せる（Figmaのデザイン案） */
+  .archive__sort-button[aria-pressed='false'] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .archive__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+    padding: 0;
+  }
+
+  .archive__empty {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    padding-block: 3rem;
+  }
+
+  .archive__empty[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { DEFAULT_STATE, matches, parseState, toSearchParams, type ArchiveState } from '../../lib/archive-filter.ts';
+
+  const root = document.querySelector<HTMLElement>('[data-archive]');
+  if (root) {
+    const knownCategories = (root.dataset.categories ?? '').split(' ').filter(Boolean);
+    const list = root.querySelector<HTMLElement>('[data-archive-list]')!;
+    const items = [...list.querySelectorAll<HTMLElement>('[data-archive-item]')];
+    const status = root.querySelector<HTMLElement>('[data-archive-status]')!;
+    const empty = root.querySelector<HTMLElement>('[data-archive-empty]')!;
+    const search = root.querySelector<HTMLInputElement>('[data-archive-search]')!;
+    const homePath = location.pathname;
+    let state: ArchiveState = parseState(new URLSearchParams(location.search), knownCategories);
+
+    const apply = () => {
+      // 並び替え
+      const sorted = [...items].sort((a, b) => {
+        const d = (a.dataset.date ?? '').localeCompare(b.dataset.date ?? '');
+        return state.sort === 'old' ? d : -d;
+      });
+      list.append(...sorted);
+      // 絞り込み
+      let count = 0;
+      for (const item of items) {
+        const visible = matches(
+          {
+            categories: (item.dataset.categories ?? '').split(' '),
+            year: Number(item.dataset.year),
+            search: item.dataset.search ?? '',
+          },
+          state,
+        );
+        item.hidden = !visible;
+        if (visible) count += 1;
+      }
+      empty.hidden = count > 0;
+      status.textContent = `${count}件の作品を表示しています`;
+      // 部品の表示
+      for (const button of root.querySelectorAll<HTMLButtonElement>('[data-archive-filter]')) {
+        const key = button.dataset.archiveFilter as 'category' | 'period';
+        button.setAttribute('aria-pressed', String((state[key] ?? '') === button.dataset.value));
+      }
+      for (const button of root.querySelectorAll<HTMLButtonElement>('[data-archive-sort]')) {
+        button.setAttribute('aria-pressed', String(state.sort === button.dataset.archiveSort));
+      }
+      if (search.value !== state.query) search.value = state.query;
+    };
+
+    const urlFor = (s: ArchiveState) => {
+      const query = toSearchParams(s).toString();
+      return `${homePath}${query ? `?${query}` : ''}#archive`;
+    };
+
+    const update = (next: Partial<ArchiveState>, mode: 'push' | 'replace') => {
+      state = { ...state, ...next };
+      apply();
+      history[mode === 'push' ? 'pushState' : 'replaceState'](history.state, '', urlFor(state));
+    };
+
+    root.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      const filter = target.closest<HTMLButtonElement>('[data-archive-filter]');
+      if (filter) {
+        const key = filter.dataset.archiveFilter as 'category' | 'period';
+        update({ [key]: filter.dataset.value || null }, 'push');
+        return;
+      }
+      const sort = target.closest<HTMLButtonElement>('[data-archive-sort]');
+      if (sort) {
+        update({ sort: sort.dataset.archiveSort === 'old' ? 'old' : 'new' }, 'push');
+        return;
+      }
+      if (target.closest('[data-archive-reset]')) {
+        update({ ...DEFAULT_STATE }, 'push');
+        search.focus();
+      }
+    });
+
+    let timer: number | undefined;
+    search.addEventListener('input', () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => update({ query: search.value }, 'replace'), 150);
+    });
+
+    // ブラウザの戻る・進む。作品のモーダルが開いている間（URLが作品ページのとき）は何もしない
+    const syncFromUrl = () => {
+      if (location.pathname !== homePath) return;
+      state = parseState(new URLSearchParams(location.search), knownCategories);
+      apply();
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    // 作品のモーダルの「もっと見る」から、URLを書き換えた後に呼ばれる
+    window.addEventListener('archive:sync', syncFromUrl);
+
+    apply();
+  }
+</script>

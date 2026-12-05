@@ -1,0 +1,5 @@
+# テスト用の限定公開の Featured。この文字列が Public の出力に含まれていたら検査は失敗する: FIXTURE-PRIVATE-FEATURED-MARKER
+description:
+  - 限定公開の Featured の紹介文（テスト用）。
+actions:
+  - { label: 詳しく見る, kind: work }

@@ -6,13 +6,48 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <BaseLayout title="ページが見つかりません - wararyo" description="お探しのページは見つかりませんでした。" path={null} ogImage={defaultOgImageUrl(Astro.site!)}>
-  <main class="container">
-    <h1>ページが見つかりません</h1>
+  <main class="not-found">
+    <p class="not-found__code" lang="en" aria-hidden="true">404</p>
+    <h1 class="not-found__title">ページが見つかりません</h1>
     <p>お探しのページは、移動したか削除された可能性があります。</p>
-    <ul>
-      <li><a href={`${base}/`}>トップへ</a></li>
-      <li><a href={`${base}/#featured`}>作品を見る</a></li>
-      <li><a href={`${base}/#contact`}>お問い合わせ</a></li>
+    <ul class="not-found__links" role="list">
+      <li><a class="button button--primary" href={`${base}/`}>トップへ</a></li>
+      <li><a class="button button--secondary" href={`${base}/#featured`}>作品を見る</a></li>
+      <li><a class="button button--secondary" href={`${base}/#contact`}>お問い合わせ</a></li>
     </ul>
   </main>
 </BaseLayout>
+
+<style>
+  .not-found {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 1.5rem;
+    min-height: 100svh;
+    padding: 4rem var(--page-inline);
+    background: var(--gradient-hero);
+    text-align: center;
+  }
+
+  .not-found__code {
+    font-size: var(--text-ghost);
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-ghost);
+  }
+
+  .not-found__title {
+    font-size: var(--text-xl);
+    font-weight: 500;
+  }
+
+  .not-found__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    margin-block-start: 1rem;
+    padding: 0;
+  }
+</style>

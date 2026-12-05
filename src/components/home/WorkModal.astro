@@ -1,0 +1,40 @@
+---
+import '../../styles/work-detail.css';
+// 作品のモーダル（実装計画2-8、差分整理2.3）。Homeから作品を開くと、作品ページの中身を取り出してここに表示する。
+// JSがないときは、作品へのリンクは通常どおり単体のページへ移動する。
+import Icon from '../common/Icon.astro';
+---
+
+<dialog class="panel-dialog work-modal" data-work-modal aria-labelledby="work-title">
+  <button type="button" class="text-button panel-dialog__close" data-work-modal-close>
+    <Icon name="close" size={28} />
+    戻る
+  </button>
+  <div class="work-modal__content" data-work-modal-content></div>
+</dialog>
+
+<style>
+  .work-modal {
+    inset: 5rem var(--page-inline) 0;
+    max-height: none;
+    height: calc(100svh - 5rem);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .work-modal__content {
+    padding-block-start: 1.75rem;
+  }
+
+  .work-modal :global(.panel-dialog__close) {
+    margin-block-end: -1rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-panel);
+  }
+</style>
+
+<script>
+  import { setupWorkModal } from '../../scripts/work-modal.ts';
+  setupWorkModal();
+</script>

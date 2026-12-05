@@ -1,0 +1,114 @@
+---
+// Capabilities（スキル、差分整理D9）
+import type { Work } from '../../lib/site-data.ts';
+import { workPath } from '../../lib/works.ts';
+import type { CAPABILITIES } from '../../data/capabilities.ts';
+
+interface Props {
+  capabilities: Array<(typeof CAPABILITIES)[number] & { usedIn: Work[] }>;
+}
+const { capabilities } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<section id="capabilities" class="capabilities container" aria-labelledby="capabilities-title">
+  <p class="capabilities__label" lang="en" aria-hidden="true">CAPABILITIES</p>
+  <div class="capabilities__card">
+    <h2 class="capabilities__title" id="capabilities-title">スキル</h2>
+    <ul class="capabilities__list" role="list">
+      {
+        capabilities.map((c) => (
+          <li class="capability" style={`--bar: ${c.color}`}>
+            <h3 class="capability__title">{c.title}</h3>
+            <p class="capability__description">{c.description}</p>
+            {c.usedIn.length > 0 && (
+              <p class="capability__used-in">
+                <span lang="en">Used in</span> -{' '}
+                {c.usedIn.map((w, i) => (
+                  <>
+                    {i > 0 && ', '}
+                    <a href={`${base}${workPath(w)}`} data-work-link>
+                      {w.data.title}
+                    </a>
+                  </>
+                ))}
+              </p>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .capabilities {
+    padding-block-start: var(--section-gap);
+  }
+
+  .capabilities__label {
+    font-size: var(--text-ghost);
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-ghost);
+  }
+
+  .capabilities__card {
+    margin-block-start: 0.75rem;
+    padding: 2.5rem;
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+  }
+
+  .capabilities__title {
+    margin-block-end: 1.75rem;
+    font-size: var(--text-xl);
+    font-weight: 500;
+    line-height: var(--leading-tight);
+  }
+
+  .capabilities__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    column-gap: 1rem;
+  }
+
+  .capability {
+    padding-block: 0.75rem 1.5rem;
+    border-block-start: 1px solid var(--color-hairline);
+  }
+
+  .capability::before {
+    content: '';
+    display: block;
+    width: 2.25rem;
+    height: 0.375rem;
+    margin-block-end: 0.75rem;
+    background: var(--bar);
+  }
+
+  .capability__title {
+    font-size: var(--text-lg);
+    font-weight: 500;
+    line-height: var(--leading-tight);
+  }
+
+  .capability__description {
+    margin-block-start: 1rem;
+    font-size: 0.875rem;
+  }
+
+  .capability__used-in {
+    margin-block-start: 1rem;
+    font-size: var(--text-sm);
+    color: var(--color-green);
+  }
+
+  .capability__used-in a {
+    text-decoration: none;
+  }
+
+  .capability__used-in a:hover {
+    text-decoration: underline;
+  }
+</style>

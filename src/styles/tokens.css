@@ -1,0 +1,54 @@
+/*
+ * デザインのトークン（実装計画2-1）。
+ * 値は Figma のデザイン案の書き出し（docs/design/figma/、幅1440px）から読み取った。
+ * 寸法は 1440px の画面での値を基準にし、狭い画面では clamp() で縮める。
+ */
+
+:root {
+  /* 色 */
+  --color-text: #2d3a37;
+  --color-text-muted: #55645c;
+  --color-green: #4e7765; /* 主ボタン、アイコン、線 */
+  --color-green-soft: #77927c; /* 補足の文字 */
+  --color-logo: #608c6e;
+  --color-ghost: #cbd6c0; /* 大きな薄い英字ラベル */
+  --color-hairline: #9cb2a0;
+  --color-on-green: #ffffff;
+
+  --color-bg-top: #f9f9e7; /* ヒーローの上端（WebGLの背景と同じ値） */
+  --color-bg-bottom: #cbd7ab; /* ページの下端 */
+  --color-bg-section: #f0f2db; /* ヒーローより下の上端 */
+  --gradient-hero: linear-gradient(180deg, var(--color-bg-top) 0%, var(--color-bg-bottom) 100%);
+  --gradient-page: linear-gradient(180deg, var(--color-bg-section) 0%, var(--color-bg-bottom) 100%);
+
+  --color-surface: rgb(255 255 255 / 0.5); /* Featured、Capabilities のカード */
+  --color-surface-card: rgb(255 255 255 / 0.35); /* Archive のカード */
+  --color-surface-panel: rgb(250 251 243 / 0.9); /* モーダル、作品ページの本文の帯 */
+  --color-surface-tint: rgb(78 119 101 / 0.07); /* 同じカテゴリの作品の帯 */
+  --color-image-placeholder: #c9d2b3;
+
+  /* 文字（フォントは差分整理D24のシステムフォント） */
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  --text-xs: 0.75rem; /* 12px: ラベル */
+  --text-sm: 0.8125rem; /* 13px: Used in、カードの補足 */
+  --text-base: 0.9375rem; /* 15px: 本文 */
+  --text-md: 1.125rem; /* 18px: ひとことの説明 */
+  --text-lg: 1.375rem; /* 22px: カードの作品名、スキルの項目 */
+  --text-xl: clamp(1.75rem, 1.2rem + 1.2vw, 2.25rem); /* 36px: 日本語の小見出し */
+  --text-2xl: clamp(2rem, 1.3rem + 1.6vw, 2.75rem); /* 44px: 作品名 */
+  --text-hero: clamp(1.75rem, 1.1rem + 1.5vw, 2.5rem); /* 40px: ヒーローの見出し */
+  --text-ghost: clamp(2.5rem, 1.4rem + 3vw, 4rem); /* 64px: 英字ラベル */
+  --leading-body: 1.75;
+  --leading-tight: 1.3;
+
+  /* 余白と寸法 */
+  --page-inline: clamp(1rem, 5.5vw, 5rem); /* 左右の余白: 80px */
+  --content-max: 80rem; /* 1280px */
+  --section-gap: clamp(5rem, 10vw, 10rem);
+  --radius-card: 1.25rem; /* 20px */
+  --radius-panel: 1.75rem; /* 28px */
+  --radius-dialog: 2.5rem; /* 40px */
+  --radius-pill: 999px;
+
+  --focus-ring: 0 0 0 3px rgb(78 119 101 / 0.45);
+}

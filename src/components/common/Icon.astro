@@ -1,0 +1,62 @@
+---
+// 小さなアイコン（線のアイコンは currentColor で描く）。装飾なので、意味は隣の文字か aria-label で伝える
+interface Props {
+  name: 'arrow-left' | 'arrow-down' | 'close' | 'search' | 'sort-new' | 'sort-old' | 'mail' | 'github' | 'x' | 'external';
+  size?: number;
+  class?: string;
+}
+const { name, size = 24, class: className } = Astro.props;
+---
+
+<svg class={className} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  {name === 'arrow-left' && <path d="M22 18H2l6-6" />}
+  {name === 'arrow-down' && <path d="M12 1v22l-5-5" />}
+  {name === 'close' && <path d="M4 4l16 16M20 4L4 20" />}
+  {name === 'search' && (
+    <>
+      <circle cx="10" cy="10" r="6" stroke-width="2.2" />
+      <path d="M14.5 14.5L20 20" stroke-width="2.2" />
+    </>
+  )}
+  {name === 'sort-new' && (
+    <>
+      <rect x="2.5" y="5" width="13" height="14" rx="1.5" />
+      <path d="M2.5 9h13M6 3v3M12 3v3" />
+      <rect x="5" y="12" width="3" height="3" fill="currentColor" stroke="none" />
+      <path d="M20 20V5m-2.5 2.5L20 5l2.5 2.5" />
+    </>
+  )}
+  {name === 'sort-old' && (
+    <>
+      <rect x="2.5" y="5" width="13" height="14" rx="1.5" />
+      <path d="M2.5 9h13M6 3v3M12 3v3" />
+      <rect x="5" y="12" width="3" height="3" fill="currentColor" stroke="none" />
+      <path d="M20 4v15m-2.5-2.5L20 19l2.5-2.5" />
+    </>
+  )}
+  {name === 'mail' && (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="1.5" />
+      <path d="M2.5 5.5l9.5 7.5 9.5-7.5M2.5 18.5l7-6.5M21.5 18.5l-7-6.5" />
+    </>
+  )}
+  {name === 'external' && <path d="M8 16L18 6M10 6h8v8" />}
+  {
+    name === 'github' && (
+      <path
+        fill="currentColor"
+        stroke="none"
+        d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5Z"
+      />
+    )
+  }
+  {
+    name === 'x' && (
+      <path
+        fill="currentColor"
+        stroke="none"
+        d="M17.75 2.5h3.07l-6.7 7.66L22 21.5h-6.17l-4.83-6.32-5.53 6.32H2.4l7.17-8.2L2 2.5h6.33l4.37 5.77 5.05-5.77Zm-1.08 17.15h1.7L7.4 4.24H5.58l11.09 15.41Z"
+      />
+    )
+  }
+</svg>

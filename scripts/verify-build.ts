@@ -9,12 +9,13 @@
 // - メタデータ: title（重複なし）、description、canonical、OGP がある。OGPの画像が実在する
 // - sitemap・robots・.htaccess・noindex: Public と Private で正しく出し分けている
 
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, posix, relative, sep } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { getContentDir, listAudiences, loadAudience, PUBLIC_AUDIENCE, SITE_URL } from '../src/lib/site-config.ts';
 
-type Work = { slug: string; title: string; audience: string[]; draft: boolean; bodyLines: string[] };
+type Work = { slug: string; title: string; category: string; audience: string[]; draft: boolean; bodyLines: string[] };
 
 const contentDir = getContentDir();
 const errors: string[] = [];
@@ -52,6 +53,7 @@ function loadWorks(): Work[] {
       return {
         slug,
         title: String(fm.title ?? ''),
+        category: Array.isArray(fm.categories) ? String(fm.categories[0]) : '',
         audience: Array.isArray(fm.audience) ? fm.audience.map(String) : [PUBLIC_AUDIENCE],
         draft: fm.draft === true,
         bodyLines: distinctiveLines(m[2]),
@@ -155,6 +157,68 @@ function checkHtml(outDir: string, id: string, base: string) {
   }
 }
 
+/** Astro が出力する画像のファイル名から、元の画像を表す部分（名前.ハッシュ8文字）を取り出す */
+function assetPrefix(fileName: string): string | undefined {
+  const m = /^(.*)\.([A-Za-z0-9_-]{8})(?:_[A-Za-z0-9_-]+)?\.[A-Za-z0-9]+$/.exec(fileName);
+  return m ? `${m[1]}.${m[2]}` : undefined;
+}
+
+/**
+ * Private の出力で、Private だけの内容（Publicに載らない作品のページの本文、PrivateのFeaturedのカード）が使っている画像。
+ * 画像のファイル名には作品名が入らないので、同じ元画像から作られたファイルが Public にないかで確かめる。
+ */
+function privateOnlyAssetPrefixes(outDir: string, hidden: Work[]): Set<string> {
+  const segments: string[] = [];
+  for (const work of hidden) {
+    const page = join(outDir, work.category, work.slug, 'index.html');
+    if (!existsSync(page)) continue;
+    const html = readFileSync(page, 'utf8');
+    const start = html.indexOf('data-work-detail');
+    const end = html.indexOf('class="related', start);
+    if (start >= 0) segments.push(html.slice(start, end > start ? end : undefined));
+  }
+  const home = join(outDir, 'index.html');
+  if (existsSync(home)) {
+    for (const m of readFileSync(home, 'utf8').matchAll(/<article[^>]*data-private-featured[\s\S]*?<\/article>/g)) segments.push(m[0]);
+  }
+  const prefixes = new Set<string>();
+  for (const seg of segments) {
+    for (const m of seg.matchAll(/\/_astro\/([^"'\s,?)]+)/g)) {
+      const prefix = assetPrefix(m[1]);
+      if (prefix) prefixes.add(prefix);
+    }
+  }
+  return prefixes;
+}
+
+const sha256 = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
+
+/** 指定したファイルと中身がまったく同じファイルが、出力にないか */
+function checkNoCopiedFiles(outDir: string, label: string, sources: string[], what: string) {
+  const sourceHashes = new Map(sources.filter((f) => !f.endsWith('.md') && !f.endsWith('.mdx') && !f.endsWith('.yaml')).map((f) => [sha256(f), f]));
+  if (!sourceHashes.size) return;
+  for (const file of walk(outDir)) {
+    const source = sourceHashes.get(sha256(file));
+    if (source) fail(`${label}: ${relative(outDir, file).split(sep).join('/')} は、${what}のファイル（${relative(contentDir, source).split(sep).join('/')}）と同じ中身`);
+  }
+}
+
+function checkNoCopiedSources(outDir: string, label: string, notHere: Work[]) {
+  const sources = notHere.flatMap((w) => walk(join(contentDir, 'works', w.slug)));
+  checkNoCopiedFiles(outDir, label, sources, '載せない作品');
+}
+
+/** Private の Featured の紹介文（Publicに出してはいけない） */
+function privateFeaturedStrings(): string[] {
+  return walk(join(contentDir, 'private-featured'))
+    .filter((f) => basename(f) === 'featured.yaml')
+    .flatMap((f) => {
+      const data = parseYaml(readFileSync(f, 'utf8')) ?? {};
+      return Array.isArray(data.description) ? data.description.map(String) : [];
+    })
+    .filter((s) => s.length >= 12);
+}
+
 // ---------------------------------------------------------------------------
 
 const works = loadWorks();
@@ -172,9 +236,22 @@ for (const id of audienceIds) {
   }
   const drafts = works.filter((w) => w.draft);
   checkNoLeak(outDir, id, drafts, [], []);
+  // この公開先に載せない作品（下書き、ほかの Private だけの作品）の元の画像が、そのまま出力されていないか
+  const notHere = works.filter((w) => w.draft || !(w.audience.includes(id) || w.audience.includes(PUBLIC_AUDIENCE)));
+  checkNoCopiedSources(outDir, id, notHere);
   if (id === PUBLIC_AUDIENCE) {
     const hidden = works.filter((w) => !w.draft && !w.audience.includes(PUBLIC_AUDIENCE));
-    checkNoLeak(outDir, id, hidden, privateBases, privateFeaturedFiles);
+    checkNoLeak(outDir, id, hidden, [...privateBases, ...privateFeaturedStrings()], privateFeaturedFiles);
+    checkNoCopiedFiles(outDir, id, walk(privateFeaturedDir), 'PrivateのFeatured');
+    // Private だけの内容が使っている画像が、Public に出力されていないか
+    const publicFiles = walk(outDir).map((f) => basename(f));
+    for (const privateId of audienceIds.filter((a) => a !== PUBLIC_AUDIENCE)) {
+      const privateOut = join('dist', privateId);
+      for (const prefix of privateOnlyAssetPrefixes(privateOut, hidden)) {
+        const leaked = publicFiles.find((f) => f.startsWith(`${prefix}.`) || f.startsWith(`${prefix}_`));
+        if (leaked) fail(`${id}: _astro/${leaked} は、${privateId} にだけ載せる内容の画像（${prefix}）`);
+      }
+    }
     if (!existsSync(join(outDir, 'sitemap.xml'))) fail(`${id}: sitemap.xml がない`);
     if (!existsSync(join(outDir, 'robots.txt'))) fail(`${id}: robots.txt がない`);
     if (existsSync(join(outDir, '.htaccess')) && /AuthType/.test(readFileSync(join(outDir, '.htaccess'), 'utf8'))) {

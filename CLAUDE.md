@@ -35,6 +35,8 @@ wararyoの新しいポートフォリオサイト（`work.wararyo.com`）の、�
 - **WebGLの原則（コンセプト8.5）:** ジオメトリを毎フレーム作り直さない。頂点シェーダーで大きな定数配列を可変の添字で読まない。フレームレートに依存しない更新にする。dispose で確実に解放する。
 - **プロトタイプ（`wararyo/wararyo-work-2026-prototype`、非公開）はコピーしない。** 知見とコードを、モジュールの境界とテストを設計し直して移す。
 - アクセシビリティ（キーボード操作、フォーカス、`prefers-reduced-motion`、代替テキスト）を後付けにしない。
+- **画像は`src/assets/`に置き、`astro:assets`（`<Image>`・`<Picture>`）で使う。** `public/`のファイルは最適化されない。
+- **公開先に載せない作品は、コンテンツの読み込みの段階で取り除く。** ページで絞り込むだけでは、画像が出力に紛れ込む（実装計画のPhase 2）。
 
 ## 進め方
 
@@ -58,6 +60,6 @@ wararyoの新しいポートフォリオサイト（`work.wararyo.com`）の、�
 | `npm run verify` | ビルド後の検査だけを行う |
 | `npm run check` | 型チェック（`astro check`） |
 | `npm test` | 単体テスト（Vitest） |
-| `npm run test:e2e` | E2E（Playwright、JSなし）。先に`npm run build:all`を実行しておく |
+| `npm run test:e2e` | E2E（Playwright、JSなし・あり）。先に`npm run build:all`を実行しておく。4322番のポートを使う |
 
 本物のコンテンツで確かめるときは、`CONTENT_DIR`にコンテンツのリポジトリの場所を、公開までは`CONTENT_LENIENT=1`も指定する。

@@ -1,0 +1,7 @@
+# テスト用（fixtures/content の sample-product）
+description:
+  - テスト用の紹介文の1段落目。
+  - テスト用の紹介文の2段落目。
+actions:
+  - { label: 制作過程を見る, kind: work }
+  - { label: 公式サイトへ移動, kind: external, href: "https://example.com/" }

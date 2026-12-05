@@ -48,3 +48,21 @@ export function makeWorkSchema<I extends z.ZodType>(image: () => I) {
       path: ['endYear'],
     });
 }
+
+/** Featured の紹介文とボタン（差分整理D28）。作品名とひとことの説明は作品の frontmatter から読む */
+export function makeFeaturedSchema<I extends z.ZodType>(image: () => I) {
+  return z.strictObject({
+    description: z.array(z.string().min(1)).min(1),
+    actions: z
+      .array(
+        z.discriminatedUnion('kind', [
+          z.strictObject({ kind: z.literal('work'), label: z.string().min(1) }),
+          z.strictObject({ kind: z.literal('external'), label: z.string().min(1), href: z.url() }),
+        ]),
+      )
+      .min(1),
+    /** カードからはみ出させる、背景を透過したレンダリング画像。なければ作品の eyecatch をカードの中に置く */
+    image: image().optional(),
+    imageAlt: z.string().default(''),
+  });
+}

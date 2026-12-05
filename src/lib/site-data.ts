@@ -8,12 +8,14 @@ import { getAudienceId, getContentDir, isLenient, listAudiences, loadAudience, P
 import { archiveWorks, filterForAudience, sortByDateDesc } from './works.ts';
 
 export type Work = CollectionEntry<'works'>;
+export type FeaturedCardData = CollectionEntry<'featuredPublic'>['data'];
+export type FeaturedItem = { work: Work; card: FeaturedCardData | undefined; isPrivateCard: boolean };
 
 type SiteData = {
   audienceId: string;
   isPrivate: boolean;
   works: Work[];
-  featured: Work[];
+  featured: FeaturedItem[];
   archive: Work[];
   capabilities: Array<(typeof CAPABILITIES)[number] & { usedIn: Work[] }>;
 };
@@ -39,14 +41,22 @@ async function load(): Promise<SiteData> {
 
   const byId = new Map(works.map((w) => [w.id, w]));
   const pick = (slugs: readonly string[]) => slugs.map((s) => byId.get(s)).filter((w): w is Work => !!w);
-  const featured = pick(audience.featured);
+  const featuredWorks = pick(audience.featured);
+
+  // Featured の紹介文: Private のビルドでは Private 用を優先し、なければ Public 用を使う
+  const publicCards = new Map((await getCollection('featuredPublic')).map((e) => [e.id, e.data]));
+  const privateCards = new Map((await getCollection('featuredPrivate')).map((e) => [e.id, e.data]));
+  const featured: FeaturedItem[] = featuredWorks.map((work) => {
+    const privateCard = audienceId === PUBLIC_AUDIENCE ? undefined : privateCards.get(work.id);
+    return { work, card: privateCard ?? publicCards.get(work.id), isPrivateCard: !!privateCard };
+  });
 
   return {
     audienceId,
     isPrivate: audienceId !== PUBLIC_AUDIENCE,
     works,
     featured,
-    archive: archiveWorks(works, featured.map((w) => w.id)),
+    archive: archiveWorks(works, featuredWorks.map((w) => w.id)),
     capabilities: CAPABILITIES.map((c) => ({ ...c, usedIn: pick(audience.usedIn[c.id] ?? []) })),
   };
 }

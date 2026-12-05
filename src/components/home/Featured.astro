@@ -1,0 +1,29 @@
+---
+import FeaturedCard from '../featured/FeaturedCard.astro';
+import SectionHeading from '../common/SectionHeading.astro';
+import type { FeaturedItem } from '../../lib/site-data.ts';
+
+interface Props {
+  items: FeaturedItem[];
+}
+const { items } = Astro.props;
+---
+
+<section id="featured" class="featured container" aria-labelledby="featured-title">
+  <SectionHeading label="FEATURED" id="featured-title" />
+  <div class="featured__list">
+    {items.map((item) => <FeaturedCard item={item} />)}
+  </div>
+</section>
+
+<style>
+  .featured {
+    padding-block-start: 1.5rem;
+  }
+
+  .featured__list {
+    display: grid;
+    gap: clamp(6rem, 16vw, 20rem);
+    padding-block: clamp(4rem, 11vw, 10rem) 2rem;
+  }
+</style>
