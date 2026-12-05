@@ -266,11 +266,13 @@ ROLE（担当範囲）とSTATUS（状態）は当面設けない。担当範囲�
 | `tags` | タグ |
 | `summary` | ひとことの説明（必須） |
 | `eyecatch`、`eyecatchAlt` | メインの画像と代替テキスト |
-| `embed` | YouTube・SoundCloudの埋め込み（種類とID） |
+| `embed` | メインの埋め込み。YouTubeは`{ type: youtube, id, start }`、SoundCloudは`{ type: soundcloud, url }` |
 | `links` | 種類・表示名・URLの配列 |
 | `audience` | 載せる公開先のidの配列。既定は`public`のみ |
 | `seoDescription`、`ogImage` | なければ`summary`と`eyecatch`を使う |
 | `draft` | 下書き。本番の出力に含めない |
+
+本文中の動画は、YouTubeのURLだけの行として書き、ビルド時に「押すと読み込む」形の部品へ置き換える（`.md`のまま書けるようにするため）。Contentfulから移した作品には、移行のための一時的な項目`excerpt`（旧サイトの紹介文）が残っている。`summary`と本文に反映したら消す。
 
 - Featuredの作品・紹介文・3Dモデルと、Capabilitiesはサイトのコードに書く（差分整理D28、D9）。PrivateのFeaturedは、コンテンツのリポジトリにデータと素材として置く（12.9）。
 - `role`、`status`、`outcome`、`gallery`は公開後に検討する（差分整理D12）。
@@ -286,7 +288,7 @@ ROLE（担当範囲）とSTATUS（状態）は当面設けない。担当範囲�
 | `music` | 作曲・編曲 | |
 | `game` | ゲーム | |
 | `app` | アプリ | 新設 |
-| `other` | その他 | 案。Archiveの絞り込みの最後に置く（差分整理U2） |
+| `other` | その他 | Archiveの絞り込みの最後に置く（2026-12-05決定） |
 
 - **slugは現行サイトのものを残す。** URLを現行と同じ`/:category/:work/`の形にするので（差分整理D15）、slugが変わらなければ、`/product/capsulechord`のような多くの既存のリンクがそのまま開ける。現行の`pick-up`はなくなる（Featuredはサイトのコードに書く）。
 - 色はFigmaのデザイン案に合わせて決める。
@@ -380,7 +382,7 @@ Astro 7系はNode.jsの下限に注意する。プロトタイプではNode.js 2
 
 本番リポジトリでは次を行う。
 
-- Node.js 24 LTSなど、対応バージョンを`.nvmrc`、Volta、mise等で固定
+- Node.js 26 LTS（ADR-0001）など、対応バージョンを`.nvmrc`、Volta、mise等で固定
 - `package.json#engines`にも記載
 - CIとローカルで同じメジャーバージョンを使用
 - lockfileをコミット
@@ -668,7 +670,8 @@ SNSシェア時にWebGL描画へ依存しない、静的なOG画像を作品ご�
 
 - 最初の公開は、ローカルでビルドと検査をしてから、FTPで手動で送る。公開の後、非公開のリポジトリのCI（GitHub Actions）でビルドから公開までを自動で行うようにする（12.9、実装計画のPhase 7）。送り方（rsync over SSH、SFTPなど）はそのときに決める。
 - 現行URLとの互換性は保証しない。URLの形（`/:category/:work/`）とカテゴリーのslugを現行と揃えるので、多くの既存リンクはそのまま開ける。開けなくなるリンクがあってもよい（差分整理D15）。
-- `.htaccess`で、キャッシュ、セキュリティヘッダー、404ページ、PrivateのBasic認証を設定する。サーバーで`.htaccess`による上書きが許可されているかを確認する。
+- `.htaccess`で、キャッシュ、セキュリティヘッダー、404ページ、PrivateのBasic認証を設定する。
+  **確認済み（2026-11-28）:** FTPでテスト用のフォルダに置いた`.htaccess`で、Basic認証、`Header set`（`mod_headers`）、`mod_expires`、`mod_rewrite`、`ErrorDocument`がすべて動いた。`.htpasswd`はドキュメントルートの外に置ける。サーバーは`.ht`で始まる名前のファイルへのアクセスを、ファイルの有無にかかわらず`403`で拒否する。
 
 ### 12.2 更新フロー
 
@@ -773,7 +776,8 @@ Internet Explorerは対象外とする。対象外ブラウザでも、可能な
 - 検索エンジンに載らないようにする（`noindex`、`X-Robots-Tag`ヘッダー、sitemapに含めない）。`robots.txt`には書かない（書くと場所が分かってしまう）。
 - ID・パスワードは見せる相手ごとに分ける。どこから見られたかがアクセスログで分かり、不要になったら個別に無効にできる。
 - `.htpasswd`は公開ディレクトリの外に置き、リポジトリにも含めない。
-- サーバーで`.htaccess`による認証（`AllowOverride AuthConfig`）が使えるかを、実装の前に確認する。
+- サーバーで`.htaccess`による認証が使えることは確認済み（2026-11-28、12.1）。
+- 本番の`.htpasswd`は、`{SHA}`（ソルトのないSHA-1）ではなくbcrypt（`$2y$`）で作る。ファイルはASCII・LFで書き出す（PowerShellの`>`で書き出すとUTF-16になり、Apacheが読めない）。
 - Privateのサイトの中のリンク（作品ページ、Archiveの「もっと見る」など）は、すべてPrivateの場所の中を指すようにする。Publicへ移動すると、Privateにだけ載せた作品が見えなくなるため。Astroの`base`をPrivateの場所に設定してビルドすれば、リンクはその中に収まる。
 
 #### Privateを作るときの注意
@@ -904,7 +908,7 @@ WebGLの視覚確認では、前景の群体が球内へ複製されないこと
 | 14 | 問い合わせ方法 | 決定: メール |
 | 15 | Contentfulの構成 | 不要（Contentfulを使わない）。公開先はPublicと、限定公開のPrivate（12.8） |
 | 16 | 対応ブラウザ基準と性能予算の最終値 | 実コンテンツが入った段階で計測して決める |
-| 17 | ホスティングの設定 | `.htaccess`で行う（12.1）。実装計画のPhase 0で確認する |
+| 17 | ホスティングの設定 | `.htaccess`で行う（12.1）。必要な機能が使えることを確認済み（2026-11-28） |
 
 ---
 

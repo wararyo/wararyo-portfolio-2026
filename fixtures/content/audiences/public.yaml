@@ -1,0 +1,11 @@
+# テスト用の公開先の設定（Public）
+featured:
+  - sample-product
+  - sample-web
+usedIn:
+  product-planning: [sample-product]
+  hardware: [sample-product]
+  embedded: [sample-product]
+  web-android: [sample-web, sample-app]
+  ui-design: [sample-web]
+  music: [sample-music-game]

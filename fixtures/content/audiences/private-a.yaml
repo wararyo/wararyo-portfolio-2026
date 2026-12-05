@@ -1,0 +1,13 @@
+# テスト用の公開先の設定（限定公開。idと内容はダミー）
+base: /p/fixture-private-a/
+featured:
+  - sample-product
+  - sample-web
+  - sample-private
+usedIn:
+  product-planning: [sample-private, sample-product]
+  hardware: [sample-product]
+  embedded: [sample-product]
+  web-android: [sample-web]
+  ui-design: [sample-private]
+  music: [sample-music-game]

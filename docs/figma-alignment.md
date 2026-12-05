@@ -369,8 +369,8 @@ ROLE（担当範囲）とSTATUS（状態）は当面設けない（D12）。担�
 | # | 内容 | 影響する範囲 |
 |---|---|---|
 | U1 | Privateに載せる内容（非公開の文書で扱う） | Private、Featured |
-| U2 | カテゴリーの案（ブリオッシュを`game`へ、年賀状のために「その他」を残す）と、GitHubにない作品の追加。作品の棚卸し（非公開）で扱う | Archive、CMS |
-| U3 | 自動公開の送り方: 非公開のリポジトリのCI（GitHub Actions）からサーバーへどう送るか（rsync over SSH、SFTPなど）。最初の公開はFTPで手動で行い、自動公開は公開後に整える（実装計画のPhase 7）。`.htaccess`が使えるかは最初にFTPで確かめる | デプロイ、Private |
+| U2 | ~~カテゴリーの案~~ → 案のとおりで決定（2026-12-05。コンセプト6.2）。GitHubにない作品の追加は、作品の棚卸し（非公開）で扱う | Archive |
+| U3 | 自動公開の送り方: 非公開のリポジトリのCI（GitHub Actions）からサーバーへどう送るか（rsync over SSH、SFTPなど）。最初の公開はFTPで手動で行い、自動公開は公開後に整える（実装計画のPhase 7）。`.htaccess`で必要な機能が使えることは確認済み（2026-11-28） | デプロイ、Private |
 | U4 | Featuredの3Dモデルの動き（自転、傾き、ドラッグで回す）（2.7） | Featured、WebGL |
 | U5 | アナリティクスのツール（GA4、Cloudflare Web Analytics、Plausibleなど）。公開先を区別して記録できること | アナリティクス、プライバシーの記載 |
 | U6 | 連絡先などを載せたフッターを設けるか（JSなしでContactを開けない環境への備え。2.2） | Home |
