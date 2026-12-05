@@ -1,8 +1,10 @@
 ---
 // ヒーロー（実装計画2-3、差分整理D2・D5・D6・D22）。
 // グラデーションとOrbは、画面に固定した背景（HomeBackdrop.astro）にある。ここには文字とgodrayを置く。
+// WebGLが使えるときは、ロゴだけの場面から始まり、群れが横切る途中で文字の場面へ切り替わる（hero-intro.ts、実装計画Phase 3）。
 import { Image } from 'astro:assets';
 import Icon from '../common/Icon.astro';
+import Logo from '../common/Logo.astro';
 import godray from '../../assets/hero/godray.png';
 ---
 
@@ -13,7 +15,7 @@ import godray from '../../assets/hero/godray.png';
   </button>
 
   <div class="hero__content" data-hero-content>
-    <p class="hero__logo" lang="en">wararyo</p>
+    <p class="hero__logo"><Logo label="wararyo" /></p>
     <h1 class="hero__title" id="hero-title">「あったら楽しいかも」を<br />自分でカタチにしています。</h1>
     <div class="hero__body">
       <p>見て・聴いて・触って楽しいものを、自分の手で形にするのが好きです。</p>
@@ -29,10 +31,16 @@ import godray from '../../assets/hero/godray.png';
   <!-- 右上から差し込む光（差分整理D5）。見出しより上に重ね、20%の明るさで加算する -->
   <Image class="hero__godray" src={godray} alt="" aria-hidden="true" widths={[1672]} sizes="1672px" loading="eager" />
 
-  <!-- ロゴだけの場面（差分整理D6）。押すかEscで元に戻る -->
-  <button type="button" class="hero__logo-only" data-hero-logo-only hidden aria-label="元の表示に戻す">
-    <span lang="en" aria-hidden="true">wararyo</span>
-  </button>
+  <!--
+    ロゴだけの場面の大きなロゴ。導入（data-intro が pending・crossing の間）と、「戻る」で切り替えた場面（差分整理D6）で出す。
+    H6 では、WebGL でロゴを描く位置と大きさの基準にもする
+  -->
+  <div class="hero__stage-logo" data-hero-stage-logo>
+    <Logo label="wararyo" />
+  </div>
+
+  <!-- 「戻る」で切り替えた場面から戻るボタン（画面全体）。押すかEscで元に戻る -->
+  <button type="button" class="hero__logo-only" data-hero-logo-only hidden aria-label="元の表示に戻す"></button>
 
   <a class="hero__scroll" href="#featured" data-hero-scroll>
     <span lang="en">SCROLL</span>
@@ -85,11 +93,14 @@ import godray from '../../assets/hero/godray.png';
   }
 
   .hero__logo {
-    font-size: clamp(1.5rem, 1rem + 1vw, 1.875rem);
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    line-height: 1.2;
     color: var(--color-logo);
+  }
+
+  /* Figma の実測で幅 118px（素材の縦横比で高さ 22px） */
+  .hero__logo :global(svg) {
+    display: block;
+    width: 118px;
+    height: auto;
   }
 
   .hero__title {
@@ -111,13 +122,42 @@ import godray from '../../assets/hero/godray.png';
     margin-block-start: 40px;
   }
 
+  /*
+   * ロゴだけの場面の大きなロゴ（Figma の Intro1 の構図。左端を画面の中央に、上下は 43% の位置に置く。幅は実測で 490px）
+   */
+  .hero__stage-logo {
+    position: absolute;
+    top: 43%;
+    left: 50%;
+    z-index: 3;
+    width: clamp(256px, 34vw, 490px);
+    color: #150b0b;
+    translate: 0 -50%;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.6s,
+      visibility 0.6s;
+  }
+
+  .hero__stage-logo :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .hero.is-logo-only .hero__stage-logo,
+  :global(html[data-intro='pending']) .hero__stage-logo,
+  :global(html[data-intro='crossing']) .hero__stage-logo {
+    opacity: 1;
+    visibility: visible;
+  }
+
   .hero__logo-only {
     position: absolute;
     inset: 0;
     z-index: 4;
-    display: flex;
-    align-items: center;
-    padding: 0 0 0 50%;
     border: 0;
     background: none;
     cursor: pointer;
@@ -127,19 +167,36 @@ import godray from '../../assets/hero/godray.png';
     display: none;
   }
 
-  .hero__logo-only span {
-    font-size: clamp(4rem, 2rem + 6vw, 8rem);
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    line-height: 1;
-    color: #150b0b;
-  }
-
   .hero.is-logo-only .hero__content,
   .hero.is-logo-only .hero__logo-toggle,
   .hero.is-logo-only .hero__scroll {
     opacity: 0;
     visibility: hidden;
+  }
+
+  /*
+   * 導入の間（hero-intro.ts）は、文字とボタンを隠す。読み上げとフォーカスは inert で外す。
+   * JS が動かなかったときに文字が隠れたままにならないよう、一定の時間が経ったら CSS だけで見せる
+   */
+  :global(html[data-intro='pending']) :is(.hero__content, .hero__logo-toggle, .hero__scroll),
+  :global(html[data-intro='crossing']) :is(.hero__content, .hero__logo-toggle, .hero__scroll) {
+    opacity: 0;
+    pointer-events: none;
+    animation: hero-intro-failsafe 0.6s 8s forwards;
+  }
+
+  @keyframes hero-intro-failsafe {
+    to {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  .hero__logo-toggle,
+  .hero__scroll {
+    transition:
+      opacity 0.6s,
+      visibility 0.6s;
   }
 
   .hero__scroll {
@@ -168,14 +225,19 @@ import godray from '../../assets/hero/godray.png';
     }
 
 
-    .hero__logo-only {
-      justify-content: center;
-      padding: 0;
+    .hero__stage-logo {
+      left: 50%;
+      translate: -50% -50%;
     }
   }
 </style>
 
 <script>
+  import { startHeroIntro } from '../../scripts/hero-intro.ts';
+
+  // 導入（ロゴだけの場面 → 群れの横断 → 文字）。WebGL が使えるときだけ動く
+  startHeroIntro();
+
   // ロゴだけの場面（差分整理D6）: 文字を隠し、ロゴだけを大きく出す。押すかEscで元に戻る
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   const toggle = hero?.querySelector<HTMLButtonElement>('[data-hero-logo-toggle]');

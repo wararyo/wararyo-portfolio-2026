@@ -13,9 +13,11 @@ interface Props {
   ogType?: 'website' | 'article';
   jsonLd?: Record<string, unknown>;
   bodyClass?: string;
+  /** ヒーローの導入（ロゴだけの場面から始める）を行うページか。Home だけ */
+  heroIntro?: boolean;
 }
 
-const { title, description, path, ogImage, ogType = 'website', jsonLd } = Astro.props;
+const { title, description, path, ogImage, ogType = 'website', jsonLd, heroIntro = false } = Astro.props;
 const { isPrivate } = await getSiteData();
 const base = import.meta.env.BASE_URL;
 const canonical = path === null ? null : new URL(base.replace(/\/$/, '') + path, Astro.site).href;
@@ -28,6 +30,24 @@ const canonical = path === null ? null : new URL(base.replace(/\/$/, '') + path,
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- JSが動く環境だけで出す部品（.needs-js）のための目印。描画の前に付ける -->
     <script is:inline>document.documentElement.classList.add('js');</script>
+    {
+      heroIntro && (
+        // ヒーローの導入（hero-intro.ts）を行うかを、描画の前に決める。WebGL2 が使え、reduced-motion でないときだけ。
+        // それ以外（JSなし、WebGLなし、reduced-motion）は、最初から文字を見せる（コンセプト3.3）
+        <script is:inline>
+          (function () {
+            try {
+              if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+              var gl = document.createElement('canvas').getContext('webgl2');
+              if (!gl) return;
+              var lose = gl.getExtension('WEBGL_lose_context');
+              if (lose) lose.loseContext();
+              document.documentElement.dataset.intro = 'pending';
+            } catch (error) {}
+          })();
+        </script>
+      )
+    }
     <title>{title}</title>
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical} />}

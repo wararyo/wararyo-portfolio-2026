@@ -16,8 +16,14 @@ import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, type HeroLayout } 
 import { Orb } from './orb/Orb.ts';
 import { RefractionPass } from './orb/RefractionPass.ts';
 
-/** canvas が現れてから群れが横切り始めるまで（秒）。導入の演出（実装計画 H5）で、ロゴを見せる時間に置き換える */
-const INTRO_DELAY_SEC = 0.8;
+/**
+ * 群れが画面を最も覆う時点（導入の曲線の上で、画面の上へ抜ける点までの進み具合に対する割合）。
+ * 1440×900 で、群れの重心が画面の中央あたりを通るときに当たる
+ */
+const INTRO_PEAK_RATIO = 0.75;
+
+/** 導入の節目。HeroScene が知らせる */
+export type HeroIntroMilestone = 'crossing-start' | 'crossing-peak' | 'orbit';
 
 /**
  * ポインターへの追従の速さ（1/秒）。目標との差が 1 秒あたり exp(-速さ) 倍に縮む。フレームレートに依存しない
@@ -34,6 +40,8 @@ export interface HeroSceneOptions {
   /** loadOrbMatcap() で読み込んだもの（失敗したら null） */
   matcap: THREE.Texture | null;
   devParams: DevParams;
+  /** 導入の節目を知らせる */
+  onIntroMilestone?: (milestone: HeroIntroMilestone) => void;
 }
 
 /**
@@ -65,8 +73,11 @@ export class HeroScene implements StageView {
   private ribbons: FlockRibbons | null = null;
   private layout: HeroLayout | null = null;
   private size = { width: 0, height: 0 };
-  /** この時刻（動き始めてからの秒）を過ぎたら群れを横切らせる。null なら、もう始めた */
-  private introStartAt: number | null = INTRO_DELAY_SEC;
+  /** 群れを横切らせるよう頼まれたか */
+  private introRequested = false;
+  /** まだ知らせていない導入の節目 */
+  private readonly pendingMilestones = new Set<HeroIntroMilestone>(['crossing-start', 'crossing-peak', 'orbit']);
+  private readonly onIntroMilestone?: (milestone: HeroIntroMilestone) => void;
   private time = 0;
 
   /** ポインターの位置（画面の中央が 0、端が ±1。上が +） */
@@ -112,7 +123,7 @@ export class HeroScene implements StageView {
     this.bloom.addRootLocal(this.dust.bloomMesh);
     this.constellation = new Constellation(options.renderer, this.mist);
 
-    if (!options.devParams.intro) this.introStartAt = null;
+    this.onIntroMilestone = options.onIntroMilestone;
     if (import.meta.env.DEV && options.devParams.introDebug) {
       void import('../debug/intro-debug.ts').then(({ IntroDebugOverlay }) => {
         if (this.disposed) return;
@@ -121,6 +132,12 @@ export class HeroScene implements StageView {
         window.addEventListener('keydown', this.handleIntroDebugKey);
       });
     }
+  }
+
+  /** 群れを横切らせる（導入の流れ、hero-intro.ts から）。何度呼んでもよい */
+  startIntro() {
+    this.introRequested = true;
+    this.flock?.startIntro();
   }
 
   /** ポインターの位置（画面の中央が 0、端が ±1。上が +） */
@@ -152,10 +169,6 @@ export class HeroScene implements StageView {
   update(time: number, delta: number) {
     this.time = time;
     const flock = this.flock;
-    if (flock && this.introStartAt !== null && time >= this.introStartAt) {
-      this.introStartAt = null;
-      flock.startIntro();
-    }
 
     // 導入の間（群れが手前を横切る間）は、ポインターの影響を弱める。
     // root の原点は Orb なので、カメラに近い群れは少し傾けただけでも大きく振られるため
@@ -171,6 +184,7 @@ export class HeroScene implements StageView {
     root.position.y += (pointerY * POINTER_SHIFT.y - root.position.y) * shiftFollow;
 
     flock?.advance(delta);
+    if (flock) this.notifyIntroMilestones(flock);
     this.ribbons?.update();
     this.dust.update(time, delta, flock);
 
@@ -215,6 +229,21 @@ export class HeroScene implements StageView {
     this.background.dispose();
   }
 
+  /** 導入の進み具合から、節目を1回ずつ知らせる */
+  private notifyIntroMilestones(flock: Flock) {
+    const pending = this.pendingMilestones;
+    if (pending.size === 0 || !this.introRequested || !flock.moving) return;
+    const progress = flock.introProgress;
+    const notify = (milestone: HeroIntroMilestone, reached: boolean) => {
+      if (!reached || !pending.has(milestone)) return;
+      pending.delete(milestone);
+      this.onIntroMilestone?.(milestone);
+    };
+    notify('crossing-start', true);
+    notify('crossing-peak', progress >= flock.introExitProgress * INTRO_PEAK_RATIO);
+    notify('orbit', flock.introAmount === 0);
+  }
+
   /** 群れを作り直す（導入があれば、曲線の手前の端から） */
   private resetFlock() {
     const layout = this.layout;
@@ -234,6 +263,7 @@ export class HeroScene implements StageView {
       this.bloom.addRootLocal(this.ribbonBloomMesh);
     }
     this.introDebug?.setPath(this.flock.introDebugInfo);
+    if (this.introRequested) this.flock.startIntro();
   }
 
   /** 開発用: R キーで導入を最初からやり直す（introDebug=1 のときだけ） */
@@ -241,6 +271,5 @@ export class HeroScene implements StageView {
     if (event.key !== 'r' && event.key !== 'R') return;
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     this.resetFlock();
-    this.introStartAt = this.time + 0.3;
   };
 }

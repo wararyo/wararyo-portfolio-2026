@@ -19,12 +19,14 @@ test.describe('ヒーローの WebGL', () => {
     expect(errors).toEqual([]);
   });
 
-  test('reduced-motion では始めない', async ({ page }) => {
+  test('reduced-motion では始めず、導入もせずに最初から文字を見せる', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback');
     await expect(page.locator(canvas)).toHaveCount(0);
     await expect(page.locator('[data-backdrop] img')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-intro');
+    await expect(page.locator('[data-hero-content]')).toHaveCSS('opacity', '1');
   });
 
   test('閲覧の途中で reduced-motion に変わったら、静止画へ戻る', async ({ page }) => {
@@ -47,6 +49,7 @@ test.describe('ヒーローの WebGL', () => {
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback');
     await expect(page.locator(canvas)).toHaveCount(0);
     await expect(page.locator('[data-backdrop] img')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-intro');
   });
 
   test('context を失うと静止画へ戻る', async ({ page }) => {
@@ -97,5 +100,53 @@ test.describe('ヒーローの WebGL', () => {
     // BFCache に入らない形でページを離れたときと同じ処理を起こす
     await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })));
     await expect(page.locator(canvas)).toHaveCount(0);
+  });
+});
+
+// ヒーローの導入（実装計画 Phase 3 の H5）: ロゴだけの場面 → 群れの横断 → 文字の場面
+test.describe('ヒーローの導入', () => {
+  const html = 'html';
+  const content = '[data-hero-content]';
+  const stageLogo = '[data-hero-stage-logo]';
+
+  test('ロゴだけの場面から始まり、群れが横切ると文字の場面になる', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', /pending|crossing/);
+    await expect(page.locator(stageLogo)).toBeVisible();
+    // 導入の間は、文字とボタンにフォーカスや読み上げが届かない
+    expect(await page.locator(content).evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+    await expect(page.getByRole('img', { name: 'wararyo' })).toHaveCount(1);
+
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    await expect(page.locator(content)).toHaveCSS('opacity', '1');
+    await expect(page.locator(stageLogo)).toBeHidden();
+    expect(await page.locator(content).evaluate((element) => (element as HTMLElement).inert)).toBe(false);
+    await expect(page.getByRole('img', { name: 'wararyo' })).toHaveCount(1);
+  });
+
+  test('キーを押すと、すぐに文字の場面になる', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'pending');
+    await page.keyboard.press('Tab');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    await expect(page.locator(content)).toHaveCSS('opacity', '1');
+  });
+
+  test('WebGL の準備が遅すぎれば、待たずに文字の場面になる', async ({ page }) => {
+    // three を含むモジュールの読み込みを遅らせる
+    await page.route('**/start-hero.*.js', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 7000));
+      await route.continue();
+    });
+    await page.goto('/');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'loading');
+  });
+
+  test('WebGL を始められなければ、すぐに文字の場面になる', async ({ page }) => {
+    await page.route('**/start-hero.*.js', (route) => route.abort());
+    await page.goto('/');
+    await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
   });
 });

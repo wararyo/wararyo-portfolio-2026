@@ -1,7 +1,7 @@
 import { type PauseReason, Stage } from '../core/Stage.ts';
 import { readDevParams } from '../debug/dev-params.ts';
 import { readBackgroundColors } from './background.ts';
-import { HeroScene } from './HeroScene.ts';
+import { type HeroIntroMilestone, HeroScene } from './HeroScene.ts';
 import { loadOrbMatcap } from './orb/Orb.ts';
 
 /*
@@ -10,6 +10,8 @@ import { loadOrbMatcap } from './orb/Orb.ts';
 
 export interface HeroHandle {
   setPaused(reason: PauseReason, paused: boolean): void;
+  /** 群れを横切らせる。何度呼んでもよい */
+  startIntro(): void;
   dispose(): void;
 }
 
@@ -18,6 +20,8 @@ export interface StartHeroOptions {
   context: WebGL2RenderingContext;
   onFatal: (error: unknown) => void;
   onPauseChange?: (reasons: ReadonlySet<PauseReason>) => void;
+  /** 導入の節目（横切り始めた、画面を最も覆った、周回に入った） */
+  onIntroMilestone?: (milestone: HeroIntroMilestone) => void;
   /** 読み込みの間に中止されたら true を返す（そのときは描画を始めない） */
   isCancelled?: () => boolean;
 }
@@ -41,7 +45,8 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
     stage = new Stage({
       canvas: options.canvas,
       context: options.context,
-      createView: (renderer) => (scene = new HeroScene({ renderer, colors, matcap, devParams })),
+      createView: (renderer) =>
+        (scene = new HeroScene({ renderer, colors, matcap, devParams, onIntroMilestone: options.onIntroMilestone })),
       onFatal: (error) => {
         removeListeners();
         options.onFatal(error);
@@ -77,6 +82,7 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
   stage.start();
   return {
     setPaused: (reason, paused) => stage.setPaused(reason, paused),
+    startIntro: () => heroScene.startIntro(),
     dispose: () => {
       removeListeners();
       stage.dispose();

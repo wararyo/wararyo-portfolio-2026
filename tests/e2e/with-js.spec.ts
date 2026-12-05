@@ -186,7 +186,9 @@ test.describe('ヒーローのロゴだけの場面', () => {
     await page.locator('[data-hero-logo-toggle]').click();
     await expect(page.locator('[data-hero-content]')).toBeHidden();
     await expect(page.locator('[data-hero-logo-only]')).toBeVisible();
+    await expect(page.locator('[data-hero-stage-logo]')).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(page.locator('[data-hero-stage-logo]')).toBeHidden();
     await expect(page.locator('[data-hero-content]')).toBeVisible();
     await expect(page.locator('[data-hero-logo-toggle]')).toBeFocused();
   });

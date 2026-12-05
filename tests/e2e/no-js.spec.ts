@@ -14,6 +14,9 @@ test.describe('JavaScriptなしで閲覧できる', () => {
   test('Homeから、Publicのすべての作品へリンクがある', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('自分でカタチにしています');
+    // 導入（ロゴだけの場面）は JS と WebGL が使えるときだけ。JS がなければ最初から文字を見せる
+    await expect(page.locator('html')).not.toHaveAttribute('data-intro');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const hrefs = await page.locator('main a[href^="/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     const workLinks = new Set(hrefs.filter((h): h is string => !!h && /^\/[a-z]+\/[a-z0-9-]+\/$/.test(h)));
     expect([...workLinks].sort()).toEqual(Object.keys(PUBLIC_WORKS).sort());
