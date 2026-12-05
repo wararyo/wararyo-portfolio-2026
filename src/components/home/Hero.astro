@@ -1,26 +1,12 @@
 ---
 // ヒーロー（実装計画2-3、差分整理D2・D5・D6・D22）。
-// Phase 2では静止画（Concept-Transparent.png）とgodrayを重ねる。WebGLはPhase 3でこの上に重ねる。
-import { Image, Picture } from 'astro:assets';
+// グラデーションとOrbは、画面に固定した背景（HomeBackdrop.astro）にある。ここには文字とgodrayを置く。
+import { Image } from 'astro:assets';
 import Icon from '../common/Icon.astro';
-import concept from '../../assets/hero/concept-transparent.png';
 import godray from '../../assets/hero/godray.png';
 ---
 
 <section class="hero" data-hero aria-labelledby="hero-title">
-  <div class="hero__visual" aria-hidden="true">
-    <Image class="hero__godray" src={godray} alt="" widths={[960, 1672]} sizes="70vw" loading="eager" />
-    <Picture
-      class="hero__still"
-      src={concept}
-      alt=""
-      formats={['avif', 'webp']}
-      widths={[720, 960, 1440, 1920]}
-      sizes="min(100svh, 100vw)"
-      loading="eager"
-    />
-  </div>
-
   <button type="button" class="hero__logo-toggle text-button needs-js" data-hero-logo-toggle aria-label="文字を隠して、ロゴだけを表示する">
     <Icon name="arrow-left" size={32} />
     <span aria-hidden="true">戻る</span>
@@ -40,6 +26,9 @@ import godray from '../../assets/hero/godray.png';
     </div>
   </div>
 
+  <!-- 右上から差し込む光（差分整理D5）。見出しより上に重ね、20%の明るさで加算する -->
+  <Image class="hero__godray" src={godray} alt="" aria-hidden="true" widths={[1672]} sizes="1672px" loading="eager" />
+
   <!-- ロゴだけの場面（差分整理D6）。押すかEscで元に戻る -->
   <button type="button" class="hero__logo-only" data-hero-logo-only hidden aria-label="元の表示に戻す">
     <span lang="en" aria-hidden="true">wararyo</span>
@@ -52,50 +41,36 @@ import godray from '../../assets/hero/godray.png';
 </section>
 
 <style>
+  /* 重ね合わせの層（isolation）を作らない。godray をページの背景（HomeBackdrop）と加算で重ねるため */
   .hero {
     position: relative;
-    isolation: isolate;
     min-height: max(100svh, 640px);
     overflow: hidden;
   }
 
-  /* 背景のグラデーションと godray を同じ層に置く（スクリーンで重ねる相手を背景にするため） */
-  .hero__visual {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--gradient-hero);
-  }
-
-  /* 右上から差し込む光（差分整理D5、コンセプト8.11）。黒い背景の素材をスクリーンで重ねる */
+  /*
+   * 右上から差し込む光（差分整理D5、コンセプト8.11）。黒い背景の素材を、見出しより上に重ね、20%の明るさで加算する。
+   * 画面の上辺の中央から (-120px, -56px) ずらした位置に、画像の上辺の中央を合わせる。
+   */
   .hero__godray {
     position: absolute;
-    top: 0;
-    right: 0;
-    width: max(70vw, 640px);
+    top: -56px;
+    left: calc(50% - 120px);
+    z-index: 2;
+    width: 1672px;
+    max-width: none;
     height: auto;
-    mix-blend-mode: screen;
-    opacity: 0.85;
-  }
-
-  /* 静止画: 画面の短辺に正方形を合わせ、Orbの中心を左から29%の位置に置く */
-  .hero__still :global(img),
-  .hero__still {
-    position: absolute;
-    top: 50%;
-    left: calc(29% - min(50svh, 50vw));
-    width: min(100svh, 100vw);
-    height: auto;
-    aspect-ratio: 1;
-    translate: 0 -50%;
+    translate: -50% 0;
+    mix-blend-mode: plus-lighter;
+    opacity: 0.2;
+    pointer-events: none;
   }
 
   .hero__logo-toggle {
     position: absolute;
     top: 16px;
     left: var(--page-inline);
-    z-index: 2;
+    z-index: 3;
   }
 
   .hero__content {
@@ -139,7 +114,7 @@ import godray from '../../assets/hero/godray.png';
   .hero__logo-only {
     position: absolute;
     inset: 0;
-    z-index: 3;
+    z-index: 4;
     display: flex;
     align-items: center;
     padding: 0 0 0 50%;
@@ -192,13 +167,6 @@ import godray from '../../assets/hero/godray.png';
       padding: 55svh var(--page-inline) 96px;
     }
 
-    .hero__still :global(img),
-    .hero__still {
-      top: 64px;
-      left: 50%;
-      width: min(60svh, 100vw);
-      translate: -50% 0;
-    }
 
     .hero__logo-only {
       justify-content: center;

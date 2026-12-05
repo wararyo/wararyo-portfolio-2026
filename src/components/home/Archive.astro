@@ -2,7 +2,6 @@
 // Archive（その他の作品、実装計画2-6）。
 // すべての作品を静的HTMLに出しておき、JSが動くときだけ絞り込み・検索・並び替えの部品を出す。
 import Icon from '../common/Icon.astro';
-import SectionHeading from '../common/SectionHeading.astro';
 import WorkCard from '../common/WorkCard.astro';
 import { CATEGORIES } from '../../data/categories.ts';
 import { PERIODS } from '../../lib/archive-filter.ts';
@@ -15,8 +14,10 @@ const { works } = Astro.props;
 const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.includes(c.slug)));
 ---
 
-<section id="archive" class="archive container" aria-labelledby="archive-title" data-archive data-categories={categories.map((c) => c.slug).join(' ')}>
-  <SectionHeading label="ARCHIVE" title="その他の作品" id="archive-title" />
+<section id="archive" class="archive" aria-labelledby="archive-title" data-archive data-categories={categories.map((c) => c.slug).join(' ')}>
+  <p class="section-label" lang="en" aria-hidden="true">ARCHIVE</p>
+  <div class="container">
+  <h2 class="section-title archive__title" id="archive-title" tabindex="-1">その他の作品</h2>
 
   <div class="archive__controls needs-js">
     <div class="archive__filter" role="group" aria-labelledby="archive-category-label">
@@ -47,16 +48,17 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
         <span class="visually-hidden">作品名・タグで検索</span>
         <input type="search" placeholder="作品名・タグで検索" data-archive-search autocomplete="off" />
       </label>
-      <div class="archive__sort" role="group" aria-label="並び順">
-        <button type="button" class="archive__sort-button" data-archive-sort="new" aria-pressed="true">
+      <!-- 並び順のスイッチ。どこを押しても、新しい順と古い順が入れ替わる（2026-12-05） -->
+      <button type="button" class="archive__sort" data-archive-sort-toggle data-sort="new" aria-label="並び順: 新しい順（押すと古い順にする）">
+        <span class="archive__sort-option" data-option="new">
           <Icon name="sort-new" size={24} />
-          <span>新しい順</span>
-        </button>
-        <button type="button" class="archive__sort-button" data-archive-sort="old" aria-pressed="false">
+          <span class="archive__sort-label">新しい順</span>
+        </span>
+        <span class="archive__sort-option" data-option="old">
           <Icon name="sort-old" size={24} />
-          <span>古い順</span>
-        </button>
-      </div>
+          <span class="archive__sort-label">古い順</span>
+        </span>
+      </button>
     </div>
   </div>
 
@@ -70,11 +72,16 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
     <p>条件に合う作品はありません。</p>
     <button type="button" class="button button--secondary" data-archive-reset>条件をすべて外す</button>
   </div>
+  </div>
 </section>
 
 <style>
   .archive {
     padding-block: var(--section-gap) clamp(96px, 12vw, 192px);
+  }
+
+  .archive__title {
+    margin-block: 16px 32px;
   }
 
   .archive__controls {
@@ -163,37 +170,35 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
 
   .archive__sort {
     display: flex;
+    padding: 0;
     border: 2px solid var(--color-green);
     border-radius: var(--radius-pill);
-  }
-
-  .archive__sort-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 16px;
-    min-height: 48px;
-    padding: 4px 16px;
-    border: 0;
-    border-radius: var(--radius-pill);
     background: transparent;
-    color: var(--color-green);
-    font-weight: 700;
     cursor: pointer;
   }
 
-  .archive__sort-button[aria-pressed='true'] {
+  .archive__sort-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+    padding: 4px 16px;
+    border-radius: var(--radius-pill);
+    color: var(--color-green);
+    font-weight: 700;
+  }
+
+  .archive__sort[data-sort='new'] [data-option='new'],
+  .archive__sort[data-sort='old'] [data-option='old'] {
     padding-inline: 24px 40px;
     background: var(--color-green);
     color: var(--color-on-green);
   }
 
   /* 選ばれていない並び順は、アイコンだけを見せる（Figmaのデザイン案） */
-  .archive__sort-button[aria-pressed='false'] span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .archive__sort[data-sort='new'] [data-option='old'] .archive__sort-label,
+  .archive__sort[data-sort='old'] [data-option='new'] .archive__sort-label {
+    display: none;
   }
 
   .archive__grid {
@@ -226,6 +231,7 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
     const status = root.querySelector<HTMLElement>('[data-archive-status]')!;
     const empty = root.querySelector<HTMLElement>('[data-archive-empty]')!;
     const search = root.querySelector<HTMLInputElement>('[data-archive-search]')!;
+    const sortToggle = root.querySelector<HTMLButtonElement>('[data-archive-sort-toggle]')!;
     const homePath = location.pathname;
     let state: ArchiveState = parseState(new URLSearchParams(location.search), knownCategories);
 
@@ -257,9 +263,11 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
         const key = button.dataset.archiveFilter as 'category' | 'period';
         button.setAttribute('aria-pressed', String((state[key] ?? '') === button.dataset.value));
       }
-      for (const button of root.querySelectorAll<HTMLButtonElement>('[data-archive-sort]')) {
-        button.setAttribute('aria-pressed', String(state.sort === button.dataset.archiveSort));
-      }
+      sortToggle.dataset.sort = state.sort;
+      sortToggle.setAttribute(
+        'aria-label',
+        state.sort === 'new' ? '並び順: 新しい順（押すと古い順にする）' : '並び順: 古い順（押すと新しい順にする）',
+      );
       if (search.value !== state.query) search.value = state.query;
     };
 
@@ -282,9 +290,8 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
         update({ [key]: filter.dataset.value || null }, 'push');
         return;
       }
-      const sort = target.closest<HTMLButtonElement>('[data-archive-sort]');
-      if (sort) {
-        update({ sort: sort.dataset.archiveSort === 'old' ? 'old' : 'new' }, 'push');
+      if (target.closest('[data-archive-sort-toggle]')) {
+        update({ sort: state.sort === 'new' ? 'old' : 'new' }, 'push');
         return;
       }
       if (target.closest('[data-archive-reset]')) {

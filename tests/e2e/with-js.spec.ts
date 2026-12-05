@@ -44,17 +44,23 @@ test.describe('Archive', () => {
     expect((await visibleCardTitles(page)).length).toBe(4);
   });
 
-  test('並び替え: 古い順', async ({ page }) => {
+  test('並び替え: スイッチのどこを押しても、新しい順と古い順が入れ替わる', async ({ page }) => {
     await page.goto('/');
-    await page.locator('[data-archive-sort="old"]').click();
+    const toggle = page.locator('[data-archive-sort-toggle]');
+    // 選ばれている側（新しい順）を押しても、古い順に切り替わる
+    await toggle.locator('[data-option="new"]').click();
+    await expect(toggle).toHaveAttribute('data-sort', 'old');
     await expect(page).toHaveURL(/sort=old/);
     expect(await visibleCardTitles(page)).toEqual(['サンプルその他', 'サンプルゲーム', 'サンプルガジェット', 'サンプルアプリ']);
+    await toggle.locator('[data-option="new"]').click();
+    await expect(toggle).toHaveAttribute('data-sort', 'new');
+    expect(await visibleCardTitles(page)).toEqual(['サンプルアプリ', 'サンプルガジェット', 'サンプルゲーム', 'サンプルその他']);
   });
 
   test('URLのクエリから状態を復元し、戻るボタンで一つ前の状態に戻る', async ({ page }) => {
     await page.goto('/?category=app&sort=old');
     await expect(page.locator('[data-archive-filter="category"][data-value="app"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-archive-sort="old"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-archive-sort-toggle]')).toHaveAttribute('data-sort', 'old');
     expect(await visibleCardTitles(page)).toEqual(['サンプルアプリ']);
     await page.locator('[data-archive-filter="category"][data-value="other"]').click();
     expect(await visibleCardTitles(page)).toEqual(['サンプルその他']);

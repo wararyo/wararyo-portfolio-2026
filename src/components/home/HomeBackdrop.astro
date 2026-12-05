@@ -1,0 +1,66 @@
+---
+// Homeの背景（2026-12-05）。グラデーションとOrbを画面に固定し、スクロールしても付いてくる。
+// ヒーローを半分ほど過ぎたら、ぼかして本文の背景にする。
+// Phase 2では静止画（Concept-Transparent.png）。Phase 3でWebGLのcanvasをここに置く。
+import { Picture } from 'astro:assets';
+import concept from '../../assets/hero/concept-transparent.png';
+---
+
+<div class="backdrop" data-backdrop aria-hidden="true">
+  <Picture class="backdrop__still" src={concept} alt="" formats={['avif', 'webp']} widths={[984, 1968]} sizes="984px" loading="eager" />
+</div>
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: var(--gradient-hero);
+    pointer-events: none;
+    transition: filter 0.6s ease;
+  }
+
+  .backdrop.is-blurred {
+    filter: blur(24px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .backdrop {
+      transition: none;
+    }
+  }
+
+  /* 静止画は大きさを固定する（Orbの直径が約384pxになる大きさ）。Orbの中心を、画面の左から29%・上下の中央に置く */
+  .backdrop__still :global(img),
+  .backdrop__still {
+    position: absolute;
+    top: 50%;
+    left: 29%;
+    width: 984px;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+
+  /* 幅の狭い画面での最低限（モバイルのデザインはPhase 4） */
+  @media (max-width: 832px) {
+    .backdrop__still :global(img),
+    .backdrop__still {
+      top: 24svh;
+      left: 50%;
+    }
+  }
+</style>
+
+<script>
+  // ヒーローが半分より上へ出たら、背景をぼかす
+  const backdrop = document.querySelector<HTMLElement>('[data-backdrop]');
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (backdrop && hero) {
+    new IntersectionObserver(([entry]) => backdrop.classList.toggle('is-blurred', entry.intersectionRatio < 0.5), {
+      threshold: [0.5],
+    }).observe(hero);
+  }
+</script>

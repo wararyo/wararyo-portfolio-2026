@@ -33,6 +33,11 @@ body {
   background: var(--gradient-page);
 }
 
+/* Homeは、画面に固定した背景（HomeBackdrop）を見せるため、body の背景を描かない */
+body.is-home {
+  background: none;
+}
+
 h1,
 h2,
 h3,
@@ -257,4 +262,22 @@ html:not(.js) .panel-dialog:target {
       translate: 0 16px;
     }
   }
+}
+
+/* ---- セクションの英字ラベル（FEATURED、CAPABILITIES、ARCHIVE） ---- */
+/* 本文の箱（.container）の幅にかかわらず、画面の左端から var(--page-inline) の位置に置く（2026-12-05） */
+
+.section-label {
+  padding-inline: var(--page-inline);
+  font-size: var(--text-ghost);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--color-ghost);
+}
+
+.section-title {
+  font-size: var(--text-xl);
+  font-weight: 500;
+  line-height: var(--leading-tight);
 }

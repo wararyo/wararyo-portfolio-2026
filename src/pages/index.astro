@@ -5,6 +5,7 @@ import Capabilities from '../components/home/Capabilities.astro';
 import ContactDialog from '../components/home/ContactDialog.astro';
 import Featured from '../components/home/Featured.astro';
 import Hero from '../components/home/Hero.astro';
+import HomeBackdrop from '../components/home/HomeBackdrop.astro';
 import WorkModal from '../components/home/WorkModal.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { defaultOgImageUrl } from '../lib/og.ts';
@@ -26,7 +27,8 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title="wararyo" description={description} path="/" ogImage={defaultOgImageUrl(site)} jsonLd={jsonLd}>
+<BaseLayout title="wararyo" description={description} path="/" ogImage={defaultOgImageUrl(site)} jsonLd={jsonLd} bodyClass="is-home">
+  <HomeBackdrop />
   <main>
     <Hero />
     <Featured items={featured} />
