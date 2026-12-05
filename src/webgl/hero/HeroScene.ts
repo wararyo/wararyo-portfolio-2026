@@ -4,11 +4,14 @@ import type { DevParams } from '../debug/dev-params.ts';
 import type { IntroDebugOverlay } from '../debug/intro-debug.ts';
 import { disposeObjectTree } from '../core/dispose.ts';
 import { followFactor } from '../core/frame-clock.ts';
+import { Bloom } from './bloom.ts';
+import { Constellation } from './constellation.ts';
+import { Dust } from './dust.ts';
 import { type BackgroundColors, makeBackgroundTexture, makeMistUniforms, type MistUniforms } from './background.ts';
 import { Flock } from './flock/Flock.ts';
 import { resolveIntroControls } from './flock/intro-path.ts';
 import { FLOCK_PARAMS } from './flock/params.ts';
-import { FlockRibbons, makeRibbonMaterial } from './flock/Ribbons.ts';
+import { FlockRibbons, makeRibbonBloomMaterial, makeRibbonMaterial } from './flock/Ribbons.ts';
 import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, type HeroLayout } from './layout.ts';
 import { Orb } from './orb/Orb.ts';
 import { RefractionPass } from './orb/RefractionPass.ts';
@@ -26,6 +29,7 @@ const POINTER_TILT = { x: 0.08, y: 0.13 };
 const POINTER_SHIFT = { x: 0.1, y: 0.06 };
 
 export interface HeroSceneOptions {
+  renderer: THREE.WebGLRenderer;
   colors: BackgroundColors;
   /** loadOrbMatcap() で読み込んだもの（失敗したら null） */
   matcap: THREE.Texture | null;
@@ -34,7 +38,8 @@ export interface HeroSceneOptions {
 
 /**
  * ヒーローのシーン。各要素の更新と、描く順番を受け持つ。
- * 描く順番（移植の途中）: 屈折の RT → main →（Bloom → Constellation）
+ * 描く順番: 屈折の RT → main（画面へ直接。MSAA を保つ）→ Bloom（加算で重ねる）→ Constellation（重ねる）
+ * godray は WebGL では描かない（Hero.astro の CSS の画像を、canvas の上に加算で重ねる）。
  */
 export class HeroScene implements StageView {
   private readonly scene = new THREE.Scene();
@@ -47,6 +52,11 @@ export class HeroScene implements StageView {
   private readonly refraction: RefractionPass;
   private readonly orb: Orb;
   private readonly ribbonMaterial: THREE.ShaderMaterial;
+  /** 光る層で、奥の光を隠すための Ribbon（本体とジオメトリ・uniform を共有） */
+  private ribbonBloomMesh: THREE.Mesh | null = null;
+  private readonly dust: Dust;
+  private readonly bloom: Bloom;
+  private readonly constellation: Constellation;
   private readonly devParams: DevParams;
   readonly mist: MistUniforms;
 
@@ -95,6 +105,13 @@ export class HeroScene implements StageView {
     this.refraction.setOrb(this.orb);
     this.ribbonMaterial = makeRibbonMaterial(this.mist);
 
+    this.bloom = new Bloom(options.renderer);
+    this.bloom.addWorld(this.orb.bloomOccluder);
+    this.dust = new Dust(this.mist);
+    this.root.add(this.dust.mesh);
+    this.bloom.addRootLocal(this.dust.bloomMesh);
+    this.constellation = new Constellation(options.renderer, this.mist);
+
     if (!options.devParams.intro) this.introStartAt = null;
     if (import.meta.env.DEV && options.devParams.introDebug) {
       void import('../debug/intro-debug.ts').then(({ IntroDebugOverlay }) => {
@@ -124,6 +141,10 @@ export class HeroScene implements StageView {
     this.drawingBufferSize.set(Math.round(width * size.pixelRatio), Math.round(height * size.pixelRatio));
     this.orb.setPixelRatio(this.drawingBufferSize.x / width);
     this.refraction.setSize(width, height);
+    // Bloom と Constellation の RenderTarget も、DPR によらず CSS のピクセルを基準にする（もともとぼけている）
+    this.bloom.setSize(width, height);
+    this.constellation.setSize(width, height);
+    this.constellation.rebuild(this.camera);
     // 横切り始める前なら、新しい画面の大きさで導入の曲線を作り直す
     if (!this.flock || (sizeChanged && !this.flock.moving)) this.resetFlock();
   }
@@ -151,6 +172,7 @@ export class HeroScene implements StageView {
 
     flock?.advance(delta);
     this.ribbons?.update();
+    this.dust.update(time, delta, flock);
 
     this.scene.updateMatrixWorld();
     this.camera.updateMatrixWorld();
@@ -162,12 +184,18 @@ export class HeroScene implements StageView {
     this.refraction.render(renderer, this.scene, this.camera, this.drawingBufferSize, this.mist);
     renderer.setRenderTarget(null);
     renderer.render(this.scene, this.camera);
+    // 光る部分（Dust）の Bloom を重ねる。Orb の奥の屈折には付けない
+    this.bloom.render(renderer, this.camera, this.root);
+    // 周辺の点と線は、main の後にだけ重ねる（屈折のパスには映さない）
+    this.constellation.render(renderer, this.camera, this.root, this.time);
     this.introDebug?.render(renderer, this.camera);
   }
 
   compile(renderer: THREE.WebGLRenderer) {
     renderer.compile(this.scene, this.camera);
     this.refraction.compile(renderer, this.camera);
+    this.bloom.compile(renderer, this.camera);
+    this.constellation.compile(renderer, this.camera);
   }
 
   dispose() {
@@ -176,6 +204,10 @@ export class HeroScene implements StageView {
     this.introDebug?.dispose();
     this.introDebug = null;
     this.ribbons?.dispose();
+    (this.ribbonBloomMesh?.material as THREE.Material | undefined)?.dispose();
+    this.dust.dispose();
+    this.bloom.dispose();
+    this.constellation.dispose();
     this.orb.dispose();
     this.refraction.dispose();
     disposeObjectTree(this.scene);
@@ -196,6 +228,10 @@ export class HeroScene implements StageView {
     } else {
       this.ribbons = new FlockRibbons(this.flock, this.ribbonMaterial);
       this.root.add(this.ribbons.mesh);
+      // 光る層にも同じ形の Ribbon を入れる（今は黒で、奥の Dust の光を隠す）
+      this.ribbonBloomMesh = new THREE.Mesh(this.ribbons.mesh.geometry, makeRibbonBloomMaterial(this.ribbonMaterial));
+      this.ribbonBloomMesh.frustumCulled = false;
+      this.bloom.addRootLocal(this.ribbonBloomMesh);
     }
     this.introDebug?.setPath(this.flock.introDebugInfo);
   }

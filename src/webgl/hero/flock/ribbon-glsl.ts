@@ -163,3 +163,18 @@ export const RIBBON_FRAGMENT_GLSL = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
+
+/** 光る層（Bloom）の Ribbon: 流れる光の部分だけを発光色で、それ以外を黒で描く */
+export const RIBBON_BLOOM_FRAGMENT_GLSL = /* glsl */ `
+  ${MIST_GLSL}
+  ${RIBBON_COLOR_GLSL}
+  uniform float uGlowBloom;
+  varying vec3 vColor;
+  varying vec3 vWorldPosition;
+  varying float vRibbonGlow;
+  void main() {
+    vec3 glowColor = ribbonGlowColor(clamp(vColor, 0.0, 1.0), vRibbonGlow);
+    float fog = 1.0 - mistFactor(distance(vWorldPosition, cameraPosition));
+    gl_FragColor = vec4(glowColor * vRibbonGlow * uGlowBloom * fog, 1.0);
+  }
+`;

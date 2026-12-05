@@ -41,7 +41,7 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
     stage = new Stage({
       canvas: options.canvas,
       context: options.context,
-      createView: () => (scene = new HeroScene({ colors, matcap, devParams })),
+      createView: (renderer) => (scene = new HeroScene({ renderer, colors, matcap, devParams })),
       onFatal: (error) => {
         removeListeners();
         options.onFatal(error);

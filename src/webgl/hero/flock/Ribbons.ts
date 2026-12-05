@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { MistUniforms } from '../background.ts';
 import type { Flock } from './Flock.ts';
-import { RIBBON_FRAGMENT_GLSL, RIBBON_VERTEX_GLSL } from './ribbon-glsl.ts';
+import { RIBBON_BLOOM_FRAGMENT_GLSL, RIBBON_FRAGMENT_GLSL, RIBBON_VERTEX_GLSL } from './ribbon-glsl.ts';
 import {
   RIBBON_COLOR_RAMP,
   RIBBON_GLOW,
@@ -65,6 +65,19 @@ export function makeRibbonMaterial(mist: MistUniforms) {
     },
     vertexShader: RIBBON_VERTEX_GLSL,
     fragmentShader: RIBBON_FRAGMENT_GLSL,
+    side: THREE.DoubleSide,
+  });
+}
+
+/**
+ * 光る層（Bloom）の Ribbon のマテリアル。本体のマテリアルと uniform を共有し、同じ頂点シェーダーで同じ形に描く。
+ * 流れる光の部分だけを発光色で、それ以外を黒で描く（黒い部分が奥の光を隠す）。
+ */
+export function makeRibbonBloomMaterial(ribbonMaterial: THREE.ShaderMaterial) {
+  return new THREE.ShaderMaterial({
+    uniforms: ribbonMaterial.uniforms,
+    vertexShader: ribbonMaterial.vertexShader,
+    fragmentShader: RIBBON_BLOOM_FRAGMENT_GLSL,
     side: THREE.DoubleSide,
   });
 }

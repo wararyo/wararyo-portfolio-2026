@@ -65,6 +65,8 @@ export class Orb {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   /** 前面の深度のパスで使う、同じ変形をかけた代理のメッシュ（専用のシーンに入れる） */
   readonly depthProxy: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  /** 光る層（Bloom）で、奥の光を隠すための黒い Orb（前面の深度のパスと同じ変形・同じマテリアル） */
+  readonly bloomOccluder: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly matcap: THREE.Texture | null;
   private readonly time = { value: 0 };
   private readonly center = new THREE.Vector3();
@@ -130,6 +132,9 @@ export class Orb {
     );
     this.depthProxy.name = 'orb-depth-proxy';
     this.depthProxy.matrixAutoUpdate = false;
+    this.bloomOccluder = new THREE.Mesh(geometry, this.depthProxy.material);
+    this.bloomOccluder.name = 'orb-bloom-occluder';
+    this.bloomOccluder.matrixAutoUpdate = false;
   }
 
   /**
@@ -172,6 +177,8 @@ export class Orb {
     this.mesh.material.uniforms.uOrbRadius.value = ORB_RADIUS * this.mesh.getWorldScale(this.worldScale).x;
     this.depthProxy.matrix.copy(this.mesh.matrixWorld);
     this.depthProxy.matrixWorldNeedsUpdate = true;
+    this.bloomOccluder.matrix.copy(this.mesh.matrixWorld);
+    this.bloomOccluder.matrixWorldNeedsUpdate = true;
   }
 
   dispose() {
