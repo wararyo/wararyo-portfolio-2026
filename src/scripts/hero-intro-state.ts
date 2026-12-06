@@ -31,6 +31,8 @@ export const HERO_EVENTS = {
   webglReady: 'hero-webgl:ready',
   /** WebGL をやめて静止画に戻った（webgl-boot.ts が送る） */
   webglFallback: 'hero-webgl:fallback',
+  /** 導入のロゴが現れ終わった（webgl-boot.ts が送る。ロゴを WebGL で描けなかったときも送る） */
+  logoRevealed: 'hero-intro:logo-revealed',
   /** 群れを横切らせてほしい（hero-intro.ts が送る。準備の前に送られたら、準備ができたときに始める） */
   requestCrossing: 'hero-intro:request-crossing',
   /** 群れが横切り始めた（webgl-boot.ts が送る。音声のフェーズで SE を合わせるのに使う） */

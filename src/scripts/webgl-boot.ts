@@ -112,6 +112,7 @@ export function bootHeroWebGL() {
         },
         onIntroMilestone: (milestone) => {
           const type = {
+            'logo-revealed': HERO_EVENTS.logoRevealed,
             'crossing-start': HERO_EVENTS.crossingStart,
             'crossing-peak': HERO_EVENTS.crossingPeak,
             orbit: HERO_EVENTS.orbit,

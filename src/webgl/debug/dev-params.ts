@@ -11,6 +11,7 @@
  * - quality=high|medium|low 品質の段を固定する（自動では切り替えない）
  * - intro=0                 導入を飛ばし、最初から周回させる
  * - introDebug=1            導入の曲線を重ねて表示する。R キーで導入をやり直す
+ * - logoRevealMs=6000       導入のロゴが現れるのにかかる時間（ミリ秒）
  */
 
 import { QUALITY_LEVELS, type QualityLevelName } from '../core/quality.ts';
@@ -24,6 +25,7 @@ export interface DevParams {
   intro: boolean;
   introDebug: boolean;
   quality?: QualityLevelName;
+  logoRevealMs?: number;
 }
 
 const DEFAULTS: DevParams = { refractionScissor: 'on', intro: true, introDebug: false };
@@ -47,5 +49,6 @@ export function readDevParams(): DevParams {
     intro: params.get('intro') !== '0',
     introDebug: params.get('introDebug') === '1',
     quality: QUALITY_LEVELS.find((level) => level.name === params.get('quality'))?.name,
+    logoRevealMs: number('logoRevealMs'),
   };
 }

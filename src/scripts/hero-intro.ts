@@ -2,15 +2,20 @@
  * ヒーローの導入（実装計画 Phase 3 の H5、差分整理2.1）。
  *
  * BaseLayout の描画の前の判定で <html data-intro="pending"> が付いたときだけ動く（WebGL2 があり、reduced-motion でない）。
- * ロゴだけの場面で始め、WebGL の準備ができてロゴを少し見せたら群れを横切らせ、
+ * ロゴだけの場面で始め、WebGL の準備ができたらロゴを現し（logo-plane.ts）、現れ終わって少し見せたら群れを横切らせ、
  * 群れが画面を最も覆ったところで文字の場面へ切り替える。状態は <html data-intro> に出し、見た目は Hero.astro の CSS で変える。
  *
  * 音声のフェーズ（Phase 5）では、ロゴの場面にイントロ画面のボタンを足し、start をボタンで起こす。
  */
 import { HERO_EVENTS, type HeroIntroEvent, type HeroIntroState, nextHeroIntroState } from './hero-intro-state.ts';
 
-/** WebGL の準備ができてから、群れを横切らせるまで（ミリ秒）。canvas のフェードイン（1秒）の後にする */
-const HOLD_AFTER_READY_MS = 1200;
+/** ロゴが現れ終わってから、群れを横切らせるまで（ミリ秒） */
+const HOLD_AFTER_REVEAL_MS = 600;
+/**
+ * WebGL の準備ができてから、ロゴが現れ終わるのを待つ上限（ミリ秒）。過ぎたら待たずに群れを横切らせる。
+ * ロゴが現れるのに 1.8 秒（canvas のフェードインを待つ 1 秒 + 0.8 秒）かかるので、遅い端末の分の余裕を足す
+ */
+const REVEAL_WAIT_LIMIT_MS = 6000;
 /** これより WebGL の準備が遅ければ、待たずに文字を見せる（ミリ秒） */
 const READY_TIMEOUT_MS = 4000;
 
@@ -51,9 +56,16 @@ export function startHeroIntro() {
     }
   };
 
+  let revealWaitTimer = 0;
   const onReady = () => {
     window.clearTimeout(readyTimer);
-    timers.push(window.setTimeout(() => dispatch('start'), HOLD_AFTER_READY_MS));
+    if (revealWaitTimer) return;
+    revealWaitTimer = window.setTimeout(() => dispatch('start'), REVEAL_WAIT_LIMIT_MS);
+    timers.push(revealWaitTimer);
+  };
+  const onRevealed = () => {
+    window.clearTimeout(revealWaitTimer);
+    timers.push(window.setTimeout(() => dispatch('start'), HOLD_AFTER_REVEAL_MS));
   };
   const readyTimer = window.setTimeout(() => dispatch('timeout'), READY_TIMEOUT_MS);
   timers.push(readyTimer);
@@ -62,6 +74,7 @@ export function startHeroIntro() {
   if (backdrop?.dataset.webgl === 'ready') onReady();
   else if (backdrop?.dataset.webgl === 'fallback') dispatch('failed');
   listen(document, HERO_EVENTS.webglReady, onReady);
+  listen(document, HERO_EVENTS.logoRevealed, onRevealed);
   listen(document, HERO_EVENTS.webglFallback, () => dispatch('failed'));
   listen(document, HERO_EVENTS.crossingPeak, () => dispatch('peak'));
 

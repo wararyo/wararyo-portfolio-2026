@@ -24,7 +24,7 @@ import { RefractionPass } from './orb/RefractionPass.ts';
 const INTRO_PEAK_RATIO = 0.75;
 
 /** 導入の節目。HeroScene が知らせる */
-export type HeroIntroMilestone = 'crossing-start' | 'crossing-peak' | 'orbit';
+export type HeroIntroMilestone = 'logo-revealed' | 'crossing-start' | 'crossing-peak' | 'orbit';
 
 /**
  * ポインターへの追従の速さ（1/秒）。目標との差が 1 秒あたり exp(-速さ) 倍に縮む。フレームレートに依存しない
@@ -41,7 +41,7 @@ export interface HeroSceneOptions {
   /** loadOrbMatcap() で読み込んだもの（失敗したら null） */
   matcap: THREE.Texture | null;
   devParams: DevParams;
-  /** 導入のロゴの場面の、DOM のロゴの入れ物（[data-hero-stage-logo]）。群れが横切る間、ロゴを WebGL で描く */
+  /** 導入のロゴの場面の、DOM のロゴの入れ物（[data-hero-stage-logo]）。導入の間、ロゴを WebGL で描く（logo-plane.ts） */
   logoElement?: HTMLElement | null;
   /** 導入の節目を知らせる */
   onIntroMilestone?: (milestone: HeroIntroMilestone) => void;
@@ -127,7 +127,12 @@ export class HeroScene implements StageView {
     this.bloom.addRootLocal(this.dust.bloomMesh);
     this.constellation = new Constellation(options.renderer, this.mist);
     // ロゴは root に入れない（ポインターで傾けず、DOM のロゴの位置に合わせる）
-    this.logo = options.logoElement ? new LogoPlane(options.logoElement) : null;
+    this.logo = options.logoElement
+      ? new LogoPlane(options.logoElement, {
+          onRevealed: () => options.onIntroMilestone?.('logo-revealed'),
+          revealDurationMs: options.devParams.logoRevealMs,
+        })
+      : null;
     if (this.logo) this.scene.add(this.logo.mesh);
 
     this.onIntroMilestone = options.onIntroMilestone;
@@ -143,7 +148,6 @@ export class HeroScene implements StageView {
 
   /** 群れを横切らせる（導入の流れ、hero-intro.ts から）。何度呼んでもよい */
   startIntro() {
-    if (!this.introRequested) this.logo?.begin();
     this.introRequested = true;
     this.flock?.startIntro();
   }

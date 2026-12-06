@@ -145,11 +145,21 @@ import godray from '../../assets/hero/godray.png';
     display: block;
     width: 100%;
     height: auto;
+    transition: opacity 0.6s;
   }
 
-  /* 群れが横切る間は、同じロゴを WebGL の中に描く（logo-plane.ts）。DOM のロゴは隠し、位置と大きさの基準にだけ使う */
+  /*
+   * 導入の間は、同じロゴを WebGL の中に描き、左から右へプログレッシブブラーで現す（logo-plane.ts）。
+   * DOM のロゴは隠し、位置と大きさの基準にだけ使う（読み上げの名前は残る）。
+   * WebGL でロゴを描けなかったとき（data-hero-logo="dom"）は、DOM のロゴをフェードで見せる
+   */
+  :global(html[data-intro='pending']) .hero__stage-logo :global(svg),
   :global(html[data-hero-logo='webgl']) .hero__stage-logo :global(svg) {
     opacity: 0;
+  }
+
+  :global(html[data-hero-logo='dom']) .hero__stage-logo :global(svg) {
+    opacity: 1;
   }
 
   .hero.is-logo-only .hero__stage-logo,

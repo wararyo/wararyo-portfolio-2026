@@ -26,6 +26,9 @@ const fakeFrameInterval = (page: Page, intervalMs: number) =>
       });
   }, intervalMs);
 
+// SwiftShader は CPU で描くので、WebGL のテストどうしを同時に動かすと、時間で結果が変わる。このファイルは1つずつ順番に流す
+test.describe.configure({ mode: 'default' });
+
 // ほかのテストでは、60fps として扱う（品質は high のまま）
 test.beforeEach(async ({ page }, testInfo) => {
   if (!testInfo.title.includes('品質')) await fakeFrameInterval(page, 1000 / 60);
@@ -145,8 +148,9 @@ test.describe('ヒーローの導入', () => {
       inert: (element as HTMLElement).inert,
     }));
     expect(during.inert).toBe(during.intro !== 'done');
-    // ロゴの読み上げの名前は1つだけ（文字の場面へのフェードの間は、両方が残ることがあるので確かめない）
-    if (during.intro !== 'done') await expect(page.getByRole('img', { name: 'wararyo' })).toHaveCount(1);
+    // ロゴの読み上げの名前は、ロゴの場面の大きなロゴに残る（文字の側の小さいロゴは inert で読み上げから外れる。
+    // Playwright のロールの検索は inert を考えないので、場面のロゴの中で数える）
+    if (during.intro !== 'done') await expect(page.locator(stageLogo).getByRole('img', { name: 'wararyo' })).toHaveCount(1);
 
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
     await expect(page.locator(content)).toHaveCSS('opacity', '1');
@@ -163,6 +167,43 @@ test.describe('ヒーローの導入', () => {
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
     await expect(page.locator(html)).not.toHaveAttribute('data-hero-logo');
     await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '1');
+  });
+
+  test('ロゴは WebGL で左から右へ現れ、現れ終わってから群れが横切る', async ({ page }) => {
+    // 導入の節目のイベントを、読み込みの最初から記録する
+    await page.addInitScript(() => {
+      const record: string[] = [];
+      (window as unknown as { __heroEvents: string[] }).__heroEvents = record;
+      for (const type of ['hero-intro:logo-revealed', 'hero-intro:crossing-start', 'hero-intro:crossing-peak']) {
+        document.addEventListener(type, () => record.push(type));
+      }
+    });
+    await page.goto('/');
+    // ロゴの場面の間、DOM のロゴは隠し（WebGL で描く）、読み上げの名前は残す
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'pending');
+    await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '0');
+    await expect(page.locator(stageLogo).getByRole('img', { name: 'wararyo' })).toHaveCount(1);
+    expect(await page.locator(content).evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
+    const events = await page.evaluate(() => (window as unknown as { __heroEvents: string[] }).__heroEvents);
+    expect(events).toEqual(['hero-intro:logo-revealed', 'hero-intro:crossing-start', 'hero-intro:crossing-peak']);
+  });
+
+  test('ロゴを画像にできなければ、DOM のロゴを見せて導入を進める', async ({ page }) => {
+    // SVG を画像にする処理（logo-plane.ts）だけを失敗させる
+    await page.addInitScript(() => {
+      const decode = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = function (this: HTMLImageElement) {
+        if (this.src.startsWith('data:image/svg+xml')) return Promise.reject(new Error('test: decode failed'));
+        return decode.call(this);
+      };
+    });
+    await page.goto('/');
+    await expect(page.locator(html)).toHaveAttribute('data-hero-logo', 'dom');
+    await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '1');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
+    await expect(page.locator(content)).toHaveCSS('opacity', '1');
   });
 
   test('キーを押すと、すぐに文字の場面になる', async ({ page }) => {
