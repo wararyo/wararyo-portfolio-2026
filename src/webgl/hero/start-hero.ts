@@ -1,3 +1,4 @@
+import type { QualityLevelName } from '../core/quality.ts';
 import { type PauseReason, Stage } from '../core/Stage.ts';
 import { readDevParams } from '../debug/dev-params.ts';
 import { readBackgroundColors } from './background.ts';
@@ -20,6 +21,8 @@ export interface StartHeroOptions {
   context: WebGL2RenderingContext;
   onFatal: (error: unknown) => void;
   onPauseChange?: (reasons: ReadonlySet<PauseReason>) => void;
+  /** 品質の段が変わったとき */
+  onQualityChange?: (level: QualityLevelName) => void;
   /** 導入の節目（横切り始めた、画面を最も覆った、周回に入った） */
   onIntroMilestone?: (milestone: HeroIntroMilestone) => void;
   /** 読み込みの間に中止されたら true を返す（そのときは描画を始めない） */
@@ -38,7 +41,7 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
     matcap?.dispose();
     return null;
   }
-  let stage: Stage;
+  let stage: Stage | undefined;
   let scene: HeroScene | null = null;
   let removeListeners = () => {};
   try {
@@ -52,13 +55,19 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
           matcap,
           devParams,
           logoElement: document.querySelector<HTMLElement>('[data-hero-stage-logo]'),
-          onIntroMilestone: options.onIntroMilestone,
+          onIntroMilestone: (milestone) => {
+            // 品質は、群れが横切り始めてから測る（いちばん重い場面を含めるため）
+            if (milestone === 'crossing-start') stage?.startQualityMeasurement();
+            options.onIntroMilestone?.(milestone);
+          },
         })),
       onFatal: (error) => {
         removeListeners();
         options.onFatal(error);
       },
       onPauseChange: options.onPauseChange,
+      onQualityChange: options.onQualityChange,
+      fixedQuality: devParams.quality,
     });
   } catch (error) {
     // HeroScene を作る前に失敗したときは、matcap を解放する人がいない
@@ -66,6 +75,7 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
     throw error;
   }
   const heroScene = scene!;
+  const startedStage = stage;
 
   // ポインターでシーンを少し傾ける（コンセプト8.8）。タッチは触れている間だけ傾け、離すと戻す
   const handlePointerMove = (event: PointerEvent) => {
@@ -86,13 +96,13 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
     document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
   };
 
-  stage.start();
+  startedStage.start();
   return {
-    setPaused: (reason, paused) => stage.setPaused(reason, paused),
+    setPaused: (reason, paused) => startedStage.setPaused(reason, paused),
     startIntro: () => heroScene.startIntro(),
     dispose: () => {
       removeListeners();
-      stage.dispose();
+      startedStage.dispose();
     },
   };
 }

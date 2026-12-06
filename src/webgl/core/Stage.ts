@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FrameClock } from './frame-clock.ts';
+import { AdaptiveQuality, QualityFallbackError, type QualityLevelName } from './quality.ts';
 
 /*
  * renderer とループを持つ層。シーンの中身は StageView として受け取る。
@@ -37,8 +38,10 @@ export interface StageOptions {
   onFatal: (error: unknown) => void;
   /** 止まっている理由が変わったとき */
   onPauseChange?: (reasons: ReadonlySet<PauseReason>) => void;
-  /** 描画バッファの画素の比の上限（品質の段で下げる） */
-  maxPixelRatio?: number;
+  /** 品質の段が変わったとき（最初の段でも1回呼ぶ） */
+  onQualityChange?: (level: QualityLevelName) => void;
+  /** 開発用: 品質の段を固定する */
+  fixedQuality?: QualityLevelName;
 }
 
 export class Stage {
@@ -49,7 +52,8 @@ export class Stage {
   private readonly clock = new FrameClock();
   private readonly pauseReasons = new Set<PauseReason>();
   private readonly resizeObserver: ResizeObserver;
-  private maxPixelRatio: number;
+  /** 品質の段（描画バッファの画素の比の上限）。遅ければ下げ、最低の段でも遅ければ静止画に戻す */
+  private readonly quality: AdaptiveQuality;
   private time = 0;
   private frame = 0;
   private running = false;
@@ -64,7 +68,16 @@ export class Stage {
   constructor(options: StageOptions) {
     this.options = options;
     this.canvas = options.canvas;
-    this.maxPixelRatio = options.maxPixelRatio ?? 2;
+    this.quality = new AdaptiveQuality({
+      fixed: options.fixedQuality,
+      onChange: (_maxPixelRatio, level) => {
+        this.sizeDirty = true;
+        options.onQualityChange?.(level);
+      },
+      onFallback: (fps) => this.fail(new QualityFallbackError(fps)),
+      log: import.meta.env.DEV ? (message) => console.info(`[quality] ${message}`) : undefined,
+    });
+    options.onQualityChange?.(this.quality.level);
     this.renderer = new THREE.WebGLRenderer({ canvas: options.canvas, context: options.context, antialias: true });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Blender の View Transform: Standard に合わせ、トーンマッピングしない
@@ -115,9 +128,9 @@ export class Stage {
     return this.pauseReasons.size > 0;
   }
 
-  setMaxPixelRatio(value: number) {
-    this.maxPixelRatio = value;
-    this.sizeDirty = true;
+  /** 品質を測り始める（群れが横切り始めたとき。2回目からは何もしない） */
+  startQualityMeasurement() {
+    if (!this.disposed) this.quality.start(this.time);
   }
 
   dispose() {
@@ -168,6 +181,8 @@ export class Stage {
       if (this.sizeDirty) this.applySize();
       this.view.update(this.time, delta);
       this.view.render(this.renderer);
+      // 遅すぎれば、ここで解放して静止画に戻す（onFatal）
+      this.quality.sample(this.time, delta);
     } catch (error) {
       this.fail(error);
       return;
@@ -180,7 +195,7 @@ export class Stage {
     const width = this.canvas.clientWidth;
     const height = this.canvas.clientHeight;
     if (!width || !height) return;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, this.maxPixelRatio);
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, this.quality.maxPixelRatio);
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
     this.view.resize({ width, height, pixelRatio });

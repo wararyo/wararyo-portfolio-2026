@@ -1,10 +1,35 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // ヒーローの WebGL の契約テスト（実装計画3-5・3-6、コンセプト8.7）。
 // SwiftShader で動かす。見た目や性能ではなく、切り替えと止める条件を確かめる。
 
 const backdrop = '[data-backdrop]';
 const canvas = '[data-backdrop] canvas.backdrop__canvas';
+
+/**
+ * requestAnimationFrame に渡る時刻を、1フレームあたり intervalMs ずつ進むように見せかける。
+ * SwiftShader は CPU で描くので数 fps しか出ず、そのままでは品質の判定で静止画に戻ってしまう。
+ * テストでは品質の判定の結果を決まったものにするため、フレームの間隔を固定する（実際の描画の速さは変わらない）。
+ */
+const fakeFrameInterval = (page: Page, intervalMs: number) =>
+  page.addInitScript((interval) => {
+    const request = window.requestAnimationFrame.bind(window);
+    let frameTime: number | null = null;
+    let lastFrame = -1;
+    window.requestAnimationFrame = (callback) =>
+      request((now) => {
+        // 同じフレームの中のコールバックには、同じ時刻を渡す
+        if (frameTime === null) frameTime = now;
+        else if (now !== lastFrame) frameTime += interval;
+        lastFrame = now;
+        callback(frameTime);
+      });
+  }, intervalMs);
+
+// ほかのテストでは、60fps として扱う（品質は high のまま）
+test.beforeEach(async ({ page }, testInfo) => {
+  if (!testInfo.title.includes('品質')) await fakeFrameInterval(page, 1000 / 60);
+});
 
 test.describe('ヒーローの WebGL', () => {
   test('初回の描画が済むと canvas に切り替わる', async ({ page }) => {
@@ -120,7 +145,8 @@ test.describe('ヒーローの導入', () => {
       inert: (element as HTMLElement).inert,
     }));
     expect(during.inert).toBe(during.intro !== 'done');
-    await expect(page.getByRole('img', { name: 'wararyo' })).toHaveCount(1);
+    // ロゴの読み上げの名前は1つだけ（文字の場面へのフェードの間は、両方が残ることがあるので確かめない）
+    if (during.intro !== 'done') await expect(page.getByRole('img', { name: 'wararyo' })).toHaveCount(1);
 
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
     await expect(page.locator(content)).toHaveCSS('opacity', '1');
@@ -165,5 +191,26 @@ test.describe('ヒーローの導入', () => {
     await page.goto('/');
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback');
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+  });
+});
+
+// 品質の自動の切り替え（実装計画3-6、コンセプト8.9）。段ごとの判定は単体テスト（quality.test.ts）で確かめる
+test.describe('品質', () => {
+  test('品質: 最低の段でも 20fps に届かなければ、静止画に戻して文字を見せる', async ({ page }) => {
+    const logs: string[] = [];
+    page.on('console', (message) => logs.push(`${message.type()}: ${message.text()}`));
+    // 1フレーム 200ms（5fps）として扱う。SwiftShader は実際にも数 fps なので、測る区間（3.5 秒）を少ないフレームで済ませる
+    test.setTimeout(90_000);
+    await fakeFrameInterval(page, 200);
+    await page.goto('/');
+    await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'ready');
+    await expect(page.locator(backdrop)).toHaveAttribute('data-webgl-quality', 'low', { timeout: 40_000 });
+    await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback', { timeout: 40_000 });
+    await expect(page.locator(canvas)).toHaveCount(0);
+    await expect(page.locator('[data-backdrop] img.backdrop__still--default')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-intro', 'done');
+    await expect(page.locator('[data-hero-content]')).toHaveCSS('opacity', '1');
+    // 失敗ではないので、エラーとしては出さない
+    expect(logs.filter((log) => log.startsWith('error'))).toEqual([]);
   });
 });

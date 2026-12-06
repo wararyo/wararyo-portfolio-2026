@@ -10,10 +10,12 @@
  * 状態は背景の要素の data 属性に出す（E2E で確かめる）。
  * - data-webgl: loading | ready | fallback
  * - data-webgl-paused: 止まっている理由（空白区切り。offscreen | modal | hidden）
+ * - data-webgl-quality: 品質の段（high | medium | low）。最低の段でも遅ければ静止画に戻す
  */
 import type { PauseReason } from '../webgl/core/Stage.ts';
 import type { HeroHandle } from '../webgl/hero/start-hero.ts';
 import { createWebGL2Context } from '../webgl/core/context.ts';
+import { QualityFallbackError } from '../webgl/core/quality.ts';
 import { HERO_EVENTS } from './hero-intro-state.ts';
 
 type WebGLState = 'loading' | 'ready' | 'fallback';
@@ -61,7 +63,8 @@ export function bootHeroWebGL() {
   const finish = (fallback: boolean, error?: unknown) => {
     if (finished) return;
     finished = true;
-    if (error !== undefined) console.error('Hero WebGL failed; switching to the static image.', error);
+    if (error instanceof QualityFallbackError) console.info(`${error.message}; switching to the static image.`);
+    else if (error !== undefined) console.error('Hero WebGL failed; switching to the static image.', error);
     for (const cleanup of cleanups.splice(0)) cleanup();
     try {
       handle?.dispose();
@@ -71,6 +74,7 @@ export function bootHeroWebGL() {
     handle = null;
     canvas.remove();
     delete backdrop.dataset.webglPaused;
+    delete backdrop.dataset.webglQuality;
     if (fallback) setState('fallback');
   };
 
@@ -98,6 +102,9 @@ export function bootHeroWebGL() {
           // Stage はすでに解放されている
           handle = null;
           finish(true, error);
+        },
+        onQualityChange: (level) => {
+          backdrop.dataset.webglQuality = level;
         },
         onPauseChange: (reasons) => {
           if (reasons.size > 0) backdrop.dataset.webglPaused = [...reasons].join(' ');
