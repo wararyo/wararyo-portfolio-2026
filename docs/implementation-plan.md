@@ -1,9 +1,9 @@
 # 実装計画
 
-> **状態:** 第2版（2026-11-27。コンテンツを最初からMarkdown / MDXにし、リポジトリを公開・非公開の2つに分ける構成に改めた）
+> **状態:** 第2版（2026-11-27。コンテンツを最初からMarkdown / MDXにし、リポジトリを公開・非公開の2つに分ける構成に改めた）。2026-12-06にPhase 3のヒーローの実装を反映
 > **前提とする文書:**
 > - [実装コンセプト](concept.md)（以下「コンセプト」）
-> - [Figmaデザイン案との差分整理](figma-alignment.md)（以下「差分整理」。決定事項D1〜D32、未決事項U1〜U9）
+> - [Figmaデザイン案との差分整理](figma-alignment.md)（以下「差分整理」。決定事項D1〜D36、未決事項U1〜U9）
 
 ---
 
@@ -86,8 +86,8 @@
 │  │  ├─ index.astro
 │  │  ├─ [category]/[work].astro
 │  │  └─ 404.astro
-│  ├─ scripts/                    クライアントのJS（archive.ts、work-modal.ts、contact.ts、intro.ts、audio.ts）
-│  ├─ webgl/                      WebGL（6章）
+│  ├─ scripts/                    クライアントのJS（archive.ts、work-modal.ts、webgl-boot.ts、hero-intro.ts、audio.ts など）
+│  ├─ webgl/                      WebGL（6章）。core/（Stage、品質）、hero/、debug/（開発サーバーだけ）
 │  └─ styles/                     tokens.css、global.css
 ├─ tests/
 │  ├─ unit/
@@ -273,15 +273,17 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 
 ### Phase 3: WebGL
 
+順番は、ヒーロー（3-1、3-3、3-5、3-6、3-7のデスクトップ）→ Featured（3-4）→ rendererの共有（3-2）→ 両方を同時に描いたときの計測（3-7）とする（2026-12-06、差分整理D36）。
+
 | # | 作業 | 備考 |
 |---|---|---|
-| 3-1 | プロトタイプのモジュールを`src/webgl/`へ移す（6章） | |
-| 3-2 | rendererを共有する仕組み: 1つのcanvasに、ヒーローとFeaturedの各モデルを`setViewport`/`setScissor`で描く。見えている間だけ描く | 最初に試作してcanvasの重ね方を決める（差分整理2.7） |
-| 3-3 | ヒーロー: Orbを左へ、godrayを背景のパスで加算、群れの横断の導入、ロゴが現れる演出、ロゴだけの場面 | D5、D6 |
-| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt + KTX2、近づいてから読み込む、画像からの切り替え、動き（U4の結論しだい）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10 |
-| 3-5 | 止める条件: ヒーローが画面外、作品のモーダルを開いている、タブが非表示、reduced-motion（途中で変わった場合も） | |
-| 3-6 | フォールバック: WebGL2なし、読み込みの失敗、シェーダーの失敗、context lost、品質の最低の段でも20fpsに届かない（プロトタイプで未実装だった動作を実装する） | コンセプト8.7 |
-| 3-7 | 性能の計測: ヒーローとFeaturedを同時に描いたときを含め、デスクトップ、Android、iPad、iPhone（U8）で測る | コンセプト8.10の採用ゲート |
+| 3-1 | プロトタイプのモジュールを`src/webgl/`へ移す（6章） | ヒーローの分は済み（2026-12-06） |
+| 3-3 | ヒーロー: Orbを左へ、群れの横断の導入、ロゴだけの場面から文字の場面への切り替え、ロゴと群れの前後関係 | D5、D6、D33〜D35。済み。ロゴが現れるアニメーション（プログレッシブブラー）は残っている |
+| 3-5 | 止める条件: ヒーローが画面外、作品のモーダルを開いている、タブが非表示、reduced-motion（途中で変わった場合も） | 済み |
+| 3-6 | フォールバック: WebGL2なし、読み込みの失敗、シェーダーの失敗、context lost、品質の最低の段でも20fpsに届かない（プロトタイプで未実装だった動作を実装する） | コンセプト8.7。済み |
+| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt + KTX2、近づいてから読み込む、画像からの切り替え、動き（U4の結論しだい）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10。別に計画する |
+| 3-2 | rendererを共有する仕組み: 1つのcanvasに、ヒーローとFeaturedの各モデルを`setViewport`/`setScissor`で描く。見えている間だけ描く | Phase 3の最後に検討する（D36）。canvasの重ね方もこのときに決める（差分整理2.7） |
+| 3-7 | 性能の計測: ヒーローとFeaturedを同時に描いたときを含め、デスクトップ、Android、iPad、iPhone（U8）で測る | コンセプト8.10の採用ゲート。ヒーローだけのデスクトップの分は済み |
 
 **テスト:**
 
@@ -289,6 +291,27 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 - 実機: 屈折の見え方（前景の群れが球の中に映り込まない）、フレームレート、Long Task
 
 **完了条件:** コンセプト8.10の採用ゲートを満たす。満たせない部分は、静止画で公開できる状態にしておく。
+
+**進み具合（2026-12-06）:** ヒーローを実装した。`fixtures/`では、型チェック・単体テスト（66件）・ビルド後の検査・E2E（JSなし11件、JSあり18件、WebGL 15件）が通る。デスクトップ（1440×900、画素の比1）で60fps（60Hzの画面）。計測の結果はコンセプト8.9。
+
+実装の中で決めたこと:
+
+- **層を3つに分けた。** 起動（`scripts/webgl-boot.ts`）、Stage（`webgl/core/Stage.ts`）、シーン（`webgl/hero/HeroScene.ts`）。rendererの共有（3-2）は、Stageに複数のView（`StageView`）を足す形で行う。
+- **構図は静止画と同じにした。** 984pxの静止画と同じ写り方になるよう画角を決め、Orbを左へ寄せるのは投影の窓をずらして行う（コンセプト8.13）。
+- **godrayはWebGLで描かない**（D33）。Phase 2のCSSの画像を、canvasの上に加算で重ねる。
+- **導入は「ロゴだけの場面 → 群れの横断 → 文字」**（D34）。状態は`<html data-intro>`（`pending` / `crossing` / `done`）に出し、遷移は`scripts/hero-intro-state.ts`の純粋な関数で単体テストする。導入の間のロゴの場面は、群れのいない静止画（`Concept-Before-Intro-Transparent.png`）を出す。
+- **ロゴは素材のSVGにした**（`components/common/Logo.astro`）。ヒーローの小さいロゴと、ロゴだけの場面の大きなロゴ（Figmaの実測で幅490px、左端を画面の中央に、上下を43%に置く）の両方で使う。
+- **群れが横切る間は、ロゴをWebGLの中に描く**（D35、`webgl/hero/logo-plane.ts`）。SVGを`data:`のURLで画像にするので、Phase 6でContent-Security-Policyを決めるときは、`img-src`に`data:`を含める。
+- **品質の判定は、群れが横切り始めてから測る**（いちばん重い場面を含めるため）。lowでも20fps未満なら静止画に戻す。
+- **E2EにWebGLのプロジェクトを足した**（`chromium-webgl`、SwiftShader）。SwiftShaderは数fpsしか出ないので、WebGLのテストでは`requestAnimationFrame`に渡る時刻を一定の間隔に見せかけ、品質の判定の結果を決まったものにする。JSありの既存のテスト（`chromium`）はWebGLを切り、静止画で動かす。
+
+残っていること:
+
+- ロゴが現れるアニメーション（左から右へのプログレッシブブラー）。ロゴはWebGLのテクスチャで描いているので、シェーダーで足せる
+- 画素の比が2の画面での計測、モバイルでの計測（3-7、U8）
+- 読み込みの直後のLong Task（154ms）。減らすならシェーダーのコンパイルを非同期にする
+- 開発用のGPUの時間計測（プロトタイプの`gpuTiming=1`）は、まだ移していない
+- 導入の曲線（始点と終点、経由点）とロゴを見せる時間（1.2秒）は仮の値。開発サーバーの`?introDebug=1`で見ながら調整する
 
 ### Phase 4: モバイル
 
@@ -343,17 +366,18 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 
 プロトタイプ（`wararyo-work-2026-prototype`の`src/scripts/`）のモジュールと、移す先。
 
-| プロトタイプ | 移す先 | 変えること |
+| プロトタイプ | 移した先（2026-12-06） | 変えたこと |
 |---|---|---|
-| `orbital.ts`（全体の制御、860行） | `webgl/hero/HeroScene.ts`、`webgl/core/Stage.ts` | rendererを外から受け取り、Featuredと共有する。Orbの位置を左へ。イントロ画面との連携の口を用意する |
-| `orb.ts` | `webgl/hero/orb.ts` | |
-| `flock.ts`（1612行） | `webgl/hero/flock/` | Boids、Ribbon、導入の曲線に分ける |
-| `dust.ts`、`bloom.ts`、`constellation.ts` | `webgl/hero/` | |
-| `concept.ts`（背景の色など） | `webgl/hero/background.ts` | godrayの加算を足す |
-| `quality.ts` | `webgl/core/quality.ts` | ヒーローとFeaturedの両方の負荷で判定する。最低の段でも届かないときの静止画への切り替えを実装する |
-| `gpu-timing.ts`、`intro-debug.ts` | `webgl/debug/` | 開発サーバーでだけ読み込む |
-| `pages/index.astro`の能力判定とフォールバック | `scripts/webgl-boot.ts` | |
-| — | `webgl/featured/ModelView.ts` | 新規。GLBの読み込み、見えている間だけ描く、画像との切り替え |
+| `orbital.ts`（全体の制御、860行） | `webgl/core/Stage.ts`、`webgl/hero/HeroScene.ts`、`webgl/hero/start-hero.ts` | rendererとループ（Stage）と、シーンの中身（HeroScene）を分けた。Orbを左へ寄せる構図は`webgl/hero/layout.ts`。生成音（`AmbientChord`）と使われていないライトは移さなかった |
+| `orb.ts` | `webgl/hero/orb/`（`Orb.ts`、`orb-glsl.ts`、`RefractionPass.ts`） | 屈折の2つのRenderTargetとscissorを`RefractionPass`に分けた。matcapは描き始める前に読み込む |
+| `flock.ts`（1612行） | `webgl/hero/flock/`（`params.ts`、`Flock.ts`、`intro-path.ts`、`Ribbons.ts`、`ribbon-glsl.ts`） | 導入の始点と終点を、画面に対する位置で決める。`startIntro()`まで始点で待つ。CPUのRibbon（見比べ用）と、流れる光の色の作り方の切り替えは移さなかった |
+| `dust.ts`、`bloom.ts`、`constellation.ts` | `webgl/hero/` | 乱数を`webgl/core/random.ts`にまとめた。Constellationの配置を、投影の窓をずらす構図に合わせた |
+| `concept.ts`（背景の色など） | `webgl/hero/background.ts` | 背景の色はtokens.cssのCSS変数から読む。godrayは足さない（D33） |
+| `quality.ts` | `webgl/core/quality.ts` | 最低の段でも届かないときの静止画への切り替えを実装した。Featuredと合わせた負荷での判定は3-2で行う |
+| `intro-debug.ts` | `webgl/debug/intro-debug.ts` | 開発サーバーでだけ読み込む。`gpu-timing.ts`はまだ移していない |
+| `pages/index.astro`の能力判定とフォールバック | `scripts/webgl-boot.ts`、`layouts/BaseLayout.astro`（導入の判定） | 判定に作ったコンテキストを、そのまま描画に使う |
+| — | `scripts/hero-intro.ts`、`webgl/hero/logo-plane.ts` | 新規。導入の流れ（D34）と、ロゴをWebGLの中に描く板（D35） |
+| — | `webgl/featured/ModelView.ts` | 新規（3-4）。GLBの読み込み、見えている間だけ描く、画像との切り替え |
 
 コンセプト8.5の原則（ジオメトリを作り直さない、大きな定数配列を頂点シェーダーで可変の添字で読まない、フレームレートに依存しない更新、確実な解放）はそのまま守る。
 
@@ -391,6 +415,7 @@ BGMとSEの制作は、公開の時期を左右する。Phase 3のころから�
 | 7 | アナリティクスのツール（U5） | Phase 6の前 |
 | 8 | Privateに載せる内容（U1。非公開の文書） | Phase 6の前 |
 | 9 | 自動公開の送り方（U3） | Phase 7 |
+| 10 | rendererの共有の仕組みと、canvasの重ね方（D36） | Phase 3の最後 |
 
 決定済み: 音声は公開の前に入れる（D30）。コンテンツは最初からMarkdown / MDX（D31）。リポジトリは公開・非公開の2つに分ける（D32）。
 

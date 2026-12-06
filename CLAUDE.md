@@ -61,6 +61,6 @@ wararyoの新しいポートフォリオサイト（`work.wararyo.com`）の、�
 | `npm run verify` | ビルド後の検査だけを行う |
 | `npm run check` | 型チェック（`astro check`） |
 | `npm test` | 単体テスト（Vitest） |
-| `npm run test:e2e` | E2E（Playwright、JSなし・あり）。先に`npm run build:all`を実行しておく。4322番のポートを使う |
+| `npm run test:e2e` | E2E（Playwright、JSなし・あり・WebGL（SwiftShader））。先に`npm run build:all`を実行しておく。4322番のポートを使う |
 
 本物のコンテンツで確かめるときは、`CONTENT_DIR`にコンテンツのリポジトリの場所を、公開までは`CONTENT_LENIENT=1`も指定する。
