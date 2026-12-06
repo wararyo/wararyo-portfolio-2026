@@ -12,6 +12,7 @@
  * - intro=0                 導入を飛ばし、最初から周回させる
  * - introDebug=1            導入の曲線を重ねて表示する。R キーで導入をやり直す
  * - logoRevealMs=6000       導入のロゴが現れるのにかかる時間（ミリ秒）
+ * - cameraShake=2           群れが横切るときのカメラの振動の強さ（0 で揺らさない）
  */
 
 import { QUALITY_LEVELS, type QualityLevelName } from '../core/quality.ts';
@@ -26,6 +27,7 @@ export interface DevParams {
   introDebug: boolean;
   quality?: QualityLevelName;
   logoRevealMs?: number;
+  cameraShake?: number;
 }
 
 const DEFAULTS: DevParams = { refractionScissor: 'on', intro: true, introDebug: false };
@@ -50,5 +52,6 @@ export function readDevParams(): DevParams {
     introDebug: params.get('introDebug') === '1',
     quality: QUALITY_LEVELS.find((level) => level.name === params.get('quality'))?.name,
     logoRevealMs: number('logoRevealMs'),
+    cameraShake: number('cameraShake'),
   };
 }
