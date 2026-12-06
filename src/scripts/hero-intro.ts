@@ -3,7 +3,9 @@
  *
  * BaseLayout の描画の前の判定で <html data-intro="pending"> が付いたときだけ動く（WebGL2 があり、reduced-motion でない）。
  * ロゴだけの場面で始め、WebGL の準備ができたらロゴを現し（logo-plane.ts）、現れ終わって少し見せたら群れを横切らせ、
- * 群れが画面を最も覆ったところで文字の場面へ切り替える。状態は <html data-intro> に出し、見た目は Hero.astro の CSS で変える。
+ * 群れが画面を最も覆ったところでロゴを消し始め（clearing）、群れが横切り終えて（画面の上へ抜けて）から少し待って、
+ * 文字を見せる（done）。何も出ていない間を少し置く。横切る途中で文字を見せると、一瞬「ロゴ → 群れ → 文字」の重なりになり、
+ * 群れが手前を横切る感じが弱まるため（2026-12-07）。状態は <html data-intro> に出し、見た目は Hero.astro の CSS で変える。
  *
  * 音声のフェーズ（Phase 5）では、ロゴの場面にイントロ画面のボタンを足し、start をボタンで起こす。
  */
@@ -16,6 +18,16 @@ const HOLD_AFTER_REVEAL_MS = 600;
  * ロゴが現れるのに 1.8 秒（canvas のフェードインを待つ 1 秒 + 0.8 秒）かかるので、遅い端末の分の余裕を足す
  */
 const REVEAL_WAIT_LIMIT_MS = 6000;
+/**
+ * 群れの先頭が画面の上へ抜けてから、文字を見せ始めるまで（ミリ秒）。
+ * ロゴは群れが画面を最も覆ったところ（抜ける約0.1秒前）から0.6秒かけて消えるので、何も出ていない間が約0.3秒できる
+ */
+const HOLD_AFTER_CROSSING_MS = 800;
+/**
+ * 群れが横切り始めてから、抜けるのを待つ上限（ミリ秒）。過ぎたら待たずに文字の場面へ切り替える。
+ * ふつうは約0.3秒で抜ける。安全のための上限なので、フレームの遅い環境（E2E の SwiftShader など）の分も余裕を持たせる
+ */
+const CROSSING_WAIT_LIMIT_MS = 8000;
 /** これより WebGL の準備が遅ければ、待たずに文字を見せる（ミリ秒） */
 const READY_TIMEOUT_MS = 4000;
 
@@ -45,6 +57,7 @@ export function startHeroIntro() {
     state = next;
     root.dataset.intro = state;
     if (state === 'crossing') {
+      timers.push(window.setTimeout(() => dispatch('crossed'), CROSSING_WAIT_LIMIT_MS));
       document.dispatchEvent(new CustomEvent(HERO_EVENTS.requestCrossing));
     }
     if (state === 'done') {
@@ -77,6 +90,9 @@ export function startHeroIntro() {
   listen(document, HERO_EVENTS.logoRevealed, onRevealed);
   listen(document, HERO_EVENTS.webglFallback, () => dispatch('failed'));
   listen(document, HERO_EVENTS.crossingPeak, () => dispatch('peak'));
+  listen(document, HERO_EVENTS.crossingExit, () => {
+    timers.push(window.setTimeout(() => dispatch('crossed'), HOLD_AFTER_CROSSING_MS));
+  });
 
   // 閲覧者が操作したら、すぐに文字を見せる
   const skip = () => dispatch('skip');

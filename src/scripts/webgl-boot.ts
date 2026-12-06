@@ -115,6 +115,7 @@ export function bootHeroWebGL() {
             'logo-revealed': HERO_EVENTS.logoRevealed,
             'crossing-start': HERO_EVENTS.crossingStart,
             'crossing-peak': HERO_EVENTS.crossingPeak,
+            'crossing-exit': HERO_EVENTS.crossingExit,
             orbit: HERO_EVENTS.orbit,
           }[milestone];
           document.dispatchEvent(new CustomEvent(type));

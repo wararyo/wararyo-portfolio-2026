@@ -174,8 +174,9 @@ test.describe('ヒーローの導入', () => {
     await page.addInitScript(() => {
       const record: string[] = [];
       (window as unknown as { __heroEvents: string[] }).__heroEvents = record;
-      for (const type of ['hero-intro:logo-revealed', 'hero-intro:crossing-start', 'hero-intro:crossing-peak']) {
-        document.addEventListener(type, () => record.push(type));
+      // 節目ごとに、そのときの導入の状態も記録する
+      for (const type of ['hero-intro:logo-revealed', 'hero-intro:crossing-start', 'hero-intro:crossing-peak', 'hero-intro:crossing-exit']) {
+        document.addEventListener(type, () => record.push(`${type} (${document.documentElement.dataset.intro})`));
       }
     });
     await page.goto('/');
@@ -187,7 +188,14 @@ test.describe('ヒーローの導入', () => {
 
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
     const events = await page.evaluate(() => (window as unknown as { __heroEvents: string[] }).__heroEvents);
-    expect(events).toEqual(['hero-intro:logo-revealed', 'hero-intro:crossing-start', 'hero-intro:crossing-peak']);
+    // ロゴが現れ終わってから群れが横切り、最も覆ったところでロゴを消し始め（clearing）、
+    // 群れが画面の上へ抜けるまでは文字の場面にしない
+    expect(events).toEqual([
+      'hero-intro:logo-revealed (pending)',
+      'hero-intro:crossing-start (crossing)',
+      'hero-intro:crossing-peak (crossing)',
+      'hero-intro:crossing-exit (clearing)',
+    ]);
   });
 
   test('ロゴを画像にできなければ、DOM のロゴを見せて導入を進める', async ({ page }) => {

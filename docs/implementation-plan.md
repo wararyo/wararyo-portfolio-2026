@@ -299,7 +299,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 - **層を3つに分けた。** 起動（`scripts/webgl-boot.ts`）、Stage（`webgl/core/Stage.ts`）、シーン（`webgl/hero/HeroScene.ts`）。rendererの共有（3-2）は、Stageに複数のView（`StageView`）を足す形で行う。
 - **構図は静止画と同じにした。** 984pxの静止画と同じ写り方になるよう画角を決め、Orbを左へ寄せるのは投影の窓をずらして行う（コンセプト8.13）。
 - **godrayはWebGLで描かない**（D33）。Phase 2のCSSの画像を、canvasの上に加算で重ねる。
-- **導入は「ロゴだけの場面 → 群れの横断 → 文字」**（D34）。状態は`<html data-intro>`（`pending` / `crossing` / `done`）に出し、遷移は`scripts/hero-intro-state.ts`の純粋な関数で単体テストする。導入の間のロゴの場面は、群れのいない静止画（`Concept-Before-Intro-Transparent.png`）を出す。
+- **導入は「ロゴだけの場面 → 群れの横断 → 文字」**（D34）。状態は`<html data-intro>`（`pending` / `crossing` / `clearing`（ロゴを消し、何も出さない間）/ `done`）に出し、遷移は`scripts/hero-intro-state.ts`の純粋な関数で単体テストする。導入の間のロゴの場面は、群れのいない静止画（`Concept-Before-Intro-Transparent.png`）を出す。
 - **ロゴは素材のSVGにした**（`components/common/Logo.astro`）。ヒーローの小さいロゴと、ロゴだけの場面の大きなロゴ（Figmaの実測で幅490px、左端を画面の中央に、上下を43%に置く）の両方で使う。
 - **群れが横切る間は、ロゴをWebGLの中に描く**（D35、`webgl/hero/logo-plane.ts`）。SVGを`data:`のURLで画像にするので、Phase 6でContent-Security-Policyを決めるときは、`img-src`に`data:`を含める。
 - **ロゴが現れるアニメーションは、ロゴの板のシェーダーで描く**（2026-12-07、`webgl/hero/logo-reveal.ts`）。導入は、ロゴが現れ終わったという節目（`hero-intro:logo-revealed`）を待ってから群れを横切らせる。そのため、WebGLの準備から群れが横切り始めるまでが約2.4秒になった（以前は1.2秒）。

@@ -19,12 +19,13 @@ import { RefractionPass } from './orb/RefractionPass.ts';
 
 /**
  * 群れが画面を最も覆う時点（導入の曲線の上で、画面の上へ抜ける点までの進み具合に対する割合）。
+ * 節目 crossing-peak として知らせる（音声のフェーズで SE を合わせるのに使う）。
  * 1440×900 で、群れの重心が画面の中央あたりを通るときに当たる
  */
 const INTRO_PEAK_RATIO = 0.75;
 
 /** 導入の節目。HeroScene が知らせる */
-export type HeroIntroMilestone = 'logo-revealed' | 'crossing-start' | 'crossing-peak' | 'orbit';
+export type HeroIntroMilestone = 'logo-revealed' | 'crossing-start' | 'crossing-peak' | 'crossing-exit' | 'orbit';
 
 /**
  * ポインターへの追従の速さ（1/秒）。目標との差が 1 秒あたり exp(-速さ) 倍に縮む。フレームレートに依存しない
@@ -80,7 +81,7 @@ export class HeroScene implements StageView {
   /** 群れを横切らせるよう頼まれたか */
   private introRequested = false;
   /** まだ知らせていない導入の節目 */
-  private readonly pendingMilestones = new Set<HeroIntroMilestone>(['crossing-start', 'crossing-peak', 'orbit']);
+  private readonly pendingMilestones = new Set<HeroIntroMilestone>(['crossing-start', 'crossing-peak', 'crossing-exit', 'orbit']);
   private readonly onIntroMilestone?: (milestone: HeroIntroMilestone) => void;
   private time = 0;
 
@@ -264,6 +265,8 @@ export class HeroScene implements StageView {
     };
     notify('crossing-start', true);
     notify('crossing-peak', progress >= flock.introExitProgress * INTRO_PEAK_RATIO);
+    // 群れの先頭が画面の上へ抜けた（導入の曲線の exit の点まで進んだ）
+    notify('crossing-exit', progress >= flock.introExitProgress);
     notify('orbit', flock.introAmount === 0);
   }
 

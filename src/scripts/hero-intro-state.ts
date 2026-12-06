@@ -1,15 +1,16 @@
 /*
  * ヒーローの導入の状態（DOM に依存しない純粋な遷移。単体テストする）。
  *
- * pending（ロゴだけの場面）→ crossing（群れが横切る）→ done（ヒーローの文字）
+ * pending（ロゴだけの場面）→ crossing（群れが横切る）→ clearing（ロゴを消し、何も出さない間）→ done（ヒーローの文字）
  *
  * - pending → crossing: WebGL の準備ができ、ロゴを一定の時間見せた（start）
- * - crossing → done: 群れが画面を最も覆った（peak）
+ * - crossing → clearing: 群れが画面を最も覆った（peak）。ロゴを消し始める
+ * - crossing・clearing → done: 群れが横切り終えた（crossed。画面の上へ抜けてから少し待つ）。文字を見せ始める
  * - どちらからでも done: 閲覧者の操作（skip）、WebGL の準備が遅すぎる（timeout）、WebGL が使えなくなった（failed）
  */
 
-export type HeroIntroState = 'pending' | 'crossing' | 'done';
-export type HeroIntroEvent = 'start' | 'peak' | 'skip' | 'timeout' | 'failed';
+export type HeroIntroState = 'pending' | 'crossing' | 'clearing' | 'done';
+export type HeroIntroEvent = 'start' | 'peak' | 'crossed' | 'skip' | 'timeout' | 'failed';
 
 export function nextHeroIntroState(state: HeroIntroState, event: HeroIntroEvent): HeroIntroState {
   if (state === 'done') return 'done';
@@ -17,7 +18,9 @@ export function nextHeroIntroState(state: HeroIntroState, event: HeroIntroEvent)
     case 'start':
       return state === 'pending' ? 'crossing' : state;
     case 'peak':
-      return state === 'crossing' ? 'done' : state;
+      return state === 'crossing' ? 'clearing' : state;
+    case 'crossed':
+      return state === 'crossing' || state === 'clearing' ? 'done' : state;
     case 'skip':
     case 'timeout':
     case 'failed':
@@ -39,6 +42,8 @@ export const HERO_EVENTS = {
   crossingStart: 'hero-intro:crossing-start',
   /** 群れが画面を最も覆った（webgl-boot.ts が送る） */
   crossingPeak: 'hero-intro:crossing-peak',
+  /** 群れの先頭が画面の上へ抜けた（webgl-boot.ts が送る） */
+  crossingExit: 'hero-intro:crossing-exit',
   /** 群れが周回に入った（webgl-boot.ts が送る） */
   orbit: 'hero-intro:orbit',
 } as const;

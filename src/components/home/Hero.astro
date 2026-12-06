@@ -123,7 +123,7 @@ import godray from '../../assets/hero/godray.png';
   }
 
   /*
-   * ロゴだけの場面の大きなロゴ（Figma の Intro1 の構図。左端を画面の中央に、上下は 43% の位置に置く。幅は実測で 490px）
+   * ロゴだけの場面の大きなロゴ
    */
   .hero__stage-logo {
     position: absolute;
@@ -131,7 +131,7 @@ import godray from '../../assets/hero/godray.png';
     left: 50%;
     z-index: 3;
     width: clamp(256px, 34vw, 490px);
-    color: #150b0b;
+    color: var(--color-text);
     translate: 0 -50%;
     opacity: 0;
     visibility: hidden;
@@ -194,7 +194,8 @@ import godray from '../../assets/hero/godray.png';
    * JS が動かなかったときに文字が隠れたままにならないよう、一定の時間が経ったら CSS だけで見せる
    */
   :global(html[data-intro='pending']) :is(.hero__content, .hero__logo-toggle, .hero__scroll),
-  :global(html[data-intro='crossing']) :is(.hero__content, .hero__logo-toggle, .hero__scroll) {
+  :global(html[data-intro='crossing']) :is(.hero__content, .hero__logo-toggle, .hero__scroll),
+  :global(html[data-intro='clearing']) :is(.hero__content, .hero__logo-toggle, .hero__scroll) {
     opacity: 0;
     pointer-events: none;
     animation: hero-intro-failsafe 0.6s 8s forwards;

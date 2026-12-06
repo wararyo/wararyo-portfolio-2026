@@ -62,12 +62,14 @@ import concept from '../../assets/hero/concept-transparent.png';
   }
 
   :global(html[data-intro='pending']) .backdrop :global(.backdrop__still--before-intro),
-  :global(html[data-intro='crossing']) .backdrop :global(.backdrop__still--before-intro) {
+  :global(html[data-intro='crossing']) .backdrop :global(.backdrop__still--before-intro),
+  :global(html[data-intro='clearing']) .backdrop :global(.backdrop__still--before-intro) {
     display: block;
   }
 
   :global(html[data-intro='pending']) .backdrop :global(.backdrop__still--default),
-  :global(html[data-intro='crossing']) .backdrop :global(.backdrop__still--default) {
+  :global(html[data-intro='crossing']) .backdrop :global(.backdrop__still--default),
+  :global(html[data-intro='clearing']) .backdrop :global(.backdrop__still--default) {
     visibility: hidden;
   }
 
