@@ -32,10 +32,10 @@
   /* 文字（フォントは差分整理D24のシステムフォント） */
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
   --text-xs: 0.75rem; /* 12px: ラベル */
-  --text-sm: 0.8125rem; /* 13px: Used in、カードの補足 */
-  --text-base: 0.9375rem; /* 15px: 本文 */
-  --text-md: 1.125rem; /* 18px: ひとことの説明 */
-  --text-lg: 1.375rem; /* 22px: カードの作品名、スキルの項目 */
+  --text-sm: 0.875rem; /* 14px: Used in、カードの補足 */
+  --text-base: 1rem; /* 16px: 本文 */
+  --text-md: 1.25rem; /* 20px: ひとことの説明 */
+  --text-lg: 1.5rem; /* 24px: カードの作品名、スキルの項目 */
   --text-xl: clamp(1.75rem, 1.2rem + 1.2vw, 2.25rem); /* 36px: 日本語の小見出し */
   --text-2xl: clamp(2rem, 1.3rem + 1.6vw, 2.75rem); /* 44px: 作品名 */
   --text-hero: clamp(1.75rem, 1.1rem + 1.5vw, 2.5rem); /* 40px: ヒーローの見出し */
