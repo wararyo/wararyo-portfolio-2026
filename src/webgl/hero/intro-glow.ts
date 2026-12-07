@@ -5,7 +5,8 @@
  * - 後方: 下が白で、上へ向かって透明になる縦のグラデーション
  * - 前方: 横向きのグラデーションの矩形を、強くぼかしたもの（下端の少し上から下を覆う）
  *
- * 同じ形を2か所で描く。WebGL のときは背景の直後に板として描き（intro-glow-plane.ts）、Orb・ロゴ・群れのすべてを手前に通す。
+ * 同じ形を2か所で描く。WebGL のときは画面全体の板として描き（intro-glow-plane.ts）、Orb と群れを手前に通し、
+ * Constellation（点と線）より手前に見せる。
  * WebGL がないときやロゴを DOM で見せるときは、HomeBackdrop.astro の DOM の層（CSS のグラデーションと blur()）で描く。
  * 値はこのファイルにだけ置き、DOM の層には HomeBackdrop.astro がインラインのスタイルで渡す。
  *
@@ -129,12 +130,15 @@ function backAlphaGlsl() {
   return lines.join('\n      ');
 }
 
-/** 画面全体を覆う板。PlaneGeometry(1, 1) をそのままクリップ空間に置く（カメラの影響を受けない） */
+/**
+ * 画面全体を覆う板。PlaneGeometry(1, 1) をそのままクリップ空間に置く（カメラの影響を受けない）。
+ * 深度はいちばん奥（遠い面のわずかに手前）にする。深度テストをすると、深度を書いたもの（Orb と群れ）の画素だけを避けて描ける
+ */
 export const INTRO_GLOW_VERTEX_GLSL = /* glsl */ `
   varying vec2 vScreenUv;
   void main() {
     vScreenUv = position.xy + 0.5;
-    gl_Position = vec4(position.xy * 2.0, 0.0, 1.0);
+    gl_Position = vec4(position.xy * 2.0, 0.9999, 1.0);
   }
 `;
 

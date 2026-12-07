@@ -53,7 +53,8 @@ export interface HeroSceneOptions {
 /**
  * ヒーローのシーン。各要素の更新と、描く順番を受け持つ。
  * 描く順番: 屈折の RT → main（画面へ直接。MSAA を保つ）→ Bloom（加算で重ねる）→ Constellation（重ねる）
- * main と屈折の RT の中では、背景 → 画面下部のグラデーション（導入のロゴの場面、intro-glow-plane.ts）→ ほかのすべて の順に描く。
+ * → 画面下部のグラデーション（導入のロゴの場面、intro-glow-plane.ts。main の深度で Orb と群れを避ける）。
+ * 屈折の RT の中では、背景 → グラデーション → ほかのすべて の順に描く。
  * godray は WebGL では描かない（Hero.astro の CSS の画像を、canvas の上に加算で重ねる）。
  */
 export class HeroScene implements StageView {
@@ -145,7 +146,7 @@ export class HeroScene implements StageView {
     if (this.logo) this.scene.add(this.logo.mesh);
     // グラデーションも root に入れない（画面に対して固定）
     this.glow = options.logoElement ? new IntroGlowPlane(options.logoElement) : null;
-    if (this.glow) this.scene.add(this.glow.mesh);
+    if (this.glow) this.scene.add(this.glow.refractionMesh);
 
     this.onIntroMilestone = options.onIntroMilestone;
     if (import.meta.env.DEV && options.devParams.introDebug) {
@@ -230,23 +231,30 @@ export class HeroScene implements StageView {
     this.refraction.render(renderer, this.scene, this.camera, this.drawingBufferSize, this.mist);
     if (this.logo) this.logo.mesh.visible = logoVisible;
     renderer.setRenderTarget(null);
+    // グラデーションは、本番のパスでは Constellation の後に重ねる（下）
+    const glowVisible = this.glow?.refractionMesh.visible ?? false;
+    if (this.glow) this.glow.refractionMesh.visible = false;
     renderer.render(this.scene, this.camera);
+    if (this.glow) this.glow.refractionMesh.visible = glowVisible;
     // 光る部分（Dust）の Bloom を重ねる。Orb の奥の屈折には付けない
     this.bloom.render(renderer, this.camera, this.root);
     // 周辺の点と線は、main の後にだけ重ねる（屈折のパスには映さない）
     this.constellation.render(renderer, this.camera, this.root, this.time);
+    // 画面下部のグラデーションを Constellation より手前に重ねる（本番のパスの深度で、Orb と群れの画素は避ける）
+    this.glow?.renderOverlay(renderer, this.camera);
     this.introDebug?.render(renderer, this.camera);
   }
 
   compile(renderer: THREE.WebGLRenderer) {
     // 見えていないものはコンパイルされないので、ロゴとグラデーションも一時的に見せてコンパイルする
     const logoVisible = this.logo?.mesh.visible ?? false;
-    const glowVisible = this.glow?.mesh.visible ?? false;
+    const glowVisible = this.glow?.refractionMesh.visible ?? false;
     if (this.logo) this.logo.mesh.visible = true;
-    if (this.glow) this.glow.mesh.visible = true;
+    if (this.glow) this.glow.refractionMesh.visible = true;
     renderer.compile(this.scene, this.camera);
     if (this.logo) this.logo.mesh.visible = logoVisible;
-    if (this.glow) this.glow.mesh.visible = glowVisible;
+    if (this.glow) this.glow.refractionMesh.visible = glowVisible;
+    this.glow?.compile(renderer, this.camera);
     this.refraction.compile(renderer, this.camera);
     this.bloom.compile(renderer, this.camera);
     this.constellation.compile(renderer, this.camera);
