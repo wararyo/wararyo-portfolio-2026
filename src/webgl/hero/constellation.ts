@@ -15,18 +15,18 @@ import { mulberry32 } from '../core/random.ts';
  * 座標は Orb 中心のローカル座標（root と同じ）なので、ポインターで root が傾くとカメラ近くの点ほど大きく動く。
  */
 export const CONSTELLATION_PARAMS = {
-  seed: 3,
+  seed: 86,
   /** 線分の数（中点が画面に入るものだけを数える）。点はその2倍 */
-  count: 6,
+  count: 16,
   /** 円柱の断面の半径（画面の短辺方向、m）。長辺方向は画面の縦横比倍 */
-  radius: 1.7,
+  radius: 2.4,
   /** 線分の中点を置く範囲（円柱の軸に沿ったカメラからの距離、m）。Orb はおよそ 10 */
-  nearDistance: 4.5,
-  farDistance: 9.5,
+  nearDistance: 4,
+  farDistance: 8,
   /** 画面のどこまでを「入る」とみなすか（NDC。1 = 画面の端。ぼけた点は少しはみ出してもよい） */
-  screenMargin: 1.1,
+  screenMargin: 1.2,
   /** 線分の長さの範囲（m） */
-  minLength: 0.6,
+  minLength: 0.4,
   maxLength: 1.4,
   /** 中点まわりの回転の角速度の範囲（rad/s）。回転軸は線分ごとにランダムで、途中で変えない */
   minAngularSpeed: 0.04,
@@ -271,8 +271,9 @@ export class Constellation {
   /**
    * 線分を作り直す（画面の大きさが変わったとき。同じ seed なので同じ線分になる）。
    * root（Orb の中心）が原点にあり、回転していないときの見え方で、中点が画面に入るものを選ぶ。
-   * Orb はカメラの正面にあり、画面の上の位置は投影の窓をずらして決めている（layout.ts）ので、
-   * 円柱はカメラから Orb へ向かう軸のまわりに置く。
+   * 円柱は、カメラから画面の中央を通って奥へ向かう軸のまわりに置く（2026-12-07、試し）。
+   * Orb は投影の窓をずらして画面の左に置いているので（layout.ts）、この軸は Orb を通らない。
+   * Orb のまわりではなく、画面全体の周辺部に散らばる。
    */
   rebuild(camera: THREE.PerspectiveCamera) {
     const q = CONSTELLATION_PARAMS;
@@ -280,7 +281,8 @@ export class Constellation {
     camera.updateMatrixWorld();
 
     const cameraLocal = camera.position.clone();
-    const axis = cameraLocal.clone().negate().normalize();
+    // 画面の中央（NDC の原点）に写る向き
+    const axis = new THREE.Vector3(0, 0, 0.5).unproject(camera).sub(cameraLocal).normalize();
     const right = new THREE.Vector3().crossVectors(axis, new THREE.Vector3(0, 1, 0)).normalize();
     const up = new THREE.Vector3().crossVectors(right, axis);
     const radiusX = q.radius * Math.max(camera.aspect, 1);
