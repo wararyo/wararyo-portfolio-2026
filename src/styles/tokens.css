@@ -25,7 +25,7 @@
 
   --color-surface: rgb(255 255 255 / 0.5); /* Featured、Capabilities のカード */
   --color-surface-card: rgb(255 255 255 / 0.35); /* Archive のカード */
-  --color-surface-panel: rgb(250 251 243 / 0.9); /* モーダル、作品ページの本文の帯 */
+  --color-surface-panel: rgb(250 251 243 / 0.75); /* モーダル、作品ページの本文の帯 */
   --color-surface-tint: rgb(78 119 101 / 0.07); /* 同じカテゴリの作品の帯 */
   --color-image-placeholder: #c9d2b3;
 

@@ -5,15 +5,15 @@
 
 export const CAMERA_SHAKE = {
   /** いちばん強いときの、カメラの位置の上下左右のずれ（m）。近いものほど大きく動く */
-  amplitudePosition: 0.025,
+  amplitudePosition: 0.03,
   /** いちばん強いときの、カメラの首振り（pan・tilt）の角度（ラジアン）。遠さによらず画面全体が同じくらい動く */
-  amplitudeRotation: 0.003,
+  amplitudeRotation: 0.004,
   /** 横切り始めてから、揺れ始めるまで（秒） */
   delaySec: 0.06,
   /** 揺れ始めてから、いちばん強くなるまで（秒） */
   attackSec: 0.10,
   /** いちばん強くなってから、1/e に収まるまで（秒） */
-  decaySec: 0.2,
+  decaySec: 0.15,
   /** 揺れ始めてから、これより後は揺らさない（秒） */
   durationSec: 1.6,
   /** 揺れの速さ（Hz）。いくつかの正弦波を、この前後の周波数で足す */
