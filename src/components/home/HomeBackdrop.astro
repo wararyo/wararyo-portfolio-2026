@@ -3,9 +3,29 @@
 // ヒーローを半分ほど過ぎたら、ぼかして本文の背景にする。
 // 初期のHTMLは静止画（Concept-Transparent.png）。WebGLが使えれば、webgl-boot.tsがcanvasを静止画の上に差し込む。
 // 導入のロゴだけの場面（html[data-intro]、hero-intro.ts）の間は、群れのいない静止画（Concept-Before-Intro-Transparent.png）を出す。
+// ロゴの場面の画面下部のグラデーション（差分整理D37、webgl/hero/intro-glow.ts）の DOM の層も置く。WebGL のときは canvas の中に
+// 同じ形を描くので、この層は canvas に隠れる。見え方は大きなロゴに従う（下の CSS）。
 import { Picture } from 'astro:assets';
 import conceptBeforeIntro from '../../assets/hero/concept-before-intro-transparent.png';
 import concept from '../../assets/hero/concept-transparent.png';
+import {
+  INTRO_GLOW,
+  INTRO_GLOW_FRONT_OVERHANG,
+  introGlowBackGradientCss,
+  introGlowFrontGradientCss,
+} from '../../webgl/hero/intro-glow.ts';
+
+const glowFront = INTRO_GLOW.front;
+const glowBackHeight = INTRO_GLOW.back.stops[INTRO_GLOW.back.stops.length - 1].height;
+const glowFrontStyle = [
+  `inset-inline: ${glowFront.insetInline}px`,
+  `top: calc(100% - ${glowFront.top}px)`,
+  `height: ${glowFront.top + INTRO_GLOW_FRONT_OVERHANG}px`,
+  `background: ${introGlowFrontGradientCss()}`,
+  `filter: blur(${glowFront.blur}px)`,
+  `opacity: ${glowFront.opacity}`,
+].join('; ');
+const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBackGradientCss()}`].join('; ');
 ---
 
 <div class="backdrop" data-backdrop aria-hidden="true">
@@ -20,6 +40,10 @@ import concept from '../../assets/hero/concept-transparent.png';
     sizes="984px"
     loading="lazy"
   />
+  <div class="backdrop__intro-glow" data-backdrop-intro-glow>
+    <div class="backdrop__intro-glow-back" style={glowBackStyle}></div>
+    <div class="backdrop__intro-glow-front" style={glowFrontStyle}></div>
+  </div>
 </div>
 
 <style>
@@ -71,6 +95,40 @@ import concept from '../../assets/hero/concept-transparent.png';
   :global(html[data-intro='crossing']) .backdrop :global(.backdrop__still--default),
   :global(html[data-intro='clearing']) .backdrop :global(.backdrop__still--default) {
     visibility: hidden;
+  }
+
+  /*
+   * ロゴの場面の画面下部のグラデーション（DOM の層）。静止画より手前、canvas より奥に置く。
+   * 見え方は大きなロゴ（Hero.astro の .hero__stage-logo）と同じ 0.6 秒で変える。
+   * - 「戻る」の場面（html[data-hero-scene='logo-only']）で見せる
+   * - 導入でロゴを DOM で見せるとき（data-hero-logo="dom"）に見せる
+   * - 導入で WebGL のロゴを使うときは、canvas の中に描く（intro-glow-plane.ts）ので見せない。canvas のフェードインの間に、
+   *   グラデーションだけが先に見えないようにするため
+   */
+  .backdrop__intro-glow {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.6s,
+      visibility 0.6s;
+  }
+
+  :global(html[data-hero-scene='logo-only']) .backdrop__intro-glow,
+  :global(html[data-hero-logo='dom']:is([data-intro='pending'], [data-intro='crossing'])) .backdrop__intro-glow {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .backdrop__intro-glow-back,
+  .backdrop__intro-glow-front {
+    position: absolute;
+  }
+
+  .backdrop__intro-glow-back {
+    inset-inline: 0;
+    bottom: 0;
   }
 
   /*

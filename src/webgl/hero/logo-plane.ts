@@ -7,6 +7,7 @@ import {
   LOGO_REVEAL_COMPLETE_FRONT,
   LOGO_VERTEX_GLSL,
   type LogoRevealTiming,
+  logoRevealFade,
   logoRevealFront,
   logoRevealSlideCss,
 } from './logo-reveal.ts';
@@ -83,6 +84,8 @@ export class LogoPlane {
   /** 切り替えたときから現れ終わった状態で描くか（群れが横切り始めてから切り替えたとき） */
   private revealSkipped = false;
   private revealedNotified = false;
+  /** 現れ具合（0〜1）。画面下部のグラデーション（intro-glow-plane.ts）が読む */
+  private revealAmount = 0;
   /** もう使わない（文字の場面になった、または DOM で見せることにした） */
   private finished = false;
 
@@ -119,6 +122,16 @@ export class LogoPlane {
     this.mesh.renderOrder = 5;
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;
+  }
+
+  /** WebGL でロゴを描いているか（DOM のロゴを隠しているか） */
+  get drawing() {
+    return this.active;
+  }
+
+  /** WebGL のロゴの現れ具合（0〜1）。描いていないときは 0 */
+  get reveal() {
+    return this.active ? this.revealAmount : 0;
   }
 
   /** 描画バッファの、CSS の 1px あたりの画素数が変わったとき */
@@ -168,6 +181,7 @@ export class LogoPlane {
     this.uniforms.uFront.value = revealed ? LOGO_REVEAL_COMPLETE_FRONT : logoRevealFront(elapsed, this.timing);
     // 現れる間、ロゴ全体が少し左から今の位置へ動く（DOM のロゴは動かさない。現れ終わったら位置は一致する）
     const slide = revealed ? 0 : logoRevealSlideCss(elapsed, this.timing);
+    this.revealAmount = revealed ? 1 : logoRevealFade(elapsed, this.timing);
     if (revealed) this.notifyRevealed();
 
     const rect = this.svg.getBoundingClientRect();
@@ -211,6 +225,7 @@ export class LogoPlane {
   private finish() {
     if (this.active) delete document.documentElement.dataset.heroLogo;
     this.active = false;
+    this.revealAmount = 0;
     this.finished = true;
     this.mesh.visible = false;
     this.rasterGeneration += 1;

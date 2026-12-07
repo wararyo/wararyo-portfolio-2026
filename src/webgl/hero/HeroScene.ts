@@ -13,6 +13,7 @@ import { resolveIntroControls } from './flock/intro-path.ts';
 import { FLOCK_PARAMS } from './flock/params.ts';
 import { FlockRibbons, makeRibbonBloomMaterial, makeRibbonMaterial } from './flock/Ribbons.ts';
 import { cameraShakeEndSec, cameraShakeOffset } from './camera-shake.ts';
+import { IntroGlowPlane } from './intro-glow-plane.ts';
 import { LogoPlane } from './logo-plane.ts';
 import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, type HeroLayout } from './layout.ts';
 import { Orb } from './orb/Orb.ts';
@@ -52,6 +53,7 @@ export interface HeroSceneOptions {
 /**
  * ヒーローのシーン。各要素の更新と、描く順番を受け持つ。
  * 描く順番: 屈折の RT → main（画面へ直接。MSAA を保つ）→ Bloom（加算で重ねる）→ Constellation（重ねる）
+ * main と屈折の RT の中では、背景 → 画面下部のグラデーション（導入のロゴの場面、intro-glow-plane.ts）→ ほかのすべて の順に描く。
  * godray は WebGL では描かない（Hero.astro の CSS の画像を、canvas の上に加算で重ねる）。
  */
 export class HeroScene implements StageView {
@@ -71,6 +73,8 @@ export class HeroScene implements StageView {
   private readonly bloom: Bloom;
   private readonly constellation: Constellation;
   private readonly logo: LogoPlane | null;
+  /** 導入のロゴの場面の、画面下部のグラデーション。見え方は大きなロゴに従う */
+  private readonly glow: IntroGlowPlane | null;
   private readonly devParams: DevParams;
   readonly mist: MistUniforms;
 
@@ -139,6 +143,9 @@ export class HeroScene implements StageView {
         })
       : null;
     if (this.logo) this.scene.add(this.logo.mesh);
+    // グラデーションも root に入れない（画面に対して固定）
+    this.glow = options.logoElement ? new IntroGlowPlane(options.logoElement) : null;
+    if (this.glow) this.scene.add(this.glow.mesh);
 
     this.onIntroMilestone = options.onIntroMilestone;
     if (import.meta.env.DEV && options.devParams.introDebug) {
@@ -175,6 +182,7 @@ export class HeroScene implements StageView {
     this.drawingBufferSize.set(Math.round(width * size.pixelRatio), Math.round(height * size.pixelRatio));
     this.orb.setPixelRatio(this.drawingBufferSize.x / width);
     this.logo?.setPixelRatio(this.drawingBufferSize.x / width);
+    this.glow?.setViewport(width, height);
     this.refraction.setSize(width, height);
     // Bloom と Constellation の RenderTarget も、DPR によらず CSS のピクセルを基準にする（もともとぼけている）
     this.bloom.setSize(width, height);
@@ -211,6 +219,7 @@ export class HeroScene implements StageView {
     this.camera.updateMatrixWorld();
     this.orb.update(time, this.camera);
     this.logo?.update(this.layout);
+    this.glow?.update(this.logo);
     this.introDebug?.update(this.root, this.camera, flock, this.size.width, this.size.height);
   }
 
@@ -230,11 +239,14 @@ export class HeroScene implements StageView {
   }
 
   compile(renderer: THREE.WebGLRenderer) {
-    // 見えていないものはコンパイルされないので、ロゴも一時的に見せてコンパイルする
+    // 見えていないものはコンパイルされないので、ロゴとグラデーションも一時的に見せてコンパイルする
     const logoVisible = this.logo?.mesh.visible ?? false;
+    const glowVisible = this.glow?.mesh.visible ?? false;
     if (this.logo) this.logo.mesh.visible = true;
+    if (this.glow) this.glow.mesh.visible = true;
     renderer.compile(this.scene, this.camera);
     if (this.logo) this.logo.mesh.visible = logoVisible;
+    if (this.glow) this.glow.mesh.visible = glowVisible;
     this.refraction.compile(renderer, this.camera);
     this.bloom.compile(renderer, this.camera);
     this.constellation.compile(renderer, this.camera);
@@ -251,6 +263,7 @@ export class HeroScene implements StageView {
     this.bloom.dispose();
     this.constellation.dispose();
     this.logo?.dispose();
+    this.glow?.dispose();
     this.orb.dispose();
     this.refraction.dispose();
     disposeObjectTree(this.scene);

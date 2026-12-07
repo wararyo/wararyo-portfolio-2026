@@ -208,11 +208,22 @@ import godray from '../../assets/hero/godray.png';
     }
   }
 
+  /*
+   * 見せるときは visibility をすぐに visible にし、隠すときは消え終わってから hidden にする。
+   * 見せるときも visibility を遷移させると、遷移の始まりの瞬間は hidden のままで、「戻る」の場面から戻したときに
+   * 「戻る」のボタンへフォーカスを移せない
+   */
   .hero__logo-toggle,
   .hero__scroll {
     transition:
       opacity 0.6s,
-      visibility 0.6s;
+      visibility 0s;
+  }
+
+  .hero.is-logo-only :is(.hero__logo-toggle, .hero__scroll) {
+    transition:
+      opacity 0.6s,
+      visibility 0s 0.6s;
   }
 
   .hero__scroll {
@@ -263,6 +274,9 @@ import godray from '../../assets/hero/godray.png';
     const content = hero.querySelector<HTMLElement>('[data-hero-content]')!;
     const setLogoOnly = (on: boolean) => {
       hero.classList.toggle('is-logo-only', on);
+      // ヒーローの外にある背景（HomeBackdrop.astro）の、画面下部のグラデーションにも知らせる
+      if (on) document.documentElement.dataset.heroScene = 'logo-only';
+      else delete document.documentElement.dataset.heroScene;
       logoOnly.hidden = !on;
       content.inert = on;
       (on ? logoOnly : toggle).focus();

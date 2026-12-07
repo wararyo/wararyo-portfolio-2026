@@ -187,9 +187,12 @@ test.describe('ヒーローのロゴだけの場面', () => {
     await expect(page.locator('[data-hero-content]')).toBeHidden();
     await expect(page.locator('[data-hero-logo-only]')).toBeVisible();
     await expect(page.locator('[data-hero-stage-logo]')).toBeVisible();
+    // 画面下部のグラデーションも、ロゴと一緒に出る（差分整理D37）
+    await expect(page.locator('[data-backdrop-intro-glow]')).toHaveCSS('opacity', '1');
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-hero-stage-logo]')).toBeHidden();
     await expect(page.locator('[data-hero-content]')).toBeVisible();
     await expect(page.locator('[data-hero-logo-toggle]')).toBeFocused();
+    await expect(page.locator('[data-backdrop-intro-glow]')).toHaveCSS('opacity', '0');
   });
 });

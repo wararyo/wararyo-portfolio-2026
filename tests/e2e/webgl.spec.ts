@@ -5,6 +5,8 @@ import { expect, type Page, test } from '@playwright/test';
 
 const backdrop = '[data-backdrop]';
 const canvas = '[data-backdrop] canvas.backdrop__canvas';
+/** 画面下部のグラデーションの DOM の層 */
+const introGlow = '[data-backdrop-intro-glow]';
 
 /**
  * requestAnimationFrame に渡る時刻を、1フレームあたり intervalMs ずつ進むように見せかける。
@@ -210,8 +212,11 @@ test.describe('ヒーローの導入', () => {
     await page.goto('/');
     await expect(page.locator(html)).toHaveAttribute('data-hero-logo', 'dom');
     await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '1');
+    // 画面下部のグラデーションも DOM の層で見せ、文字の場面で消す（差分整理D37）
+    await expect(page.locator(introGlow)).toHaveCSS('opacity', '1');
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
     await expect(page.locator(content)).toHaveCSS('opacity', '1');
+    await expect(page.locator(introGlow)).toHaveCSS('opacity', '0');
   });
 
   test('キーを押すと、すぐに文字の場面になる', async ({ page }) => {

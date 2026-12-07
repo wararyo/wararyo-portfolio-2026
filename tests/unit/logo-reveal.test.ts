@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { easeOut, isLogoRevealed, LOGO_REVEAL, logoRevealFront, logoRevealSlideCss } from '../../src/webgl/hero/logo-reveal.ts';
+import {
+  easeOut,
+  isLogoRevealed,
+  LOGO_REVEAL,
+  logoRevealFade,
+  logoRevealFront,
+  logoRevealSlideCss,
+} from '../../src/webgl/hero/logo-reveal.ts';
 
 describe('ロゴが現れるアニメーション', () => {
   const { delayMs, durationMs, band, slideFromCss } = LOGO_REVEAL;
@@ -32,6 +39,15 @@ describe('ロゴが現れるアニメーション', () => {
     expect(easeOut(1, 3)).toBe(1);
     expect(easeOut(0.3, 1)).toBeCloseTo(0.3);
     expect(easeOut(0.5, 3)).toBeGreaterThan(0.5);
+  });
+
+  it('現れ具合は、遅らせる間は 0、現れ終わったら 1 で、その間は増え続ける', () => {
+    expect(logoRevealFade(0)).toBe(0);
+    expect(logoRevealFade(delayMs)).toBe(0);
+    const at = (ratio: number) => logoRevealFade(delayMs + durationMs * ratio);
+    for (let ratio = 0.1; ratio <= 1; ratio += 0.1) expect(at(ratio)).toBeGreaterThan(at(ratio - 0.1));
+    expect(at(1)).toBeCloseTo(1);
+    expect(logoRevealFade(delayMs + durationMs * 10)).toBe(1);
   });
 
   it('現れ終わったかを返す', () => {

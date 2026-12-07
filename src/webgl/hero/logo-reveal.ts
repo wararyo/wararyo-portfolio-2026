@@ -72,6 +72,14 @@ export function logoRevealSlideCss(elapsedMs: number, timing: LogoRevealTiming =
   return timing.slideFromCss * (1 - t);
 }
 
+/**
+ * 切り替えてからの時間（ミリ秒）から、ロゴの現れ具合（0〜1）を求める。境目と同じイーズアウトで進む。
+ * ロゴと一緒に現れるもの（画面下部のグラデーション、intro-glow.ts）の不透明度に使う
+ */
+export function logoRevealFade(elapsedMs: number, timing: LogoRevealTiming = LOGO_REVEAL): number {
+  return easeOut(revealTime(elapsedMs, timing), timing.frontEaseExponent);
+}
+
 /** 現れ終わったか */
 export function isLogoRevealed(elapsedMs: number, timing: LogoRevealTiming = LOGO_REVEAL): boolean {
   return elapsedMs >= timing.delayMs + timing.durationMs;
