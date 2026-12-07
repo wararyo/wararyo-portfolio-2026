@@ -87,15 +87,35 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .hero__content {
     position: absolute;
     top: 50%;
-    left: 50%;
-    width: min(45%, 608px);
+    left: 55%;
+    width: min(43%, 608px);
     translate: 0 -50%;
     transition:
       opacity 0.3s,
       visibility 0.3s;
   }
 
+  /*
+   * 文字の後ろの群れをぼかし、背景の色で薄く覆って、文字を読みやすくする（狭い画面では群れが文字に被るため）。
+   * backdrop-filter の像は箱の形で硬く切り抜かれるので、縁の 64px を mask-image で透明へフェードさせる。
+   * 横と縦のグラデーションの、重なったところだけを残す（mask-composite: intersect）
+   */
+  .hero__content::before {
+    content: '';
+    position: absolute;
+    inset: -64px;
+    z-index: -1;
+    background: rgba(227, 233, 203, 0.5);
+    backdrop-filter: blur(8px);
+    mask-image:
+      linear-gradient(to right, transparent, #000 64px, #000 calc(100% - 64px), transparent),
+      linear-gradient(to bottom, transparent, #000 64px, #000 calc(100% - 64px), transparent);
+    mask-composite: intersect;
+    pointer-events: none;
+  }
+
   .hero__logo {
+    margin-top: 8px;
     color: var(--color-logo);
   }
 
