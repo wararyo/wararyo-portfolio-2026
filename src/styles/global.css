@@ -213,14 +213,12 @@ html:not(.js) .needs-js {
 }
 
 /* ---- モーダルのパネル（Contact、作品のモーダル） ---- */
+/* 2つのモーダルで共通の見た目。大きさ・位置・「戻る」の置き方は、それぞれの部品（ContactDialog.astro、WorkModal.astro）で決める。
+   display はここで指定しない（閉じた <dialog> を隠すブラウザの display: none を上書きしてしまうため） */
 
 .panel-dialog {
   position: fixed;
-  inset: 80px var(--page-inline) auto;
-  width: auto;
   max-width: var(--content-max);
-  max-height: calc(100svh - 160px);
-  margin-inline: auto;
   padding: 0;
   border: 0;
   border-radius: var(--radius-dialog);
@@ -237,7 +235,6 @@ html:not(.js) .needs-js {
 }
 
 .panel-dialog__close {
-  position: sticky;
   top: 0;
   z-index: 1;
   display: flex;

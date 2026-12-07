@@ -6,13 +6,36 @@ import Icon from '../common/Icon.astro';
 import { CONTACT_TITLE } from '../../lib/contact.ts';
 ---
 
-<dialog class="panel-dialog" aria-labelledby="contact-title" data-contact-dialog data-title={CONTACT_TITLE}>
+<dialog class="panel-dialog contact-dialog" aria-labelledby="contact-title" data-contact-dialog data-title={CONTACT_TITLE}>
   <button type="button" class="text-button panel-dialog__close" data-dialog-close>
     <Icon name="close" size={24} />
     戻る
   </button>
   <ContactContent headingLevel={2} titleId="contact-title" />
 </dialog>
+
+<style>
+  /* 画面の中央に、高さ800px（画面が低ければ画面いっぱいから80px引いた高さ）のパネルを置き、中身を上下の中央にそろえる。
+     位置はブラウザのモーダルの既定（inset: 0、margin: auto）で中央になる */
+  .contact-dialog {
+    width: calc(100% - 80px);
+    height: 800px;
+    max-height: calc(100svh - 80px);
+  }
+
+  /* 開いているときだけ flex にする（閉じているときは display: none のまま） */
+  .contact-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    /* 中身がパネルより高いときは、上端を切らずに上から並べる */
+    justify-content: safe center;
+  }
+
+  /* 「戻る」は左上に重ね、中身の上下の中央そろえに加えない */
+  .contact-dialog .panel-dialog__close {
+    position: absolute;
+  }
+</style>
 
 <script>
   import { setupContactModal } from '../../scripts/contact-modal.ts';

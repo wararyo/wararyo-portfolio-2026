@@ -24,22 +24,37 @@ const description = 'wararyoへのお問い合わせ先です。作品につい�
 </BaseLayout>
 
 <style>
-  /* Homeのモーダルと同じく、背景の上にパネルを置く */
+  /* Homeのモーダル（ContactDialog.astro）と同じ見た目にする。
+     画面の中央に、幅は画面から80px引いた幅、高さは800px（画面が低ければ画面いっぱいから80px引いた高さ）のパネルを置き、中身を上下の中央にそろえる */
   .contact-page {
+    display: grid;
+    place-items: center;
     min-height: 100svh;
-    padding: 80px var(--page-inline);
+    padding: 40px;
     background: var(--gradient-hero);
   }
 
+  /* ページなので、中身がパネルより高いときはスクロールせず、パネルが伸びる */
   .contact-page__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    width: 100%;
     max-width: var(--content-max);
-    margin-inline: auto;
+    min-height: min(800px, calc(100svh - 80px));
     border-radius: var(--radius-dialog);
     background: var(--color-surface-panel);
+    color: var(--color-text);
     box-shadow: 0 24px 64px rgb(45 58 55 / 0.12);
   }
 
+  /* モーダルの「戻る」（.panel-dialog__close）と同じく、左上に重ねる */
   .contact-page__back {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
     margin: 24px 0 0 40px;
   }
 </style>

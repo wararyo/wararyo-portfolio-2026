@@ -14,8 +14,11 @@ import Icon from '../common/Icon.astro';
 </dialog>
 
 <style>
+  /* 画面の上から80pxの位置から、画面の下端まで。本文が長いので、パネルの中をスクロールする */
   .work-modal {
     inset: 80px var(--page-inline) 0;
+    width: auto;
+    margin-inline: auto;
     max-height: none;
     height: calc(100svh - 80px);
     border-end-start-radius: 0;
@@ -26,7 +29,9 @@ import Icon from '../common/Icon.astro';
     padding-block-start: 24px;
   }
 
+  /* 「戻る」は、スクロールしても上に付いてくる */
   .work-modal :global(.panel-dialog__close) {
+    position: sticky;
     margin-block-end: -16px;
     padding: 8px 16px;
     border-radius: var(--radius-pill);
