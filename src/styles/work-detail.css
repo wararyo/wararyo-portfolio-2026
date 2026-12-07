@@ -64,6 +64,12 @@
     grid-column: 1 / -1;
   }
 
+  /* 各行の右端の項目には縦線を引かない（Figmaの右端の線は誤り、差分整理D38） */
+  .work__meta-item--wide,
+  .work__meta-item--full {
+    border-inline-end: 0;
+  }
+
   .work__meta-item dt {
     font-size: var(--text-xs);
     font-weight: 500;
@@ -152,37 +158,82 @@
     .work__meta {
       grid-template-columns: 1fr;
     }
+
+    /* 1列では、すべての項目が右端になる */
+    .work__meta-item {
+      border-inline-end: 0;
+    }
   }
 
+  /* 左右の余白は見出しとリストの側に持たせ、リストを横にスクロールしたときは、帯の左右の端までカードが流れるようにする（2026-12-08） */
   .related {
     margin-block-start: clamp(64px, 8vw, 112px);
-    padding: 40px 0 40px 40px;
+    padding-block: 40px;
     border-radius: var(--radius-panel);
     background: var(--color-surface-tint);
   }
 
   .related__title {
+    padding-inline: 40px;
     font-size: var(--text-xl);
     font-weight: 500;
     line-height: var(--leading-tight);
   }
 
-  /* 横に並べ、はみ出した分は横にスクロールする */
-  .related__list {
+  /* 横に並べ、はみ出した分は横にスクロールする。スクロールバーは控えめにする（global.css の .panel-dialog と同じ値） */
+  /* global.css の ul[role='list'] { padding: 0 } より優先させるため、.related の中に限って指定する */
+  .related .related__list {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: min(304px, 80%);
     gap: 16px;
     margin-block-start: 32px;
-    padding: 0 40px 8px 0;
+    padding: 0 40px 8px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 40px;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(78 119 101 / 0.35) transparent;
   }
 
-  .related__list .work-card {
+  .related__list > li {
     scroll-snap-align: start;
   }
 
-  .related__more {
-    margin-block-start: 32px;
+  /* 「もっと見る」のカード: 並べきれない作品があるとき、リストの最後に置く（差分整理D14） */
+  .related-more {
+    list-style: none;
+  }
+
+  /* position: relative は、読み上げ用の文字（.visually-hidden、position: absolute）を横スクロールの中に収めるため。
+     ないと、ページ全体を基準に置かれ、ページに横スクロールが出る */
+  .related-more__link {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    height: 100%;
+    min-height: 240px;
+    border-radius: var(--radius-card);
+    background: var(--color-surface-card);
+    color: var(--color-green);
+    font-size: var(--text-base);
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+
+  .related-more__link:hover {
+    background: rgb(255 255 255 / 0.55);
+  }
+
+  .related-more__icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border: 2px solid currentColor;
+    border-radius: var(--radius-pill);
   }

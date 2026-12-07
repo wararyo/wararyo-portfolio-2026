@@ -229,6 +229,13 @@ html:not(.js) .needs-js {
   box-shadow: 0 24px 64px rgb(45 58 55 / 0.12);
 }
 
+/* 控えめなスクロールバー。Windowsの太いスクロールバーが目立たないよう、細く薄い緑にする（2026-12-08）。
+   作品ページの「同じカテゴリの作品」の横スクロール（work-detail.css）も同じ値。Safariは scrollbar-color に対応していない */
+.panel-dialog {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(78 119 101 / 0.35) transparent;
+}
+
 .panel-dialog::backdrop {
   background: rgb(240 242 219 / 0.35);
   backdrop-filter: blur(14px);

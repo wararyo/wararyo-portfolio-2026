@@ -4,6 +4,8 @@ import {
   archiveWorks,
   filterForAudience,
   primaryCategory,
+  RELATED_LIMIT,
+  relatedPreview,
   relatedWorks,
   sortByDateDesc,
   workPath,
@@ -44,10 +46,22 @@ describe('作品の扱い', () => {
     expect(filterForAudience([a, d], 'public', true).map((w) => w.id)).toEqual(['a', 'd']);
   });
 
-  it('同じカテゴリの作品: 主カテゴリーが同じものを、自分を除いて新しい順に', () => {
+  it('同じカテゴリの作品: 自分の主カテゴリーをどこかに持つものを、自分を除いて新しい順に', () => {
     expect(relatedWorks(a, [a, b, c]).map((w) => w.id)).toEqual(['c']);
-    // b は music も持つが、主カテゴリーは game なので product の作品とは並ばない
+    // b（game, music）の主カテゴリーは game。game を持つ作品はほかにない
     expect(relatedWorks(b, [a, b, c])).toEqual([]);
+    // music が主カテゴリーの作品には、music を副カテゴリーに持つ b も並ぶ
+    const m = work('m', '2019-01-01', ['music']);
+    const m2 = work('m2', '2018-01-01', ['music']);
+    expect(relatedWorks(m, [a, b, c, m, m2]).map((w) => w.id)).toEqual(['b', 'm2']);
+  });
+
+  it('同じカテゴリの作品は8件まで並べ、並べきれないときだけ「もっと見る」を出す', () => {
+    const list = (n: number) => Array.from({ length: n }, (_, i) => i);
+    expect(RELATED_LIMIT).toBe(8);
+    expect(relatedPreview(list(0))).toEqual({ shown: [], hasMore: false });
+    expect(relatedPreview(list(8))).toEqual({ shown: list(8), hasMore: false });
+    expect(relatedPreview(list(9))).toEqual({ shown: list(8), hasMore: true });
   });
 
   it('Archive は Featured の作品を除く', () => {

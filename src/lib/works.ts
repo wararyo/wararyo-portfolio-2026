@@ -44,14 +44,22 @@ export function isVisibleIn(data: { audience: readonly string[]; draft: boolean 
   return (data.audience.includes(audienceId) || data.audience.includes('public')) && (includeDrafts || !data.draft);
 }
 
-/** 同じカテゴリの作品: 主カテゴリーが同じ作品（Featuredを含む、自分を除く）を新しい順に */
+/**
+ * 同じカテゴリの作品: 自分の主カテゴリーを、どこかに（副カテゴリーとしてでも）持つ作品（Featuredを含む、自分を除く）を新しい順に。
+ * 「もっと見る」で開く Archive の絞り込み（どこかにそのカテゴリーを持つ作品）とそろえる（2026-12-08）
+ */
 export function relatedWorks<W extends WorkLike>(work: WorkLike, works: readonly W[]): W[] {
   const category = primaryCategory(work);
-  return sortByDateDesc(works.filter((w) => w.id !== work.id && primaryCategory(w) === category));
+  return sortByDateDesc(works.filter((w) => w.id !== work.id && w.data.categories.includes(category)));
 }
 
-/** 「同じカテゴリの作品」で、これ以上あれば「もっと見る」を出す件数（差分整理D14） */
-export const RELATED_MORE_THRESHOLD = 8;
+/** 「同じカテゴリの作品」に並べる上限（差分整理D14） */
+export const RELATED_LIMIT = 8;
+
+/** 「同じカテゴリの作品」に並べる作品と、並べきれない作品があるか（あればリストの最後に「もっと見る」を出す） */
+export function relatedPreview<W>(related: readonly W[], limit: number = RELATED_LIMIT): { shown: W[]; hasMore: boolean } {
+  return { shown: related.slice(0, limit), hasMore: related.length > limit };
+}
 
 /** Archive: Featuredの作品を除いて新しい順に */
 export function archiveWorks<W extends WorkLike>(works: readonly W[], featuredSlugs: readonly string[]): W[] {

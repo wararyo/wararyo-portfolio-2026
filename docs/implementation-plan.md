@@ -270,7 +270,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 - Featuredのレンダリング画像（背景透過）。CapsuleChordとMameJogの分（wararyo）
 - CapsuleChordの「公式サイトへ移動」のURL（wararyo）
 - Homeと404のOGPの画像（`public/ogp.png`は仮）
-- 「もっと見る」はE2Eで確かめていない（`fixtures/`に同じカテゴリの作品が8件以上ないため）。単体テストと、URLのクエリからArchiveを復元するE2Eで代えている
+- 「もっと見る」のカードが出る場合はE2Eで確かめていない（`fixtures/`に同じカテゴリの作品が9件以上ないため）。出ない場合のE2E、件数の単体テスト、URLのクエリからArchiveを復元するE2Eで代えている
 
 ### Phase 3: WebGL
 

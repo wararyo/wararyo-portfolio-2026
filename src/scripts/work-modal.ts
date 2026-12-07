@@ -133,11 +133,12 @@ export function setupWorkModal(): void {
     event.preventDefault(); // Esc。ブラウザに閉じさせず、履歴を戻して閉じる
     close();
   });
+  // <dialog> は画面全体を覆い、その中にパネルを置いている。パネルの外（<dialog> そのもの）を押すと閉じる。
+  // スクロールバーを押したときは閉じない
   dialog.addEventListener('click', (event) => {
     if (event.target !== dialog) return;
-    const r = dialog.getBoundingClientRect();
-    const outside = event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
-    if (outside) close();
+    if (event.clientX >= dialog.clientWidth || event.clientY >= dialog.clientHeight) return;
+    close();
   });
 
   window.addEventListener('popstate', (event) => {

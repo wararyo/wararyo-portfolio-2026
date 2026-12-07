@@ -113,6 +113,33 @@ test.describe('作品のモーダル', () => {
     await expect(page.locator('html')).toHaveClass(/is-modal-open/);
   });
 
+  test('パネルの中ではなく、モーダル全体がスクロールする', async ({ page }) => {
+    const { dialog } = await openGame(page);
+    const scroll = await dialog.evaluate((el) => {
+      const panel = el.querySelector<HTMLElement>('.work-modal__panel')!;
+      return {
+        dialogScrolls: el.scrollHeight > el.clientHeight,
+        panelScrolls: panel.scrollHeight > panel.clientHeight,
+      };
+    });
+    expect(scroll).toEqual({ dialogScrolls: true, panelScrolls: false });
+  });
+
+  test('パネルの外（上の余白）を押すと閉じる', async ({ page }) => {
+    const { dialog } = await openGame(page);
+    await page.mouse.click(400, 40);
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL('/#archive');
+  });
+
+  test('同じカテゴリの作品が全件並んでいるときは「もっと見る」を出さない', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#featured a[href="/product/sample-product/"]').first().click();
+    const dialog = page.locator('[data-work-modal]');
+    await expect(dialog.locator('.related .work-card').first()).toBeVisible();
+    await expect(dialog.locator('.related a[data-archive-more]')).toHaveCount(0);
+  });
+
   test('開いたまま再読み込みすると、単体のページになる', async ({ page }) => {
     await openGame(page);
     await page.reload();
