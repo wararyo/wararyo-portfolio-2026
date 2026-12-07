@@ -92,7 +92,7 @@ export class HeroScene implements StageView {
   private time = 0;
   /** カメラを揺らし始めた時刻（動き始めてからの秒）。null なら揺らさない */
   private shakeStartedAt: number | null = null;
-  private readonly shakeOffset = { x: 0, y: 0, roll: 0 };
+  private readonly shakeOffset = { x: 0, y: 0, pan: 0, tilt: 0 };
 
   /** ポインターの位置（画面の中央が 0、端が ±1。上が +） */
   private readonly pointerTarget = new THREE.Vector2();
@@ -306,7 +306,7 @@ export class HeroScene implements StageView {
     const elapsed = time - this.shakeStartedAt;
     const offset = cameraShakeOffset(elapsed, this.devParams.cameraShake ?? 1, undefined, this.shakeOffset);
     this.camera.position.set(offset.x, offset.y, CAMERA_DISTANCE);
-    this.camera.rotation.z = offset.roll;
+    this.camera.rotation.set(offset.tilt, offset.pan, 0);
     // 揺らす時間が過ぎたら終える（ずれが 0 になっただけでは終えない。揺らし始めた瞬間も 0 なので）
     if (elapsed > cameraShakeEndSec()) this.shakeStartedAt = null;
   }

@@ -4,10 +4,10 @@
  */
 
 export const CAMERA_SHAKE = {
-  /** いちばん強いときの、カメラの位置のずれ（m） */
-  amplitude: 0.04,
-  /** いちばん強いときの、カメラの傾き（ラジアン） */
-  roll: 0.001,
+  /** いちばん強いときの、カメラの位置の上下左右のずれ（m）。近いものほど大きく動く */
+  amplitudePosition: 0.025,
+  /** いちばん強いときの、カメラの首振り（pan・tilt）の角度（ラジアン）。遠さによらず画面全体が同じくらい動く */
+  amplitudeRotation: 0.003,
   /** 横切り始めてから、揺れ始めるまで（秒） */
   delaySec: 0.06,
   /** 揺れ始めてから、いちばん強くなるまで（秒） */
@@ -21,9 +21,14 @@ export const CAMERA_SHAKE = {
 };
 
 export interface CameraShakeOffset {
+  /** 位置の左右のずれ（m、右が +） */
   x: number;
+  /** 位置の上下のずれ（m、上が +） */
   y: number;
-  roll: number;
+  /** 左右の首振り（y 軸まわりの回転、ラジアン） */
+  pan: number;
+  /** 上下の首振り（x 軸まわりの回転、ラジアン） */
+  tilt: number;
 }
 
 /** 横切り始めてから、揺らし終えるまで（秒） */
@@ -43,19 +48,24 @@ export function cameraShakeEnvelope(elapsed: number, params = CAMERA_SHAKE): num
 }
 
 /** 横切り始めてからの秒から、カメラのずれを求める。scale で強さを変えられる（0 で揺らさない） */
-export function cameraShakeOffset(elapsed: number, scale = 1, params = CAMERA_SHAKE, out: CameraShakeOffset = { x: 0, y: 0, roll: 0 }) {
+export function cameraShakeOffset(elapsed: number, scale = 1, params = CAMERA_SHAKE, out: CameraShakeOffset = { x: 0, y: 0, pan: 0, tilt: 0 }) {
   const strength = cameraShakeEnvelope(elapsed, params) * scale;
   if (strength === 0) {
     out.x = 0;
     out.y = 0;
-    out.roll = 0;
+    out.pan = 0;
+    out.tilt = 0;
     return out;
   }
   // 揺れ始めた時刻を 0 にする（遅らせても、揺れ始めの形は変わらない）
   const w = 2 * Math.PI * params.frequency * (elapsed - params.delaySec);
   // 周波数をずらした正弦波を足して、規則的に見えないようにする（足した値はおおよそ -1〜1）
-  out.x = params.amplitude * strength * (0.6 * Math.sin(w) + 0.4 * Math.sin(w * 1.73 + 1.1));
-  out.y = params.amplitude * strength * (0.6 * Math.sin(w * 1.21 + 2.3) + 0.4 * Math.sin(w * 2.07 + 0.4));
-  out.roll = params.roll * strength * Math.sin(w * 0.87 + 0.7);
+  const position = params.amplitudePosition * strength;
+  out.x = position * (0.6 * Math.sin(w) + 0.4 * Math.sin(w * 1.73 + 1.1));
+  out.y = position * (0.6 * Math.sin(w * 1.21 + 2.3) + 0.4 * Math.sin(w * 2.07 + 0.4));
+  // 首振りは、位置とは別の位相と周波数にする（位置のずれと同じ向きに揃って見えないように）
+  const rotation = params.amplitudeRotation * strength;
+  out.pan = rotation * (0.6 * Math.sin(w * 0.93 + 0.7) + 0.4 * Math.sin(w * 1.87 + 2.9));
+  out.tilt = rotation * (0.6 * Math.sin(w * 1.13 + 4.1) + 0.4 * Math.sin(w * 1.61 + 1.7));
   return out;
 }

@@ -7,9 +7,9 @@ describe('群れが横切るときのカメラの振動', () => {
   it('横切り始めてから遅らせる間と、揺らし終えた後は揺らさない', () => {
     expect(cameraShakeEnvelope(-0.1)).toBe(0);
     expect(cameraShakeEnvelope(delaySec * 0.5)).toBe(0);
-    expect(cameraShakeOffset(delaySec * 0.5)).toEqual({ x: 0, y: 0, roll: 0 });
+    expect(cameraShakeOffset(delaySec * 0.5)).toEqual({ x: 0, y: 0, pan: 0, tilt: 0 });
     expect(cameraShakeEnvelope(cameraShakeEndSec() + 0.01)).toBe(0);
-    expect(cameraShakeOffset(cameraShakeEndSec() + 0.01)).toEqual({ x: 0, y: 0, roll: 0 });
+    expect(cameraShakeOffset(cameraShakeEndSec() + 0.01)).toEqual({ x: 0, y: 0, pan: 0, tilt: 0 });
   });
 
   it('遅らせた後、短く立ち上がってから、だんだん収まる', () => {
@@ -27,16 +27,18 @@ describe('群れが横切るときのカメラの振動', () => {
     const original = cameraShakeOffset(delaySec + 0.05);
     expect(shifted.x).toBeCloseTo(original.x, 9);
     expect(shifted.y).toBeCloseTo(original.y, 9);
-    expect(shifted.roll).toBeCloseTo(original.roll, 9);
+    expect(shifted.pan).toBeCloseTo(original.pan, 9);
+    expect(shifted.tilt).toBeCloseTo(original.tilt, 9);
   });
 
   it('ずれは決めた強さを超えない。強さ 0 なら揺らさない', () => {
     for (let t = 0; t < cameraShakeEndSec(); t += 0.01) {
       const offset = cameraShakeOffset(t);
-      expect(Math.abs(offset.x)).toBeLessThanOrEqual(CAMERA_SHAKE.amplitude);
-      expect(Math.abs(offset.y)).toBeLessThanOrEqual(CAMERA_SHAKE.amplitude);
-      expect(Math.abs(offset.roll)).toBeLessThanOrEqual(CAMERA_SHAKE.roll);
+      expect(Math.abs(offset.x)).toBeLessThanOrEqual(CAMERA_SHAKE.amplitudePosition);
+      expect(Math.abs(offset.y)).toBeLessThanOrEqual(CAMERA_SHAKE.amplitudePosition);
+      expect(Math.abs(offset.pan)).toBeLessThanOrEqual(CAMERA_SHAKE.amplitudeRotation);
+      expect(Math.abs(offset.tilt)).toBeLessThanOrEqual(CAMERA_SHAKE.amplitudeRotation);
     }
-    expect(cameraShakeOffset(0.2, 0)).toEqual({ x: 0, y: 0, roll: 0 });
+    expect(cameraShakeOffset(0.2, 0)).toEqual({ x: 0, y: 0, pan: 0, tilt: 0 });
   });
 });
