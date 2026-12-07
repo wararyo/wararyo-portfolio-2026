@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { CONTACT_PATH } from '../lib/contact.ts';
 import { defaultOgImageUrl } from '../lib/og.ts';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -13,7 +14,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <ul class="not-found__links" role="list">
       <li><a class="button button--primary" href={`${base}/`}>トップへ</a></li>
       <li><a class="button button--secondary" href={`${base}/#featured`}>作品を見る</a></li>
-      <li><a class="button button--secondary" href={`${base}/#contact`}>お問い合わせ</a></li>
+      <li><a class="button button--secondary" href={`${base}${CONTACT_PATH}`}>お問い合わせ</a></li>
     </ul>
   </main>
 </BaseLayout>

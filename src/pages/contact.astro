@@ -1,0 +1,45 @@
+---
+// Contact の単体のページ（差分整理D13）。Homeからはモーダルで開き、URLだけをこのページに変える（scripts/contact-modal.ts）。
+// URLで直接開いたときと、JSがないときに表示する
+import ContactContent from '../components/contact/ContactContent.astro';
+import Icon from '../components/common/Icon.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CONTACT_PATH, CONTACT_TITLE } from '../lib/contact.ts';
+import { defaultOgImageUrl } from '../lib/og.ts';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const description = 'wararyoへのお問い合わせ先です。作品についてのご質問、展示・取材、共同制作、お仕事についてのご相談は、メールでご連絡ください。';
+---
+
+<BaseLayout title={CONTACT_TITLE} description={description} path={CONTACT_PATH} ogImage={defaultOgImageUrl(Astro.site!)}>
+  <main class="contact-page">
+    <div class="contact-page__panel">
+      <a class="text-button contact-page__back" href={`${base}/`}>
+        <Icon name="arrow-left" size={32} />
+        トップへ
+      </a>
+      <ContactContent headingLevel={1} />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  /* Homeのモーダルと同じく、背景の上にパネルを置く */
+  .contact-page {
+    min-height: 100svh;
+    padding: 80px var(--page-inline);
+    background: var(--gradient-hero);
+  }
+
+  .contact-page__panel {
+    max-width: var(--content-max);
+    margin-inline: auto;
+    border-radius: var(--radius-dialog);
+    background: var(--color-surface-panel);
+    box-shadow: 0 24px 64px rgb(45 58 55 / 0.12);
+  }
+
+  .contact-page__back {
+    margin: 24px 0 0 40px;
+  }
+</style>

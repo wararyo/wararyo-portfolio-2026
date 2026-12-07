@@ -236,12 +236,6 @@ html:not(.js) .needs-js {
   backdrop-filter: blur(14px);
 }
 
-/* JSがないときは、URLの #… で開いた（:target）パネルを、モーダルではなく画面の上に重ねて見せる */
-html:not(.js) .panel-dialog:target {
-  display: block;
-  z-index: 10;
-}
-
 .panel-dialog__close {
   position: sticky;
   top: 0;

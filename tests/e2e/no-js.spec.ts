@@ -55,9 +55,12 @@ test.describe('JavaScriptなしで閲覧できる', () => {
     await expect(page.getByRole('link', { name: 'トップへ' })).toHaveAttribute('href', '/');
   });
 
-  test('お問い合わせの導線がある', async ({ page }) => {
+  test('お問い合わせの導線があり、単体のページへ移動する', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'お問い合わせ' }).first().click();
+    await expect(page).toHaveURL('/contact/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('お問い合わせ');
     await expect(page.getByRole('link', { name: 'contact@wararyo.com' })).toHaveAttribute('href', 'mailto:contact@wararyo.com');
+    await expect(page.getByRole('link', { name: 'トップへ' })).toHaveAttribute('href', '/');
   });
 });

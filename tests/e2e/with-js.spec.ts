@@ -157,16 +157,21 @@ test.describe('作品のモーダル', () => {
 });
 
 test.describe('Contact', () => {
-  test('開いて、Escで閉じるとフォーカスがボタンへ戻る', async ({ page }) => {
+  test('開くとURLとタイトルが変わり、Escで閉じると元に戻ってフォーカスがボタンへ戻る', async ({ page }) => {
     await page.goto('/');
+    const homeTitle = await page.title();
     const button = page.locator('.hero [data-contact-open]');
     await button.click();
     const dialog = page.locator('[data-contact-dialog]');
     await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL('/contact/');
+    await expect(page).toHaveTitle('お問い合わせ - wararyo');
     await expect(dialog.getByRole('link', { name: 'contact@wararyo.com' })).toHaveAttribute('href', 'mailto:contact@wararyo.com');
     await expect(dialog.locator('[data-dialog-close]')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL('/');
+    await expect(page).toHaveTitle(homeTitle);
     await expect(button).toBeFocused();
   });
 
@@ -177,6 +182,29 @@ test.describe('Contact', () => {
     await dialog.locator('[data-dialog-close]').click();
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL('/');
+  });
+
+  test('ブラウザの戻るで閉じ、進むでまた開く', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.hero [data-contact-open]').click();
+    const dialog = page.locator('[data-contact-dialog]');
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL('/');
+    await page.goForward();
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL('/contact/');
+  });
+
+  test('開いたまま再読み込みすると、単体のページになる', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.hero [data-contact-open]').click();
+    await expect(page).toHaveURL('/contact/');
+    await page.reload();
+    await expect(page.locator('[data-contact-dialog]')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('お問い合わせ');
+    await expect(page.getByRole('link', { name: 'トップへ' })).toHaveAttribute('href', '/');
   });
 });
 

@@ -6,6 +6,9 @@ import { Image } from 'astro:assets';
 import Icon from '../common/Icon.astro';
 import Logo from '../common/Logo.astro';
 import godray from '../../assets/hero/godray.png';
+import { CONTACT_PATH } from '../../lib/contact.ts';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <section class="hero" data-hero aria-labelledby="hero-title">
@@ -24,7 +27,7 @@ import godray from '../../assets/hero/godray.png';
     </div>
     <div class="button-row hero__actions">
       <a class="button button--primary" href="#featured">作品を見る</a>
-      <a class="button button--secondary" href="#contact" data-contact-open>お問い合わせ</a>
+      <a class="button button--secondary" href={`${base}${CONTACT_PATH}`} data-contact-open>お問い合わせ</a>
     </div>
   </div>
 

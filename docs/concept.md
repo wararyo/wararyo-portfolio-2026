@@ -195,7 +195,7 @@ Figmaのデザイン案（[`home.png`](design/figma/home.png)、[`intro-1.png`](
 
 Profile / Aboutは設けない。人物像はヒーローの本文とCapabilitiesで伝える。
 
-**Contact**はモーダル（`<dialog>`）。メールアドレス（`contact@wararyo.com`）、Xへの案内、GitHubとXへのリンク。問い合わせはメールで受け、フォームは作らない。
+**Contact**はモーダル（`<dialog>`）。作品と同じく単体のページ（`/contact/`）も持ち、モーダルを開くとURLが変わる。メールアドレス（`contact@wararyo.com`）、Xへの案内、GitHubとXへのリンク。問い合わせはメールで受け、フォームは作らない。
 
 #### Work detail
 
