@@ -19,8 +19,6 @@ const href = `${base}${workPath(work)}`;
 const actions = card?.actions ?? [{ kind: 'work' as const, label: '詳しく見る' }];
 const titleId = `featured-${work.id}`;
 const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
-/** __visual の縦横比（幅÷高さ）。3Dモデルの設定にあればそれを使う */
-const visualAspect = model?.aspectRatio ?? 1;
 ---
 
 <article
@@ -29,7 +27,6 @@ const visualAspect = model?.aspectRatio ?? 1;
   data-featured={work.id}
   data-private-featured={isPrivateCard ? '' : undefined}
   data-featured-model={model ? JSON.stringify(model) : undefined}
-  style={`--featured-visual-aspect: ${visualAspect}`}
 >
   <div class="featured-card__visual" data-featured-visual aria-hidden={card?.image && card.imageAlt ? undefined : 'true'}>
     {card?.image && <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960, 1440]} sizes="(min-width: 833px) 48vw, 80vw" />}
@@ -86,7 +83,8 @@ const visualAspect = model?.aspectRatio ?? 1;
     top: 50%;
     left: -22%;
     width: 64%;
-    aspect-ratio: var(--featured-visual-aspect);
+    /* 正方形に固定する。レンダリング画像も 1:1 で用意する（2026-12-10） */
+    aspect-ratio: 1;
     translate: 0 -50%;
     pointer-events: none;
   }

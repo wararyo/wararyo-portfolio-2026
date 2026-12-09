@@ -16,7 +16,7 @@ const card = { description: ['紹介文'], actions: [{ kind: 'work', label: '詳
 describe('Featured のスキーマの model', () => {
   it('src だけで通り、既定の値が入る', () => {
     const r = schema.parse({ ...card, model: { src: './model.glb' } });
-    expect(r.model).toEqual({ src: './model.glb', rotation: [0, 0, 0], pointerTilt: 3.4, zoom: 0.7, fov: 30, pan: 0, tilt: 0, aspectRatio: 1.5 });
+    expect(r.model).toEqual({ src: './model.glb', rotation: [0, 0, 0], pointerTilt: 3.4, zoom: 0.7, fov: 30, pan: 0, tilt: 0 });
   });
 
   it('知らない項目、.glb でないファイル、知らない preset は失敗する', () => {
@@ -26,8 +26,9 @@ describe('Featured のスキーマの model', () => {
     expect(schema.safeParse({ ...card, model: { src: './model.glb', rotation: [0, 0] } }).success).toBe(false);
     expect(schema.safeParse({ ...card, model: { src: './model.glb', zoom: 0 } }).success).toBe(false);
     expect(schema.safeParse({ ...card, model: { src: './model.glb', fov: 150 } }).success).toBe(false);
-    // 箱を広げる倍率（canvasScale）は、2026-12-10 に __visual で箱を決める形にして廃止した
+    // 箱を広げる倍率（canvasScale）と箱の縦横比（aspectRatio）は、2026-12-10 に廃止した（箱は __visual で決め、1:1 に固定）
     expect(schema.safeParse({ ...card, model: { src: './model.glb', canvasScale: 1 } }).success).toBe(false);
+    expect(schema.safeParse({ ...card, model: { src: './model.glb', aspectRatio: 1 } }).success).toBe(false);
     expect(schema.safeParse({ ...card, model: { src: './model.glb', tilt: 90 } }).success).toBe(false);
   });
 
@@ -49,7 +50,7 @@ describe('3Dモデルのファイルの解決', () => {
     expect(resolveFeaturedModelPath('a', '..\\b\\m.glb')).toBeNull();
   });
 
-  const model = { src: './m.glb', rotation: [1, 2, 3] as [number, number, number], pointerTilt: 2, zoom: 1, fov: 40, pan: 5, tilt: -3, aspectRatio: 2 };
+  const model = { src: './m.glb', rotation: [1, 2, 3] as [number, number, number], pointerTilt: 2, zoom: 1, fov: 40, pan: 5, tilt: -3 };
   const urls = { '/src/featured/a/m.glb': '/_astro/m.HASH.glb' };
 
   it('カードに渡す設定を作る', () => {
@@ -62,7 +63,6 @@ describe('3Dモデルのファイルの解決', () => {
       fov: 40,
       pan: 5,
       tilt: -3,
-      aspectRatio: 2,
     });
     expect(featuredModelConfig('a', undefined, { isPrivateCard: false, urls })).toBeUndefined();
   });
@@ -77,7 +77,7 @@ describe('3Dモデルのファイルの解決', () => {
 });
 
 describe('data 属性の設定の読み取り', () => {
-  const valid = { url: '/m.glb', rotation: [1, 2, 3], pointerTilt: 3, zoom: 0.7, fov: 30, pan: 0, tilt: 0, aspectRatio: 1.5 };
+  const valid = { url: '/m.glb', rotation: [1, 2, 3], pointerTilt: 3, zoom: 0.7, fov: 30, pan: 0, tilt: 0 };
 
   it('正しい形なら読める', () => {
     expect(parseFeaturedModelConfig(JSON.stringify({ ...valid, preset: 'capsulechord' }))).toEqual({

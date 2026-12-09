@@ -73,8 +73,6 @@ export const featuredModelSchema = z.strictObject({
   pan: z.number().min(-60).max(60).default(0),
   /** カメラの上下の首振り（度）。正で上を向き、モデルは canvas の下へ寄る */
   tilt: z.number().min(-60).max(60).default(0),
-  /** カードからはみ出す箱（画像と canvas）の縦横比（幅÷高さ） */
-  aspectRatio: z.number().positive().default(1.5),
 });
 
 /** Featured の紹介文とボタン（差分整理D28）。作品名とひとことの説明は作品の frontmatter から読む */
@@ -91,7 +89,7 @@ export function makeFeaturedSchema<I extends z.ZodType>(image: () => I) {
         ]),
       )
       .min(1),
-    /** カードからはみ出させる、背景を透過したレンダリング画像。なければ作品の eyecatch をカードの中に置く */
+    /** カードからはみ出す正方形の箱に置く、背景を透過した画像（1:1 で用意する）。3Dモデルがあれば、WebGL が使えないときのフォールバックになる */
     image: image().optional(),
     imageAlt: z.string().default(''),
   });

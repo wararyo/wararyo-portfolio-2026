@@ -54,6 +54,5 @@ export function featuredModelConfig(
     fov: model.fov,
     pan: model.pan,
     tilt: model.tilt,
-    aspectRatio: model.aspectRatio,
   };
 }

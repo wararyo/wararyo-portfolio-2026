@@ -19,8 +19,6 @@ export interface FeaturedModelConfig {
   pan: number;
   /** カメラの上下の首振り（度。正で上を向く） */
   tilt: number;
-  /** カードからはみ出す箱の縦横比（幅÷高さ） */
-  aspectRatio: number;
 }
 
 /** カードに付ける data 属性の名前 */
@@ -42,8 +40,8 @@ export function parseFeaturedModelConfig(json: string | undefined): FeaturedMode
   if (typeof c.url !== 'string' || !c.url) return null;
   if (c.preset !== undefined && c.preset !== 'capsulechord') return null;
   if (!Array.isArray(c.rotation) || c.rotation.length !== 3 || !c.rotation.every(isNumber)) return null;
-  if (!isNumber(c.pointerTilt) || !isNumber(c.zoom) || !isNumber(c.fov) || !isNumber(c.pan) || !isNumber(c.tilt) || !isNumber(c.aspectRatio)) return null;
-  if (c.zoom <= 0 || c.aspectRatio <= 0 || c.fov <= 0 || c.fov >= 180) return null;
+  if (!isNumber(c.pointerTilt) || !isNumber(c.zoom) || !isNumber(c.fov) || !isNumber(c.pan) || !isNumber(c.tilt)) return null;
+  if (c.zoom <= 0 || c.fov <= 0 || c.fov >= 180) return null;
   return {
     url: c.url,
     preset: c.preset,
@@ -53,6 +51,5 @@ export function parseFeaturedModelConfig(json: string | undefined): FeaturedMode
     fov: c.fov,
     pan: c.pan,
     tilt: c.tilt,
-    aspectRatio: c.aspectRatio,
   };
 }
