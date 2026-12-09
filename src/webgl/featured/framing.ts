@@ -39,14 +39,6 @@ export function placeCamera(maxDimension: number, zoom: number, fovDeg: number):
 export const degToRad = (deg: number) => (deg * Math.PI) / 180;
 
 /**
- * canvas の箱を canvasScale 倍に広げたときの画角（度）。カメラの位置はそのままで、広げた分だけ広く写すので、
- * モデルの画面上の大きさとパースは変わらない。
- */
-export function scaledFov(fovDeg: number, canvasScale: number): number {
-  return (2 * Math.atan(canvasScale * Math.tan(degToRad(fovDeg) / 2)) * 180) / Math.PI;
-}
-
-/**
  * ポインターの位置から、モデルの目標の向き（ラジアン。X・Y・Z）を求める。
  * 右へ動かすと Z、下へ動かすと X の回りに、それぞれ最大 tiltDeg まで傾ける。
  * @param rotationDeg 静止しているときの向き（度）

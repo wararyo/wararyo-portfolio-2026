@@ -53,7 +53,7 @@ function whenHeroIntroDone(callback: () => void) {
 const heroFellBack = () => document.querySelector<HTMLElement>('[data-backdrop]')?.dataset.webgl === 'fallback';
 
 function bootCard(card: HTMLElement, reducedMotion: MediaQueryList) {
-  const box = card.querySelector<HTMLElement>('[data-featured-model-box]');
+  const box = card.querySelector<HTMLElement>('[data-featured-visual]');
   const config = parseFeaturedModelConfig(card.dataset.featuredModel);
   if (!box || !config) return;
 

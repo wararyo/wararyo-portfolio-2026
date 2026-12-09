@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { makeFeaturedSchema } from '../../src/lib/content/schema.ts';
 import { featuredModelConfig, resolveFeaturedModelPath } from '../../src/lib/featured-model.ts';
 import { aimCamera } from '../../src/webgl/featured/camera-aim.ts';
-import { CANVAS_BASE_SCALE, parseFeaturedModelConfig } from '../../src/webgl/featured/config.ts';
-import { degToRad, placeCamera, POINTER_FOLLOW_RATE, scaledFov, targetRotation } from '../../src/webgl/featured/framing.ts';
+import { parseFeaturedModelConfig } from '../../src/webgl/featured/config.ts';
+import { degToRad, placeCamera, POINTER_FOLLOW_RATE, targetRotation } from '../../src/webgl/featured/framing.ts';
 import { screenFlash, SCREEN_FLASH } from '../../src/webgl/featured/presets/capsulechord/screen-flash.ts';
 
 // 単体テストでは、画像の項目を文字列として扱う
@@ -15,7 +15,7 @@ const card = { description: ['紹介文'], actions: [{ kind: 'work', label: '詳
 describe('Featured のスキーマの model', () => {
   it('src だけで通り、既定の値が入る', () => {
     const r = schema.parse({ ...card, model: { src: './model.glb' } });
-    expect(r.model).toEqual({ src: './model.glb', rotation: [0, 0, 0], pointerTilt: 3.4, zoom: 0.7, fov: 30, pan: 0, tilt: 0, aspectRatio: 1.5, canvasScale: 1 });
+    expect(r.model).toEqual({ src: './model.glb', rotation: [0, 0, 0], pointerTilt: 3.4, zoom: 0.7, fov: 30, pan: 0, tilt: 0, aspectRatio: 1.5 });
   });
 
   it('知らない項目、.glb でないファイル、知らない preset は失敗する', () => {
@@ -25,7 +25,8 @@ describe('Featured のスキーマの model', () => {
     expect(schema.safeParse({ ...card, model: { src: './model.glb', rotation: [0, 0] } }).success).toBe(false);
     expect(schema.safeParse({ ...card, model: { src: './model.glb', zoom: 0 } }).success).toBe(false);
     expect(schema.safeParse({ ...card, model: { src: './model.glb', fov: 150 } }).success).toBe(false);
-    expect(schema.safeParse({ ...card, model: { src: './model.glb', canvasScale: 0.4 } }).success).toBe(false);
+    // 箱を広げる倍率（canvasScale）は、2026-12-10 に __visual で箱を決める形にして廃止した
+    expect(schema.safeParse({ ...card, model: { src: './model.glb', canvasScale: 1 } }).success).toBe(false);
     expect(schema.safeParse({ ...card, model: { src: './model.glb', tilt: 90 } }).success).toBe(false);
   });
 
@@ -47,7 +48,7 @@ describe('3Dモデルのファイルの解決', () => {
     expect(resolveFeaturedModelPath('a', '..\\b\\m.glb')).toBeNull();
   });
 
-  const model = { src: './m.glb', rotation: [1, 2, 3] as [number, number, number], pointerTilt: 2, zoom: 1, fov: 40, pan: 5, tilt: -3, aspectRatio: 2, canvasScale: 1.5 };
+  const model = { src: './m.glb', rotation: [1, 2, 3] as [number, number, number], pointerTilt: 2, zoom: 1, fov: 40, pan: 5, tilt: -3, aspectRatio: 2 };
   const urls = { '/src/featured/a/m.glb': '/_astro/m.HASH.glb' };
 
   it('カードに渡す設定を作る', () => {
@@ -61,8 +62,6 @@ describe('3Dモデルのファイルの解決', () => {
       pan: 5,
       tilt: -3,
       aspectRatio: 2,
-      // YAML の値に、標準の箱の倍率を掛ける
-      canvasScale: 1.5 * CANVAS_BASE_SCALE,
     });
     expect(featuredModelConfig('a', undefined, { isPrivateCard: false, urls })).toBeUndefined();
   });
@@ -77,7 +76,7 @@ describe('3Dモデルのファイルの解決', () => {
 });
 
 describe('data 属性の設定の読み取り', () => {
-  const valid = { url: '/m.glb', rotation: [1, 2, 3], pointerTilt: 3, zoom: 0.7, fov: 30, pan: 0, tilt: 0, aspectRatio: 1.5, canvasScale: 1 };
+  const valid = { url: '/m.glb', rotation: [1, 2, 3], pointerTilt: 3, zoom: 0.7, fov: 30, pan: 0, tilt: 0, aspectRatio: 1.5 };
 
   it('正しい形なら読める', () => {
     expect(parseFeaturedModelConfig(JSON.stringify({ ...valid, preset: 'capsulechord' }))).toEqual({
@@ -93,7 +92,6 @@ describe('data 属性の設定の読み取り', () => {
     expect(parseFeaturedModelConfig(JSON.stringify({ ...valid, rotation: [1, 2] }))).toBeNull();
     expect(parseFeaturedModelConfig(JSON.stringify({ ...valid, zoom: 0 }))).toBeNull();
     expect(parseFeaturedModelConfig(JSON.stringify({ ...valid, fov: 0 }))).toBeNull();
-    expect(parseFeaturedModelConfig(JSON.stringify({ ...valid, canvasScale: 0 }))).toBeNull();
     expect(parseFeaturedModelConfig(JSON.stringify({ ...valid, pan: '1' }))).toBeNull();
     expect(parseFeaturedModelConfig(JSON.stringify({ ...valid, preset: 'other' }))).toBeNull();
   });
@@ -118,12 +116,6 @@ describe('3Dモデルの写し方', () => {
     expect(wide.position[1] / narrow.position[1]).toBeCloseTo(ratio);
     // 写る大きさは 距離 × tan(画角 / 2) に反比例する
     expect(wide.position[2] * Math.tan(degToRad(30))).toBeCloseTo(narrow.position[2] * Math.tan(degToRad(15)));
-  });
-
-  it('canvas の箱を広げても、モデルの画面上の大きさは変わらない', () => {
-    expect(scaledFov(40, 1)).toBeCloseTo(40);
-    // 写る大きさ（箱の高さに対する比）は tan(画角 / 2) に反比例する。箱を s 倍にしたら tan も s 倍になればよい
-    expect(Math.tan(degToRad(scaledFov(40, 1.6)) / 2)).toBeCloseTo(1.6 * Math.tan(degToRad(20)));
   });
 
   it('pan・tilt でカメラを首振りさせると、モデルの中心が canvas の中で動く', () => {

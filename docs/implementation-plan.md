@@ -251,7 +251,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 
 - **画像は `src/assets/` に置き、`astro:assets`で最適化する。** `public/`に置いたファイルは最適化されず、そのまま出力される。ヒーローの静止画とgodrayは、元のPNGを`src/assets/hero/`に置いた。
 - **Contactは単体のページ`/contact/`を持つ（2026-12-07に変更）。** Homeでは`<dialog>`のモーダルで開き、`pushState`でURLを`/contact/`に変える。再読み込みや直接のアクセス、JSがないときは単体のページを表示する。中身は`ContactContent.astro`にまとめ、両方で使う。そのため、フッターは設けない（U6、Figmaのデザイン案どおり）。当初は`#contact`へのリンクと`:target`で見せていたが、URLで直接開けるように改めた。古いURL`/#contact`との互換は持たない。
-- **Featuredの紹介文とボタンは、作品ごとのYAMLに書く。** Publicは`src/featured/<slug>/featured.yaml`、Privateはコンテンツのリポジトリの`private-featured/<slug>/featured.yaml`（同じ形）。背景を透過したレンダリング画像（`image`）がまだない作品は、作品の`eyecatch`をカードの中に置く。
+- **Featuredの紹介文とボタンは、作品ごとのYAMLに書く。** Publicは`src/featured/<slug>/featured.yaml`、Privateはコンテンツのリポジトリの`private-featured/<slug>/featured.yaml`（同じ形）。背景を透過したレンダリング画像（`image`）は、カードからはみ出す箱（`.featured-card__visual`）に置く。~~まだない作品は、作品の`eyecatch`をカードの中に置く~~ → 2026-12-10に廃止。レンダリング画像も3Dモデルもない作品では、箱は空になる。
 - **公開先に載せない作品は、コンテンツの読み込みの段階で取り除く**（`src/lib/content/audience-loader.ts`）。ページに出していなくても、コレクションに入っている作品の画像はAstroが出力に書き出すため。Phase 1の時点では、限定公開と下書きの作品の元画像がPublicの出力に入っていた（公開前に、強化した検査で見つけて直した）。
 - **ビルド後の検査に、画像の漏れの確認を足した。** 載せない作品・PrivateのFeaturedのファイルと中身が同じファイルがないか、Privateだけの内容が使う画像（元の画像が同じもの）がPublicにないか。
 - Archiveの発表時期の区切りは、Figmaのデザイン案のとおり固定（〜2015年、2016〜2019年、2020年〜）。検索は、全角・半角、大文字・小文字、カタカナ・ひらがなを区別しない。
@@ -313,19 +313,20 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 3-4で決めたこと:
 
 - **CapsuleChordのWebサイトの3D表示を移した。** モデル（Dracoで圧縮した`.glb`、288KB）はそのまま使う。ライティング（`RoomEnvironment`の環境、平行光源2つと半球光、影、ACESのトーンマッピング）、カメラ（画角30°、モデルの大きさから距離を決める）、ボタンの光、画面（画面の画像、和音名「C」、拍に合わせて光る枠）も同じにした。ボタンを押す操作と音は移さない。
-- **canvasの中でのモデルの位置は、カメラの首振り（`pan`・`tilt`）で動かす**（2026-12-09、wararyoの要望）。カメラの位置はそのままで向きだけを変えるので、モデルが中心から外れるほど、わずかに写り方が変わる。モデルの見える範囲の中心をcanvasの中心に合わせれば、`canvasScale`を小さくできる。
-- **canvasの箱の大きさは`canvasScale`で広げる。** 中心を変えずに箱を広げ、その分だけ画角を広げて写すので、モデルの画面上の大きさ・パース・位置は変わらない。モデルが箱からはみ出して切れるときに大きくし、余白が多ければ小さくする。`canvasScale: 1`の箱は、レンダリング画像の箱の1.2倍（`CANVAS_BASE_SCALE`）にした（2026-12-10、wararyoの判断。レンダリング画像の箱のままでは小さく、CapsuleChordもMameJogも収まらないため）。ボタンの光の半径も、広げた分を割り戻す。
+- **canvasの中でのモデルの位置は、カメラの首振り（`pan`・`tilt`）で動かす**（2026-12-09、wararyoの要望）。カメラの位置はそのままで向きだけを変えるので、モデルが中心から外れるほど、わずかに写り方が変わる。
+- **画像とcanvasの箱は`.featured-card__visual`そのものにする**（2026-12-10、wararyoの判断）。箱はカードの幅に対する割合で絶対配置し（左端-22%、幅64%、縦はカードの中央。1440pxの画面で約684px）、画面の幅に合わせて伸び縮みさせる。画像とcanvasは箱を埋めて重ねるだけにする。本文はグリッドの右の列に置き、左の列は箱のための空きにする。幅832px以下の1列の画面では、箱を本文の上の流れに戻す（モバイルのデザインはPhase 4）。モデルの写り方は、この箱に対する`fov`・`zoom`・`pan`・`tilt`だけで決まる。モデルが収まらないときは`zoom`を大きくする。
+  - これに合わせて、箱を広げる倍率（`canvasScale`）と、画角を広げて補う仕組みは廃止した（2026-12-09に足し、2026-12-10に廃止）。CapsuleChordの値は、見え方がほぼ変わらないよう換算した（`zoom` 0.8 → 0.96、`fov` 40 → 47。カメラの見下ろす角度がわずかに変わる）。
 - **スキーマ（`src/lib/content/schema.ts`）を変えたときは、開発サーバーを起動し直す。** 起動したままでは、新しい項目がYAMLから読み込まれない。また、`npm run build`と`astro check`は開発サーバーと`.astro/`のキャッシュを共有するので、開発サーバーと違う`CONTENT_DIR`で動かすと、開発サーバーの画像の読み込みが壊れる（`LocalImageUsedWrongly`）。そのときは開発サーバーを止め、`.astro/`を消して起動し直す。
 - **パースの強さは画角（`fov`）で変える。** 画角を広げると、見る向きと写る大きさを保ったままカメラが近づく。30°で元の実装と同じ構図になる。CapsuleChordは50°にした（2026-12-09、wararyoの要望）。
 - **動きはマウスに合わせて傾けるだけ**（D39）。追従はフレームレートに依存しない形（`followFactor`）にした。
-- **canvasはカードごとに持つ**（D40。3-2までの暫定）。canvasはカードの中の、レンダリング画像と同じ箱（`.featured-card__model`）に重ね、初回の描画が済んだら画像から切り替える。起動は`scripts/featured-webgl-boot.ts`、入口は`webgl/featured/start-featured.ts`、描画は`webgl/featured/ModelView.ts`（`StageView`）。止める条件の配線は、ヒーローと共通の`scripts/webgl-pause.ts`にまとめた。
+- **canvasはカードごとに持つ**（D40。3-2までの暫定）。canvasはカードからはみ出す箱（`.featured-card__visual`）に入れ、初回の描画が済んだら画像から切り替える。起動は`scripts/featured-webgl-boot.ts`、入口は`webgl/featured/start-featured.ts`、描画は`webgl/featured/ModelView.ts`（`StageView`）。止める条件の配線は、ヒーローと共通の`scripts/webgl-pause.ts`にまとめた。
 - **読み込みの時期:** ヒーローの導入が終わり、カードが画面の下端から200px以内に近づいてから。ヒーローが静止画に戻っていれば（遅い端末、WebGLが使えない）、Featuredも始めない。品質の自動切り替えは、Featuredでも描き始めてから測る。
-- **作品ごとの値は`featured.yaml`の`model`に書く**（`src`、`preset`、`rotation`（度）、`pointerTilt`（度）、`zoom`、`fov`（画角。度）、`pan`・`tilt`（カメラの首振り。度）、`aspectRatio`、`canvasScale`）。CapsuleChord固有の材質と画面は、`preset: capsulechord`で選ぶコードの部品（`webgl/featured/presets/capsulechord/`）にした。角度の調整は、YAMLを書き換えて保存すると開発サーバーが再読み込みするので、専用の調整ツールは作らない（2026-12-09、wararyoの判断）。導入を飛ばすには`/?intro=0#featured`を開く。
+- **作品ごとの値は`featured.yaml`の`model`に書く**（`src`、`preset`、`rotation`（度）、`pointerTilt`（度）、`zoom`、`fov`（画角。度）、`pan`・`tilt`（カメラの首振り。度）、`aspectRatio`（箱の縦横比））。CapsuleChord固有の材質と画面は、`preset: capsulechord`で選ぶコードの部品（`webgl/featured/presets/capsulechord/`）にした。角度の調整は、YAMLを書き換えて保存すると開発サーバーが再読み込みするので、専用の調整ツールは作らない（2026-12-09、wararyoの判断）。導入を飛ばすには`/?intro=0#featured`を開く。
 - **モデルの置き場所:** 3.1の構成の`public/models/`ではなく、YAMLと同じ`src/featured/<slug>/`に置き、`import.meta.glob`の`?url`でハッシュ付きの`/_astro/`のURLにする（長くキャッシュできる）。見つからなければビルドを止める。
 - **Dracoのデコーダー**は、threeに入っているglTF用のもの（`examples/jsm/libs/draco/gltf/`）を`?url`で配信する。threeの`DRACOLoader`が既定で参照する別のデコーダー（約1MB）も出力に書き出されるが、読み込まれることはない。
 - **PrivateのFeaturedのモデルは、まだ扱わない。** Privateのカードに`model`があれば、ビルドを止める。載せるときに、`CONTENT_DIR`からの読み込みとビルド後の検査の強化を合わせて計画する。
 - ビルド後の検査で、`data-featured-model`のモデルのURLが実在することも確かめる。
-- E2Eでは、`fixtures/`の`sample-product`のカードに、presetなしでCapsuleChordのモデルを借りて付けている。
+- E2Eでは、`fixtures/`の`sample-product`のカードに、presetなしでCapsuleChordのモデルを借りて付けている。画像との切り替えを確かめるため、テスト用の図形のレンダリング画像（`src/featured/sample-product/render.png`）も付けている。
 
 残っていること:
 

@@ -1,9 +1,9 @@
 ---
 // Featured の汎用のカード（実装計画2-4、差分整理D10・D28）。Public・Private の Featured を同じカードで描く。
-// 左側には、背景を透過したレンダリング画像をカードからはみ出させて置く。
-// レンダリング画像がまだない作品は、作品の eyecatch をカードの中に置く。
-// 3Dモデル（実装計画3-4）がある作品は、WebGL の準備ができたら、同じ場所の canvas に切り替える
-// （featured-webgl-boot.ts。状態はカードの data-featured-webgl に出る）。
+// 左側の __visual（カードからはみ出す箱）に、背景を透過したレンダリング画像を置く。
+// 3Dモデル（実装計画3-4）がある作品は、WebGL の準備ができたら、同じ箱の canvas に切り替える
+// （featured-webgl-boot.ts が __visual に canvas を足す。状態はカードの data-featured-webgl に出る）。
+// 箱の位置と大きさは __visual で決め、画像と canvas は箱を埋めるだけにする（2026-12-10）。
 import { Image } from 'astro:assets';
 import Icon from '../common/Icon.astro';
 import { featuredModelConfig } from '../../lib/featured-model.ts';
@@ -19,25 +19,20 @@ const href = `${base}${workPath(work)}`;
 const actions = card?.actions ?? [{ kind: 'work' as const, label: '詳しく見る' }];
 const titleId = `featured-${work.id}`;
 const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
+/** __visual の縦横比（幅÷高さ）。3Dモデルの設定にあればそれを使う */
+const visualAspect = model?.aspectRatio ?? 1;
 ---
 
 <article
-  class:list={['featured-card', { 'featured-card--render': !!card?.image, 'featured-card--model': !!model }]}
+  class="featured-card"
   aria-labelledby={titleId}
   data-featured={work.id}
   data-private-featured={isPrivateCard ? '' : undefined}
   data-featured-model={model ? JSON.stringify(model) : undefined}
-  style={model ? `--featured-model-aspect: ${model.aspectRatio}; --featured-model-scale: ${model.canvasScale}` : undefined}
+  style={`--featured-visual-aspect: ${visualAspect}`}
 >
-  <div class="featured-card__visual">
-    {
-      card?.image ? (
-        <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960]} sizes="(min-width: 1152px) 576px, 60vw" />
-      ) : (
-        <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[480, 720, 960]} sizes="(min-width: 1152px) 480px, 60vw" />
-      )
-    }
-    {model && <div class="featured-card__model" data-featured-model-box aria-hidden="true" />}
+  <div class="featured-card__visual" data-featured-visual aria-hidden={card?.image && card.imageAlt ? undefined : 'true'}>
+    {card?.image && <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960, 1440]} sizes="(min-width: 833px) 48vw, 80vw" />}
   </div>
   <div class="featured-card__body">
     <h3 class="featured-card__title" id={titleId}>{work.data.title}</h3>
@@ -82,75 +77,50 @@ const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
     background: var(--color-surface);
   }
 
-  .featured-card__visual :global(img) {
-    width: calc(100% - 40px);
-    margin-inline-start: 40px;
-    border-radius: var(--radius-card);
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-  }
-
-  /* レンダリング画像はカードの左へはみ出させる */
-  .featured-card--render .featured-card__visual {
-    align-self: stretch;
-    position: relative;
-  }
-
-  .featured-card--render .featured-card__visual :global(img) {
-    position: absolute;
-    top: 50%;
-    right: -4%;
-    width: 150%;
-    max-width: none;
-    margin: 0;
-    aspect-ratio: auto;
-    border-radius: 0;
-    translate: 0 -50%;
-  }
-
   /*
-   * 3Dモデルの canvas の箱。レンダリング画像と同じ場所（幅150%、右端を4%はみ出す）を基準に、決まった縦横比で置く。
-   * --featured-model-scale 倍に、中心を変えずに広げる（モデルの写り方は変わらない。ModelView.ts）
+   * カードからはみ出す箱。位置と大きさはカードの幅に対する割合で決め、画面の幅に合わせて伸び縮みさせる
+   * （2026-12-10。1440px の画面で約 687px。3Dモデルの canvas の位置と大きさの基準）
    */
-  .featured-card--model .featured-card__visual {
-    position: relative;
-  }
-
-  .featured-card--render.featured-card--model .featured-card__visual {
-    align-self: stretch;
-  }
-
-  .featured-card__model {
+  .featured-card__visual {
     position: absolute;
     top: 50%;
-    left: calc(29% - 75% * var(--featured-model-scale));
-    width: calc(150% * var(--featured-model-scale));
-    aspect-ratio: var(--featured-model-aspect);
+    left: -22%;
+    width: 64%;
+    aspect-ratio: var(--featured-visual-aspect);
     translate: 0 -50%;
     pointer-events: none;
-    opacity: 0;
+  }
+
+  /* 画像と canvas は箱を埋めるだけ。重ねて切り替える */
+  .featured-card__visual :global(img),
+  .featured-card__visual :global(canvas) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
     transition: opacity 0.6s ease;
+  }
+
+  .featured-card__visual :global(canvas) {
+    opacity: 0;
     /* CapsuleChord の Web サイトの3D表示と同じ、モデルの影 */
     filter: drop-shadow(12px 16px 4px rgb(64 108 127 / 0.2)) drop-shadow(0 62px 54px rgb(36 116 131 / 0.18));
   }
 
-  .featured-card__model :global(canvas) {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .featured-card--model .featured-card__visual :global(img) {
-    transition: opacity 0.6s ease;
-  }
-
   /* 初回の描画が済んだら、画像から canvas に切り替える */
-  .featured-card[data-featured-webgl='ready'] .featured-card__model {
+  .featured-card[data-featured-webgl='ready'] .featured-card__visual :global(canvas) {
     opacity: 1;
   }
 
   .featured-card[data-featured-webgl='ready'] .featured-card__visual :global(img) {
     opacity: 0;
+  }
+
+  /* 本文は右の列。左の列は __visual のための空き */
+  .featured-card__body {
+    grid-column: 2;
   }
 
   .featured-card__body {
@@ -186,26 +156,18 @@ const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
       margin-inline-start: 0;
     }
 
-    .featured-card__visual :global(img) {
-      width: calc(100% - 48px);
-      margin: 24px 24px 0;
-    }
-
-    .featured-card--render .featured-card__visual {
-      min-height: 256px;
-    }
-
-    .featured-card--render .featured-card__visual :global(img) {
-      right: auto;
-      left: 50%;
+    /* 1列の画面では、箱を本文の上の流れに戻す（モバイルのデザインは Phase 4） */
+    .featured-card__visual {
+      position: relative;
+      top: auto;
+      left: auto;
       width: 80%;
-      translate: -50% -50%;
+      margin: 24px auto 0;
+      translate: none;
     }
 
-    .featured-card__model {
-      left: 50%;
-      width: calc(80% * var(--featured-model-scale));
-      translate: -50% -50%;
+    .featured-card__body {
+      grid-column: auto;
     }
 
     .featured-card__body {

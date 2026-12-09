@@ -4,7 +4,7 @@
 
 import { posix } from 'node:path';
 import type { z } from 'astro/zod';
-import { CANVAS_BASE_SCALE, type FeaturedModelConfig } from '../webgl/featured/config.ts';
+import type { FeaturedModelConfig } from '../webgl/featured/config.ts';
 import type { featuredModelSchema } from './content/schema.ts';
 
 type FeaturedModelData = z.infer<typeof featuredModelSchema>;
@@ -55,6 +55,5 @@ export function featuredModelConfig(
     pan: model.pan,
     tilt: model.tilt,
     aspectRatio: model.aspectRatio,
-    canvasScale: model.canvasScale * CANVAS_BASE_SCALE,
   };
 }

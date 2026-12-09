@@ -16,11 +16,8 @@ const GLOW_COLOR = 0xffffff;
 const isButtonMesh = (mesh: THREE.Mesh) => /^Silicone[LR][1-9]$/.test(mesh.name);
 
 export interface ButtonGlow {
-  /**
-   * 毎フレーム、描く前に呼ぶ（ボタンの中心を画面に投影し直す）
-   * @param canvasScale canvas の箱を広げた倍率（光の半径を、モデルの大きさに合わせたままにする）
-   */
-  update(camera: THREE.Camera, renderer: THREE.WebGLRenderer, canvasScale: number): void;
+  /** 毎フレーム、描く前に呼ぶ（ボタンの中心を画面に投影し直す） */
+  update(camera: THREE.Camera, renderer: THREE.WebGLRenderer): void;
 }
 
 function createButtonMaterial(source: THREE.MeshStandardMaterial, mesh: THREE.Mesh): { material: THREE.Material; glow: ButtonGlow } {
@@ -102,14 +99,14 @@ function createButtonMaterial(source: THREE.MeshStandardMaterial, mesh: THREE.Me
   material.customProgramCacheKey = () => 'featured-capsulechord-button-glow-v1';
 
   const glow: ButtonGlow = {
-    update(camera, renderer, canvasScale) {
+    update(camera, renderer) {
       projected.copy(localCenter);
       mesh.localToWorld(projected);
       projected.project(camera);
       // rendererを共有するとき（実装計画3-2）は、viewport の左下の位置を足す
       renderer.getDrawingBufferSize(bufferSize);
       uniforms.uGlowCenterPx.value.set((projected.x * 0.5 + 0.5) * bufferSize.x, (projected.y * 0.5 + 0.5) * bufferSize.y);
-      uniforms.uGlowRadiusPx.value = (Math.min(bufferSize.x, bufferSize.y) * GLOW_RADIUS_RATIO) / canvasScale;
+      uniforms.uGlowRadiusPx.value = Math.min(bufferSize.x, bufferSize.y) * GLOW_RADIUS_RATIO;
     },
   };
   return { material, glow };

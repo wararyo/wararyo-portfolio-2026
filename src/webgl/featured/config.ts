@@ -19,20 +19,9 @@ export interface FeaturedModelConfig {
   pan: number;
   /** カメラの上下の首振り（度。正で上を向く） */
   tilt: number;
-  /** canvas の箱の縦横比（幅÷高さ） */
+  /** カードからはみ出す箱の縦横比（幅÷高さ） */
   aspectRatio: number;
-  /**
-   * canvas の箱を広げる倍率（モデルの写り方は変わらない）。YAML の値ではなく、
-   * レンダリング画像の箱（fov・zoom で構図を決める枠）に対する倍率（YAML の値 × CANVAS_BASE_SCALE）
-   */
-  canvasScale: number;
 }
-
-/**
- * YAML の canvasScale が 1 のときの、canvas の箱の大きさ（レンダリング画像の箱に対する倍率）。
- * レンダリング画像の箱のままでは、モデルを傾けたときに切れやすいので、標準で少し広く取る（2026-12-10）
- */
-export const CANVAS_BASE_SCALE = 1.2;
 
 /** カードに付ける data 属性の名前 */
 export const FEATURED_MODEL_ATTRIBUTE = 'data-featured-model';
@@ -53,8 +42,8 @@ export function parseFeaturedModelConfig(json: string | undefined): FeaturedMode
   if (typeof c.url !== 'string' || !c.url) return null;
   if (c.preset !== undefined && c.preset !== 'capsulechord') return null;
   if (!Array.isArray(c.rotation) || c.rotation.length !== 3 || !c.rotation.every(isNumber)) return null;
-  if (!isNumber(c.pointerTilt) || !isNumber(c.zoom) || !isNumber(c.fov) || !isNumber(c.pan) || !isNumber(c.tilt) || !isNumber(c.aspectRatio) || !isNumber(c.canvasScale)) return null;
-  if (c.zoom <= 0 || c.aspectRatio <= 0 || c.fov <= 0 || c.fov >= 180 || c.canvasScale <= 0) return null;
+  if (!isNumber(c.pointerTilt) || !isNumber(c.zoom) || !isNumber(c.fov) || !isNumber(c.pan) || !isNumber(c.tilt) || !isNumber(c.aspectRatio)) return null;
+  if (c.zoom <= 0 || c.aspectRatio <= 0 || c.fov <= 0 || c.fov >= 180) return null;
   return {
     url: c.url,
     preset: c.preset,
@@ -65,6 +54,5 @@ export function parseFeaturedModelConfig(json: string | undefined): FeaturedMode
     pan: c.pan,
     tilt: c.tilt,
     aspectRatio: c.aspectRatio,
-    canvasScale: c.canvasScale,
   };
 }

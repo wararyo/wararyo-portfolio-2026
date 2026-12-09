@@ -2,11 +2,13 @@ import { expect, type Page, test } from '@playwright/test';
 
 // Featured の3Dモデルの契約テスト（実装計画3-4、コンセプト8.12）。
 // SwiftShader で動かす（playwright.config.ts の chromium-webgl）。見た目や性能ではなく、切り替えと止める条件を確かめる。
-// fixtures の Public の Featured では、sample-product のカードに3Dモデルがある（src/featured/sample-product/featured.yaml）。
+// fixtures の Public の Featured では、sample-product のカードに3Dモデルとレンダリング画像がある
+// （src/featured/sample-product/featured.yaml）。
 
 const card = '[data-featured="sample-product"]';
-const canvas = `${card} [data-featured-model-box] canvas`;
-const image = `${card} .featured-card__visual img`;
+const visual = `${card} [data-featured-visual]`;
+const canvas = `${visual} canvas`;
+const image = `${visual} img`;
 
 /** requestAnimationFrame の時刻を 60fps として扱う（webgl.spec.ts と同じ。品質の判定で画像に戻らないように） */
 const fakeFrameInterval = (page: Page, intervalMs: number) =>
@@ -54,8 +56,11 @@ test.describe('Featured の3Dモデル', () => {
     await page.locator(card).scrollIntoViewIfNeeded();
     await expect(page.locator(card)).toHaveAttribute('data-featured-webgl', 'ready');
     await expect(page.locator(canvas)).toHaveCount(1);
-    await expect(page.locator(`${card} [data-featured-model-box]`)).toHaveCSS('opacity', '1');
+    await expect(page.locator(canvas)).toHaveCSS('opacity', '1');
     await expect(page.locator(image)).toHaveCSS('opacity', '0');
+    // canvas は __visual の箱を埋める
+    const [box, canvasBox] = await Promise.all([page.locator(visual).boundingBox(), page.locator(canvas).boundingBox()]);
+    expect(canvasBox).toEqual(box);
     expect(models).toHaveLength(1);
     expect(errors).toEqual([]);
   });

@@ -5,7 +5,7 @@ import { followFactor } from '../core/frame-clock.ts';
 import type { StageSize, StageView } from '../core/Stage.ts';
 import { aimCamera } from './camera-aim.ts';
 import type { FeaturedModelConfig } from './config.ts';
-import { placeCamera, POINTER_FOLLOW_RATE, scaledFov, targetRotation } from './framing.ts';
+import { placeCamera, POINTER_FOLLOW_RATE, targetRotation } from './framing.ts';
 import { applyCapsuleChordMaterials, type ButtonGlow } from './presets/capsulechord/materials.ts';
 import { CapsuleChordScreen, type ScreenAssets } from './presets/capsulechord/screen.ts';
 
@@ -45,8 +45,7 @@ export class ModelView implements StageView {
     const { renderer, model, config } = options;
     this.model = model;
     this.config = config;
-    // 位置は config.fov で決め、写す範囲は箱を広げた分だけ広げる（placeCamera、scaledFov）
-    this.camera = new THREE.PerspectiveCamera(scaledFov(config.fov, config.canvasScale), 1, 0.01, 100);
+    this.camera = new THREE.PerspectiveCamera(config.fov, 1, 0.01, 100);
 
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -123,7 +122,7 @@ export class ModelView implements StageView {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.setClearColor(0x000000, 0);
     this.scene.updateMatrixWorld();
-    for (const glow of this.glows) glow.update(this.camera, renderer, this.config.canvasScale);
+    for (const glow of this.glows) glow.update(this.camera, renderer);
     renderer.render(this.scene, this.camera);
     renderer.toneMapping = previousToneMapping;
   }

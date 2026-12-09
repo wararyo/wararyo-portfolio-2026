@@ -5,6 +5,8 @@ description:
 actions:
   - { label: 制作過程を見る, kind: work }
   - { label: 公式サイトへ移動, kind: external, href: "https://example.com/" }
+# 背景を透過したレンダリング画像（テスト用の図形）。WebGL が使えないときに見せる
+image: ./render.png
 # 汎用の経路（preset なし）を E2E で通すため、CapsuleChord のモデルを借りる
 model:
   src: ../capsulechord/CapsuleChord2.glb

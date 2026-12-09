@@ -73,14 +73,8 @@ export const featuredModelSchema = z.strictObject({
   pan: z.number().min(-60).max(60).default(0),
   /** カメラの上下の首振り（度）。正で上を向き、モデルは canvas の下へ寄る */
   tilt: z.number().min(-60).max(60).default(0),
-  /** canvas の箱の縦横比（幅÷高さ） */
+  /** カードからはみ出す箱（画像と canvas）の縦横比（幅÷高さ） */
   aspectRatio: z.number().positive().default(1.5),
-  /**
-   * canvas の箱を、中心を変えずに広げる倍率。モデルの写り方（大きさ、パース、位置）は変わらない。
-   * モデルが箱からはみ出して切れるときに大きくし、余白が多ければ小さくする。
-   * 1 で、レンダリング画像の箱の CANVAS_BASE_SCALE 倍（webgl/featured/config.ts）
-   */
-  canvasScale: z.number().min(0.5).max(4).default(1),
 });
 
 /** Featured の紹介文とボタン（差分整理D28）。作品名とひとことの説明は作品の frontmatter から読む */
