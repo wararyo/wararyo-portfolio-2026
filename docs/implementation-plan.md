@@ -318,7 +318,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
   - これに合わせて、箱を広げる倍率（`canvasScale`）と、画角を広げて補う仕組みは廃止した（2026-12-09に足し、2026-12-10に廃止）。CapsuleChordの値は、見え方がほぼ変わらないよう換算した（`zoom` 0.8 → 0.96、`fov` 40 → 47。カメラの見下ろす角度がわずかに変わる）。
 - **スキーマ（`src/lib/content/schema.ts`）を変えたときは、開発サーバーを起動し直す。** 起動したままでは、新しい項目がYAMLから読み込まれない。また、`npm run build`と`astro check`は開発サーバーと`.astro/`のキャッシュを共有するので、開発サーバーと違う`CONTENT_DIR`で動かすと、開発サーバーの画像の読み込みが壊れる（`LocalImageUsedWrongly`）。そのときは開発サーバーを止め、`.astro/`を消して起動し直す。
 - **パースの強さは画角（`fov`）で変える。** 画角を広げると、見る向きと写る大きさを保ったままカメラが近づく。30°で元の実装と同じ構図になる。CapsuleChordは50°にした（2026-12-09、wararyoの要望）。
-- **動きはマウスに合わせて傾けるだけ**（D39）。追従はフレームレートに依存しない形（`followFactor`）にした。
+- **動きはマウスに合わせて傾けるだけ**（D39）。追従はフレームレートに依存しない形（`followFactor`）にした。傾きは、静止の向き（`rotation`）にワールド座標の軸（X・Z）の回りで掛ける（2026-12-10、wararyoの要望。モデルのローカルの軸で回すと、静止の向きによってはマウスを動かした方向と傾く方向がずれるため。`webgl/featured/world-tilt.ts`）。
 - **canvasはカードごとに持つ**（D40。3-2までの暫定）。canvasはカードからはみ出す箱（`.featured-card__visual`）に入れ、初回の描画が済んだら画像から切り替える。起動は`scripts/featured-webgl-boot.ts`、入口は`webgl/featured/start-featured.ts`、描画は`webgl/featured/ModelView.ts`（`StageView`）。止める条件の配線は、ヒーローと共通の`scripts/webgl-pause.ts`にまとめた。
 - **読み込みの時期:** ヒーローの導入が終わり、カードが画面の下端から200px以内に近づいてから。ヒーローが静止画に戻っていれば（遅い端末、WebGLが使えない）、Featuredも始めない。品質の自動切り替えは、Featuredでも描き始めてから測る。
 - **作品ごとの値は`featured.yaml`の`model`に書く**（`src`、`preset`、`rotation`（度）、`pointerTilt`（度）、`zoom`、`fov`（画角。度）、`pan`・`tilt`（カメラの首振り。度）、`aspectRatio`（箱の縦横比））。CapsuleChord固有の材質と画面は、`preset: capsulechord`で選ぶコードの部品（`webgl/featured/presets/capsulechord/`）にした。角度の調整は、YAMLを書き換えて保存すると開発サーバーが再読み込みするので、専用の調整ツールは作らない（2026-12-09、wararyoの判断）。導入を飛ばすには`/?intro=0#featured`を開く。

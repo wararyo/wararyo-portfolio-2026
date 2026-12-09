@@ -5,9 +5,10 @@ import { followFactor } from '../core/frame-clock.ts';
 import type { StageSize, StageView } from '../core/Stage.ts';
 import { aimCamera } from './camera-aim.ts';
 import type { FeaturedModelConfig } from './config.ts';
-import { placeCamera, POINTER_FOLLOW_RATE, targetRotation } from './framing.ts';
+import { placeCamera, POINTER_FOLLOW_RATE, pointerTiltAngles } from './framing.ts';
 import { applyCapsuleChordMaterials, type ButtonGlow } from './presets/capsulechord/materials.ts';
 import { CapsuleChordScreen, type ScreenAssets } from './presets/capsulechord/screen.ts';
+import { composeWorldTilt, restQuaternion } from './world-tilt.ts';
 
 /*
  * Featured の3Dモデルを1つ描く View（実装計画3-4、差分整理D10）。
@@ -40,6 +41,10 @@ export class ModelView implements StageView {
   private readonly glows: ButtonGlow[] = [];
   private readonly screen: CapsuleChordScreen | null = null;
   private readonly pointer = { x: 0, y: 0 };
+  /** 静止の向き */
+  private readonly rest: THREE.Quaternion;
+  /** 今のマウスの傾き（ワールドの X・Z 軸の回り。ラジアン）。目標へ少しずつ近づける */
+  private readonly tilt = { x: 0, z: 0 };
 
   constructor(options: ModelViewOptions) {
     const { renderer, model, config } = options;
@@ -95,7 +100,8 @@ export class ModelView implements StageView {
     aimCamera(this.camera, config.pan, config.tilt);
     this.camera.updateProjectionMatrix();
 
-    this.pivot.rotation.set(...targetRotation(config.rotation, config.pointerTilt, this.pointer));
+    this.rest = restQuaternion(config.rotation);
+    this.pivot.quaternion.copy(this.rest);
   }
 
   /** ポインターの位置（画面の中央を 0、端を ±1。下が +y） */
@@ -110,10 +116,11 @@ export class ModelView implements StageView {
   }
 
   update(time: number, delta: number) {
-    const [x, y, z] = targetRotation(this.config.rotation, this.config.pointerTilt, this.pointer);
+    const target = pointerTiltAngles(this.config.pointerTilt, this.pointer);
     const k = followFactor(POINTER_FOLLOW_RATE, delta);
-    const rotation = this.pivot.rotation;
-    rotation.set(rotation.x + (x - rotation.x) * k, y, rotation.z + (z - rotation.z) * k);
+    this.tilt.x += (target.x - this.tilt.x) * k;
+    this.tilt.z += (target.z - this.tilt.z) * k;
+    composeWorldTilt(this.rest, this.tilt.x, this.tilt.z, this.pivot.quaternion);
     this.screen?.update(time);
   }
 

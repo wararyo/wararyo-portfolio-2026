@@ -5,7 +5,8 @@ import { makeFeaturedSchema } from '../../src/lib/content/schema.ts';
 import { featuredModelConfig, resolveFeaturedModelPath } from '../../src/lib/featured-model.ts';
 import { aimCamera } from '../../src/webgl/featured/camera-aim.ts';
 import { parseFeaturedModelConfig } from '../../src/webgl/featured/config.ts';
-import { degToRad, placeCamera, POINTER_FOLLOW_RATE, targetRotation } from '../../src/webgl/featured/framing.ts';
+import { degToRad, placeCamera, POINTER_FOLLOW_RATE, pointerTiltAngles } from '../../src/webgl/featured/framing.ts';
+import { composeWorldTilt, restQuaternion } from '../../src/webgl/featured/world-tilt.ts';
 import { screenFlash, SCREEN_FLASH } from '../../src/webgl/featured/presets/capsulechord/screen-flash.ts';
 
 // 単体テストでは、画像の項目を文字列として扱う
@@ -134,16 +135,26 @@ describe('3Dモデルの写し方', () => {
     expect(project(0, 5).y).toBeLessThan(-0.01);
   });
 
-  it('ポインターが中央なら静止の向き、端なら最大 tilt だけ傾ける', () => {
-    const rest = targetRotation([10, 20, 30], 5, { x: 0, y: 0 });
-    expect(rest[0]).toBeCloseTo(degToRad(10));
-    expect(rest[1]).toBeCloseTo(degToRad(20));
-    expect(rest[2]).toBeCloseTo(degToRad(30));
-    const corner = targetRotation([10, 20, 30], 5, { x: 1, y: 1 });
-    expect(corner[0]).toBeCloseTo(degToRad(15));
-    expect(corner[2]).toBeCloseTo(degToRad(25));
+  it('ポインターが中央なら傾けず、端なら最大 tilt だけ傾ける', () => {
+    const rest = pointerTiltAngles(5, { x: 0, y: 0 });
+    expect(rest.x).toBeCloseTo(0);
+    expect(rest.z).toBeCloseTo(0);
+    const corner = pointerTiltAngles(5, { x: 1, y: 1 });
+    expect(corner.x).toBeCloseTo(degToRad(5));
+    expect(corner.z).toBeCloseTo(degToRad(-5));
     // 画面の外へ出ても、それ以上は傾けない
-    expect(targetRotation([10, 20, 30], 5, { x: 3, y: -3 })).toEqual(targetRotation([10, 20, 30], 5, { x: 1, y: -1 }));
+    expect(pointerTiltAngles(5, { x: 3, y: -3 })).toEqual(pointerTiltAngles(5, { x: 1, y: -1 }));
+  });
+
+  it('マウスの傾きは、静止の向きにかかわらずワールドの軸の回りに掛かる', () => {
+    const rest = restQuaternion([25, 55, 18]);
+    const tilted = composeWorldTilt(rest, degToRad(10), 0, new THREE.Quaternion());
+    // 傾いた分（tilted × rest⁻¹）は、ワールドの X 軸の回りの 10°
+    const delta = tilted.clone().multiply(rest.clone().invert());
+    const expected = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), degToRad(10));
+    expect(delta.angleTo(expected)).toBeCloseTo(0);
+    // 傾けなければ、静止の向きのまま
+    expect(composeWorldTilt(rest, 0, 0, new THREE.Quaternion()).angleTo(rest)).toBeCloseTo(0);
   });
 
   it('追従の速さは、60fps で1フレームに差の 0.2 を縮める', () => {

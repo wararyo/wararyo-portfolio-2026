@@ -39,23 +39,14 @@ export function placeCamera(maxDimension: number, zoom: number, fovDeg: number):
 export const degToRad = (deg: number) => (deg * Math.PI) / 180;
 
 /**
- * ポインターの位置から、モデルの目標の向き（ラジアン。X・Y・Z）を求める。
- * 右へ動かすと Z、下へ動かすと X の回りに、それぞれ最大 tiltDeg まで傾ける。
- * @param rotationDeg 静止しているときの向き（度）
+ * ポインターの位置から、マウスで傾ける角度（ラジアン）を求める。静止の向きに、ワールド座標の軸の回りで掛ける
+ * （world-tilt.ts）。下へ動かすと X、右へ動かすと Z の回りに、それぞれ最大 tiltDeg まで傾ける。
  * @param pointer 画面の中央を 0 とし、端を ±1 とした位置（下が +y）
  */
-export function targetRotation(
-  rotationDeg: readonly [number, number, number],
-  tiltDeg: number,
-  pointer: { x: number; y: number },
-): [number, number, number] {
+export function pointerTiltAngles(tiltDeg: number, pointer: { x: number; y: number }): { x: number; z: number } {
   const clamp = (v: number) => Math.min(Math.max(v, -1), 1);
   const tilt = degToRad(tiltDeg);
-  return [
-    degToRad(rotationDeg[0]) + clamp(pointer.y) * tilt,
-    degToRad(rotationDeg[1]),
-    degToRad(rotationDeg[2]) - clamp(pointer.x) * tilt,
-  ];
+  return { x: clamp(pointer.y) * tilt, z: -clamp(pointer.x) * tilt };
 }
 
 /** ポインターに追従する速さ（1秒あたり。元の実装の「1フレームに差の0.2」を60fpsで換算した値） */
