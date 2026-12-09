@@ -11,10 +11,16 @@ export const CONTEXT_ATTRIBUTES: WebGLContextAttributes = {
   powerPreference: 'high-performance',
 };
 
-/** WebGL2 のコンテキストを作る。使えなければ null。判定に使ったコンテキストを、そのまま描画に使う */
-export function createWebGL2Context(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
+/**
+ * WebGL2 のコンテキストを作る。使えなければ null。判定に使ったコンテキストを、そのまま描画に使う。
+ * @param overrides 属性を変えるとき（Featured の canvas は、カードの上に重ねるので alpha: true にする）
+ */
+export function createWebGL2Context(
+  canvas: HTMLCanvasElement,
+  overrides: Partial<WebGLContextAttributes> = {},
+): WebGL2RenderingContext | null {
   try {
-    return canvas.getContext('webgl2', CONTEXT_ATTRIBUTES);
+    return canvas.getContext('webgl2', { ...CONTEXT_ATTRIBUTES, ...overrides });
   } catch {
     return null;
   }

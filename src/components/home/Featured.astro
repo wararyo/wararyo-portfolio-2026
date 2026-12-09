@@ -15,6 +15,12 @@ const { items } = Astro.props;
   </div>
 </section>
 
+<script>
+  import { bootFeaturedWebGL } from '../../scripts/featured-webgl-boot.ts';
+
+  bootFeaturedWebGL();
+</script>
+
 <style>
   .featured {
     padding-block-start: 24px;

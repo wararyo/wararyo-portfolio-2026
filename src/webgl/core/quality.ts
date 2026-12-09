@@ -40,7 +40,7 @@ export class QualityFallbackError extends Error {
   readonly fps: number;
 
   constructor(fps: number) {
-    super(`The hero WebGL is too slow even at the lowest quality (${fps.toFixed(1)}fps)`);
+    super(`WebGL is too slow even at the lowest quality (${fps.toFixed(1)}fps)`);
     this.name = 'QualityFallbackError';
     this.fps = fps;
   }
@@ -83,7 +83,7 @@ export class AdaptiveQuality {
     return QUALITY_LEVELS[this.levelIndex].name;
   }
 
-  /** 測り始める（群れが横切り始めたとき）。time は動き始めてからの秒。2回目からは何もしない */
+  /** 測り始める（ヒーローは群れが横切り始めたとき、Featured は描き始めたとき）。time は動き始めてからの秒。2回目からは何もしない */
   start(time: number) {
     if (this.finished || this.windowStart !== null) return;
     this.windowStart = time + QUALITY_PARAMS.warmupSec;

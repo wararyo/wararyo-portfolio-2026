@@ -1,6 +1,6 @@
 # 実装計画
 
-> **状態:** 第2版（2026-11-27。コンテンツを最初からMarkdown / MDXにし、リポジトリを公開・非公開の2つに分ける構成に改めた）。2026-12-06にPhase 3のヒーローの実装を反映
+> **状態:** 第2版（2026-11-27。コンテンツを最初からMarkdown / MDXにし、リポジトリを公開・非公開の2つに分ける構成に改めた）。2026-12-06にPhase 3のヒーローの実装を、2026-12-09にFeaturedのCapsuleChordの3Dモデルを反映
 > **前提とする文書:**
 > - [実装コンセプト](concept.md)（以下「コンセプト」）
 > - [Figmaデザイン案との差分整理](figma-alignment.md)（以下「差分整理」。決定事項D1〜D36、未決事項U1〜U9）
@@ -59,13 +59,13 @@
 ├─ docs/                          設計文書（この文書など）、docs/adr/
 ├─ fixtures/content/              テスト用のダミーの作品と公開先の設定（コンテンツのリポジトリと同じ形）
 ├─ public/
-│  ├─ models/                     PublicのFeaturedの3Dモデル（.glb）
 │  └─ images/                     静的フォールバックの画像、godray
 ├─ scripts/
 │  ├─ build-all.ts                すべての公開先のビルド
 │  ├─ verify-build.ts             ビルド後の検査（4.3）
 │  └─ htaccess.ts                 .htaccessの生成
 ├─ src/
+│  ├─ featured/<slug>/            PublicのFeaturedの紹介文と3Dモデルの設定（featured.yaml）、3Dモデル（.glb）
 │  ├─ content.config.ts           コンテンツコレクションの定義（CONTENT_DIRから読む）
 │  ├─ lib/
 │  │  ├─ content/                 スキーマ、参照の検証、エラーの報告
@@ -282,7 +282,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 | 3-3 | ヒーロー: Orbを左へ、群れの横断の導入、ロゴだけの場面から文字の場面への切り替え、ロゴと群れの前後関係 | D5、D6、D33〜D35。済み（ロゴが現れるアニメーションは2026-12-07） |
 | 3-5 | 止める条件: ヒーローが画面外、作品のモーダルを開いている、タブが非表示、reduced-motion（途中で変わった場合も） | 済み |
 | 3-6 | フォールバック: WebGL2なし、読み込みの失敗、シェーダーの失敗、context lost、品質の最低の段でも20fpsに届かない（プロトタイプで未実装だった動作を実装する） | コンセプト8.7。済み |
-| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt + KTX2、近づいてから読み込む、画像からの切り替え、動き（U4の結論しだい）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10。別に計画する |
+| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt（またはDraco）+ KTX2、近づいてから読み込む、画像からの切り替え、動き（D39）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10、D39、D40。CapsuleChordは済み（2026-12-09）。MameJogはモデルが届いてから。Privateは未対応 |
 | 3-2 | rendererを共有する仕組み: 1つのcanvasに、ヒーローとFeaturedの各モデルを`setViewport`/`setScissor`で描く。見えている間だけ描く | Phase 3の最後に検討する（D36）。canvasの重ね方もこのときに決める（差分整理2.7） |
 | 3-7 | 性能の計測: ヒーローとFeaturedを同時に描いたときを含め、デスクトップ、Android、iPad、iPhone（U8）で測る | コンセプト8.10の採用ゲート。ヒーローだけのデスクトップの分は済み |
 
@@ -308,8 +308,30 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 - **品質の判定は、群れが横切り始めてから測る**（いちばん重い場面を含めるため）。lowでも20fps未満なら静止画に戻す。
 - **E2EにWebGLのプロジェクトを足した**（`chromium-webgl`、SwiftShader）。SwiftShaderは数fpsしか出ないので、WebGLのテストでは`requestAnimationFrame`に渡る時刻を一定の間隔に見せかけ、品質の判定の結果を決まったものにする。同時に動かすと時間で結果が変わるので、WebGLのテストは1つずつ順番に流す。Playwrightのロールの検索は`inert`を考えないので、導入の間のロゴの読み上げは、ロゴの場面の中で数える。JSありの既存のテスト（`chromium`）はWebGLを切り、静止画で動かす。
 
+**進み具合（2026-12-09）:** FeaturedのCapsuleChordの3Dモデルを実装した（3-4の最初の1件）。`fixtures/`では、型チェック・単体テスト（102件）・ビルド後の検査・E2E（57件。うちFeaturedのWebGL 6件）が通る。ヒーローとFeaturedを同時に描いても、デスクトップで60fps（コンセプト8.9）。
+
+3-4で決めたこと:
+
+- **CapsuleChordのWebサイトの3D表示を移した。** モデル（Dracoで圧縮した`.glb`、288KB）はそのまま使う。ライティング（`RoomEnvironment`の環境、平行光源2つと半球光、影、ACESのトーンマッピング）、カメラ（画角30°、モデルの大きさから距離を決める）、ボタンの光、画面（画面の画像、和音名「C」、拍に合わせて光る枠）も同じにした。ボタンを押す操作と音は移さない。
+- **canvasの中でのモデルの位置は、カメラの首振り（`pan`・`tilt`）で動かす**（2026-12-09、wararyoの要望）。カメラの位置はそのままで向きだけを変えるので、モデルが中心から外れるほど、わずかに写り方が変わる。モデルの見える範囲の中心をcanvasの中心に合わせれば、`canvasScale`を小さくできる。
+- **canvasの箱の大きさは`canvasScale`で広げる。** 中心を変えずに箱を広げ、その分だけ画角を広げて写すので、モデルの画面上の大きさ・パース・位置は変わらない。モデルが箱からはみ出して切れるときに大きくし、余白が多ければ小さくする。`canvasScale: 1`の箱は、レンダリング画像の箱の1.2倍（`CANVAS_BASE_SCALE`）にした（2026-12-10、wararyoの判断。レンダリング画像の箱のままでは小さく、CapsuleChordもMameJogも収まらないため）。ボタンの光の半径も、広げた分を割り戻す。
+- **スキーマ（`src/lib/content/schema.ts`）を変えたときは、開発サーバーを起動し直す。** 起動したままでは、新しい項目がYAMLから読み込まれない。また、`npm run build`と`astro check`は開発サーバーと`.astro/`のキャッシュを共有するので、開発サーバーと違う`CONTENT_DIR`で動かすと、開発サーバーの画像の読み込みが壊れる（`LocalImageUsedWrongly`）。そのときは開発サーバーを止め、`.astro/`を消して起動し直す。
+- **パースの強さは画角（`fov`）で変える。** 画角を広げると、見る向きと写る大きさを保ったままカメラが近づく。30°で元の実装と同じ構図になる。CapsuleChordは50°にした（2026-12-09、wararyoの要望）。
+- **動きはマウスに合わせて傾けるだけ**（D39）。追従はフレームレートに依存しない形（`followFactor`）にした。
+- **canvasはカードごとに持つ**（D40。3-2までの暫定）。canvasはカードの中の、レンダリング画像と同じ箱（`.featured-card__model`）に重ね、初回の描画が済んだら画像から切り替える。起動は`scripts/featured-webgl-boot.ts`、入口は`webgl/featured/start-featured.ts`、描画は`webgl/featured/ModelView.ts`（`StageView`）。止める条件の配線は、ヒーローと共通の`scripts/webgl-pause.ts`にまとめた。
+- **読み込みの時期:** ヒーローの導入が終わり、カードが画面の下端から200px以内に近づいてから。ヒーローが静止画に戻っていれば（遅い端末、WebGLが使えない）、Featuredも始めない。品質の自動切り替えは、Featuredでも描き始めてから測る。
+- **作品ごとの値は`featured.yaml`の`model`に書く**（`src`、`preset`、`rotation`（度）、`pointerTilt`（度）、`zoom`、`fov`（画角。度）、`pan`・`tilt`（カメラの首振り。度）、`aspectRatio`、`canvasScale`）。CapsuleChord固有の材質と画面は、`preset: capsulechord`で選ぶコードの部品（`webgl/featured/presets/capsulechord/`）にした。角度の調整は、YAMLを書き換えて保存すると開発サーバーが再読み込みするので、専用の調整ツールは作らない（2026-12-09、wararyoの判断）。導入を飛ばすには`/?intro=0#featured`を開く。
+- **モデルの置き場所:** 3.1の構成の`public/models/`ではなく、YAMLと同じ`src/featured/<slug>/`に置き、`import.meta.glob`の`?url`でハッシュ付きの`/_astro/`のURLにする（長くキャッシュできる）。見つからなければビルドを止める。
+- **Dracoのデコーダー**は、threeに入っているglTF用のもの（`examples/jsm/libs/draco/gltf/`）を`?url`で配信する。threeの`DRACOLoader`が既定で参照する別のデコーダー（約1MB）も出力に書き出されるが、読み込まれることはない。
+- **PrivateのFeaturedのモデルは、まだ扱わない。** Privateのカードに`model`があれば、ビルドを止める。載せるときに、`CONTENT_DIR`からの読み込みとビルド後の検査の強化を合わせて計画する。
+- ビルド後の検査で、`data-featured-model`のモデルのURLが実在することも確かめる。
+- E2Eでは、`fixtures/`の`sample-product`のカードに、presetなしでCapsuleChordのモデルを借りて付けている。
+
 残っていること:
 
+- Featuredの角度などの調整（wararyo。`src/featured/capsulechord/featured.yaml`）
+- MameJogの3Dモデル、Featuredのレンダリング画像（背景透過）
+- 画面のフォント（`src/assets/webgl/capsulechord/MNotoSans-alpha-ExtraBold.woff2`）のライセンスの確認
 - 画素の比が2の画面での計測、モバイルでの計測（3-7、U8）
 - 読み込みの直後のLong Task（154ms）。減らすならシェーダーのコンパイルを非同期にする
 - 開発用のGPUの時間計測（プロトタイプの`gpuTiming=1`）は、まだ移していない
@@ -380,7 +402,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 | `intro-debug.ts` | `webgl/debug/intro-debug.ts` | 開発サーバーでだけ読み込む。`gpu-timing.ts`はまだ移していない |
 | `pages/index.astro`の能力判定とフォールバック | `scripts/webgl-boot.ts`、`layouts/BaseLayout.astro`（導入の判定） | 判定に作ったコンテキストを、そのまま描画に使う |
 | — | `scripts/hero-intro.ts`、`webgl/hero/logo-plane.ts` | 新規。導入の流れ（D34）と、ロゴをWebGLの中に描く板（D35） |
-| — | `webgl/featured/ModelView.ts` | 新規（3-4）。GLBの読み込み、見えている間だけ描く、画像との切り替え |
+| — | `webgl/featured/`（`ModelView.ts`、`start-featured.ts`、`presets/capsulechord/`）、`scripts/featured-webgl-boot.ts` | 新規（3-4、2026-12-09）。CapsuleChordのWebサイトの3D表示（プロトタイプではない）から、ライティング、ボタンの光、画面を移した |
 
 コンセプト8.5の原則（ジオメトリを作り直さない、大きな定数配列を頂点シェーダーで可変の添字で読まない、フレームレートに依存しない更新、確実な解放）はそのまま守る。
 
@@ -413,7 +435,7 @@ BGMとSEの制作は、公開の時期を左右する。Phase 3のころから�
 | 2 | コンテンツのリポジトリの名前 | Phase 0 |
 | 3 | ~~カテゴリーの案（U2）~~ → 決定（2026-12-05） | 決定済み |
 | 4 | ~~フッターを設けるか（U6）~~ → 設けない（2026-12-05） | 決定済み |
-| 5 | Featuredの3Dモデルの動き（U4） | Phase 3 |
+| 5 | ~~Featuredの3Dモデルの動き（U4）~~ → マウスに合わせて傾ける（2026-12-09、D39） | 決定済み |
 | 6 | 「もっと見る」からHomeへ来たときのイントロ画面（U7） | Phase 5 |
 | 7 | アナリティクスのツール（U5） | Phase 6の前 |
 | 8 | Privateに載せる内容（U1。非公開の文書） | Phase 6の前 |

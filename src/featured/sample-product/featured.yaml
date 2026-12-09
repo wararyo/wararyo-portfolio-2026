@@ -5,3 +5,6 @@ description:
 actions:
   - { label: 制作過程を見る, kind: work }
   - { label: 公式サイトへ移動, kind: external, href: "https://example.com/" }
+# 汎用の経路（preset なし）を E2E で通すため、CapsuleChord のモデルを借りる
+model:
+  src: ../capsulechord/CapsuleChord2.glb

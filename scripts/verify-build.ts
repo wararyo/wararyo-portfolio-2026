@@ -132,6 +132,19 @@ function checkHtml(outDir: string, id: string, base: string) {
       const urls = attr === 'srcset' ? value.split(',').map((s) => s.trim().split(/\s+/)[0]) : [value];
       for (const url of urls) checkInternal(url, where, attr, pagePath);
     }
+    // Featured の3Dモデル（data-featured-model の JSON の url）
+    for (const m of html.matchAll(/\sdata-featured-model="([^"]*)"/g)) {
+      const json = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+      let url: unknown;
+      try {
+        url = (JSON.parse(json) as { url?: unknown }).url;
+      } catch {
+        fail(`${where}: data-featured-model の JSON が読めない`);
+        continue;
+      }
+      if (typeof url !== 'string') fail(`${where}: data-featured-model に url がない`);
+      else checkInternal(url, where, 'data-featured-model', pagePath);
+    }
   }
 
   function checkInternal(url: string, where: string, attr: string, pagePath = base) {

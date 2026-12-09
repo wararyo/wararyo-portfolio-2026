@@ -1,0 +1,164 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { disposeObjectTree } from '../core/dispose.ts';
+import { followFactor } from '../core/frame-clock.ts';
+import type { StageSize, StageView } from '../core/Stage.ts';
+import { aimCamera } from './camera-aim.ts';
+import type { FeaturedModelConfig } from './config.ts';
+import { placeCamera, POINTER_FOLLOW_RATE, scaledFov, targetRotation } from './framing.ts';
+import { applyCapsuleChordMaterials, type ButtonGlow } from './presets/capsulechord/materials.ts';
+import { CapsuleChordScreen, type ScreenAssets } from './presets/capsulechord/screen.ts';
+
+/*
+ * Featured の3Dモデルを1つ描く View（実装計画3-4、差分整理D10）。
+ * ライティングと構図は、CapsuleChord の Web サイトの3D表示に合わせている
+ * （RoomEnvironment の環境、平行光源2つと半球光、影、ACES のトーンマッピング）。
+ *
+ * rendererを共有するとき（実装計画3-2）に他の View へ影響しないよう、トーンマッピングと
+ * 透明のクリアは render() の中で設定し、描いた後に戻す。
+ */
+
+export interface ModelViewOptions {
+  renderer: THREE.WebGLRenderer;
+  /** 読み込んだモデル（View が持ち、dispose で解放する） */
+  model: THREE.Object3D;
+  config: FeaturedModelConfig;
+  /** preset: capsulechord の画面の素材 */
+  screenAssets?: ScreenAssets;
+}
+
+/** 環境マップの向き（元の実装の値） */
+const ENVIRONMENT_ROTATION = new THREE.Euler(-Math.PI * 0.15, Math.PI * 0.08, 0);
+
+export class ModelView implements StageView {
+  private readonly scene = new THREE.Scene();
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly pivot = new THREE.Group();
+  private readonly model: THREE.Object3D;
+  private readonly config: FeaturedModelConfig;
+  private readonly environment: THREE.Texture;
+  private readonly glows: ButtonGlow[] = [];
+  private readonly screen: CapsuleChordScreen | null = null;
+  private readonly pointer = { x: 0, y: 0 };
+
+  constructor(options: ModelViewOptions) {
+    const { renderer, model, config } = options;
+    this.model = model;
+    this.config = config;
+    // 位置は config.fov で決め、写す範囲は箱を広げた分だけ広げる（placeCamera、scaledFov）
+    this.camera = new THREE.PerspectiveCamera(scaledFov(config.fov, config.canvasScale), 1, 0.01, 100);
+
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    this.environment = pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
+    pmrem.dispose();
+    this.scene.environment = this.environment;
+    this.scene.environmentRotation.copy(ENVIRONMENT_ROTATION);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 10);
+    keyLight.position.set(-3, 4.0, 0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    const fillLight = new THREE.DirectionalLight(0xa2ceff, 10);
+    fillLight.position.set(2.4, -3, 1);
+    this.scene.add(keyLight, fillLight, new THREE.HemisphereLight(0xcafaff, 0xf1fbff, 1));
+
+    if (config.preset === 'capsulechord') {
+      this.glows = applyCapsuleChordMaterials(model);
+      this.screen = new CapsuleChordScreen(options.screenAssets ?? { background: null });
+      this.screen.apply(model);
+    }
+
+    // モデルの中心を原点に合わせ、原点を中心に回す
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    model.position.sub(box.getCenter(new THREE.Vector3()));
+    model.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+    this.pivot.add(model);
+    this.scene.add(this.pivot);
+    fitShadow(keyLight, size.length() / 2);
+
+    const placement = placeCamera(Math.max(size.x, size.y, size.z), config.zoom, config.fov);
+    this.camera.position.set(...placement.position);
+    this.camera.near = placement.near;
+    this.camera.far = placement.far;
+    // 原点を向いてから首振りさせ、canvas の中でのモデルの位置を動かす
+    aimCamera(this.camera, config.pan, config.tilt);
+    this.camera.updateProjectionMatrix();
+
+    this.pivot.rotation.set(...targetRotation(config.rotation, config.pointerTilt, this.pointer));
+  }
+
+  /** ポインターの位置（画面の中央を 0、端を ±1。下が +y） */
+  setPointer(x: number, y: number) {
+    this.pointer.x = x;
+    this.pointer.y = y;
+  }
+
+  resize({ width, height }: StageSize) {
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+  }
+
+  update(time: number, delta: number) {
+    const [x, y, z] = targetRotation(this.config.rotation, this.config.pointerTilt, this.pointer);
+    const k = followFactor(POINTER_FOLLOW_RATE, delta);
+    const rotation = this.pivot.rotation;
+    rotation.set(rotation.x + (x - rotation.x) * k, y, rotation.z + (z - rotation.z) * k);
+    this.screen?.update(time);
+  }
+
+  render(renderer: THREE.WebGLRenderer) {
+    const previousToneMapping = renderer.toneMapping;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.setClearColor(0x000000, 0);
+    this.scene.updateMatrixWorld();
+    for (const glow of this.glows) glow.update(this.camera, renderer, this.config.canvasScale);
+    renderer.render(this.scene, this.camera);
+    renderer.toneMapping = previousToneMapping;
+  }
+
+  compile(renderer: THREE.WebGLRenderer) {
+    const previousToneMapping = renderer.toneMapping;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.compile(this.scene, this.camera);
+    renderer.toneMapping = previousToneMapping;
+  }
+
+  dispose() {
+    disposeObjectTree(this.model);
+    this.screen?.dispose();
+    this.environment.dispose();
+    this.scene.traverse((object) => {
+      if (object instanceof THREE.DirectionalLight) object.shadow.dispose();
+    });
+  }
+}
+
+/**
+ * 影を落とす平行光源を、モデルの外接球に合わせる（元の実装の applyShadows）。
+ * 回っても収まるよう、外接球の半径で影のカメラの範囲を決める。
+ */
+function fitShadow(light: THREE.DirectionalLight, radius: number) {
+  const distance = radius * 3;
+  light.position.normalize().multiplyScalar(distance);
+  const camera = light.shadow.camera;
+  camera.left = -radius * 1.2;
+  camera.right = radius * 1.2;
+  camera.top = radius * 1.2;
+  camera.bottom = -radius * 1.2;
+  camera.near = Math.max(0.1, distance - radius * 1.5);
+  camera.far = distance + radius * 1.5;
+  camera.updateProjectionMatrix();
+  light.shadow.bias = -0.001;
+}

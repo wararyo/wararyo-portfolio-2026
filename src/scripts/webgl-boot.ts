@@ -17,6 +17,7 @@ import type { HeroHandle } from '../webgl/hero/start-hero.ts';
 import { createWebGL2Context } from '../webgl/core/context.ts';
 import { QualityFallbackError } from '../webgl/core/quality.ts';
 import { HERO_EVENTS } from './hero-intro-state.ts';
+import { watchPauseReasons } from './webgl-pause.ts';
 
 type WebGLState = 'loading' | 'ready' | 'fallback';
 
@@ -132,17 +133,8 @@ export function bootHeroWebGL() {
       setState('ready');
       if (crossingRequested) started.startIntro();
 
-      // ヒーローが画面の外にあるとき
-      const observer = new IntersectionObserver(([entry]) => setPaused('offscreen', !entry.isIntersecting));
-      observer.observe(hero);
-      cleanups.push(() => observer.disconnect());
-      // 作品のモーダルを開いている間（work-modal.ts）
-      listen(document, 'work-modal:open', () => setPaused('modal', true));
-      listen(document, 'work-modal:close', () => setPaused('modal', false));
-      // タブが非表示のとき
-      const syncHidden = () => setPaused('hidden', document.hidden);
-      syncHidden();
-      listen(document, 'visibilitychange', syncHidden);
+      // ヒーローが画面の外にあるとき、作品のモーダルを開いている間、タブが非表示のとき
+      cleanups.push(watchPauseReasons(hero, setPaused));
       // ページを離れるとき（BFCache に入るときは止めるだけで、戻ったら続ける）
       listen(window, 'pagehide', (event) => {
         if (!(event as PageTransitionEvent).persisted) finish(false);
