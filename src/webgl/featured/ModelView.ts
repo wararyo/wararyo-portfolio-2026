@@ -62,7 +62,7 @@ export class ModelView implements StageView {
     keyLight.position.set(-3, 4.0, 0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
-    const fillLight = new THREE.DirectionalLight(0xa2ceff, 10);
+    const fillLight = new THREE.DirectionalLight(0xa2f4ff, 10);
     fillLight.position.set(2.4, -3, 1);
     this.scene.add(keyLight, fillLight, new THREE.HemisphereLight(0xcafaff, 0xf1fbff, 1));
 
