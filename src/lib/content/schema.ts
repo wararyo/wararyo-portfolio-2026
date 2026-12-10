@@ -60,7 +60,7 @@ export const featuredModelSchema = z.strictObject({
   /** featured.yaml からの相対パス（.glb） */
   src: z.string().regex(/\.glb$/, '.glb のファイルを指定する'),
   /** 作品ごとの材質などの作り込み（コードの部品の名前）。なければモデルの材質のまま描く */
-  preset: z.enum(['capsulechord']).optional(),
+  preset: z.enum(['capsulechord', 'mamejog']).optional(),
   /** 静止しているときの向き（度。X・Y・Z の順に回す） */
   rotation: vector3Schema.default([0, 0, 0]),
   /** マウスの位置で傾く最大の角度（度）。0 で傾けない */

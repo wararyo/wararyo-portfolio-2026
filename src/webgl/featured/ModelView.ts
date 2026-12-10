@@ -8,6 +8,7 @@ import type { FeaturedModelConfig } from './config.ts';
 import { placeCamera, POINTER_FOLLOW_RATE, pointerTiltAngles } from './framing.ts';
 import { applyCapsuleChordMaterials, type ButtonGlow } from './presets/capsulechord/materials.ts';
 import { CapsuleChordScreen, type ScreenAssets } from './presets/capsulechord/screen.ts';
+import { applyMameJogPreset } from './presets/mamejog/index.ts';
 import { composeWorldTilt, restQuaternion } from './world-tilt.ts';
 
 /*
@@ -75,6 +76,8 @@ export class ModelView implements StageView {
       this.glows = applyCapsuleChordMaterials(model);
       this.screen = new CapsuleChordScreen(options.screenAssets ?? { background: null });
       this.screen.apply(model);
+    } else if (config.preset === 'mamejog') {
+      this.glows = applyMameJogPreset(model);
     }
 
     // モデルの中心を原点に合わせ、原点を中心に回す

@@ -1,7 +1,9 @@
 // Featured の3Dモデルの設定。カードの data 属性（JSON）でページから起動のスクリプトへ渡す。
 // three にも DOM にも依存しない（ビルドの側と、起動のスクリプトの両方から使うため）。
 
-export type FeaturedModelPreset = 'capsulechord';
+export type FeaturedModelPreset = 'capsulechord' | 'mamejog';
+
+const PRESETS: readonly FeaturedModelPreset[] = ['capsulechord', 'mamejog'];
 
 export interface FeaturedModelConfig {
   /** .glb の URL（base を含む） */
@@ -38,13 +40,13 @@ export function parseFeaturedModelConfig(json: string | undefined): FeaturedMode
   if (typeof value !== 'object' || value === null) return null;
   const c = value as Record<string, unknown>;
   if (typeof c.url !== 'string' || !c.url) return null;
-  if (c.preset !== undefined && c.preset !== 'capsulechord') return null;
+  if (c.preset !== undefined && !PRESETS.includes(c.preset as FeaturedModelPreset)) return null;
   if (!Array.isArray(c.rotation) || c.rotation.length !== 3 || !c.rotation.every(isNumber)) return null;
   if (!isNumber(c.pointerTilt) || !isNumber(c.zoom) || !isNumber(c.fov) || !isNumber(c.pan) || !isNumber(c.tilt)) return null;
   if (c.zoom <= 0 || c.fov <= 0 || c.fov >= 180) return null;
   return {
     url: c.url,
-    preset: c.preset,
+    preset: c.preset as FeaturedModelPreset | undefined,
     rotation: [c.rotation[0], c.rotation[1], c.rotation[2]],
     pointerTilt: c.pointerTilt,
     zoom: c.zoom,

@@ -1,0 +1,9 @@
+# テスト用（fixtures/content の sample-web）
+description:
+  - テスト用の紹介文。
+actions:
+  - { label: 詳しく見る, kind: work }
+# MameJog の作り込み（preset: mamejog）のシェーダーを E2E で通すため、MameJog のモデルを借りる
+model:
+  src: ../mamejog/MameJog.glb
+  preset: mamejog

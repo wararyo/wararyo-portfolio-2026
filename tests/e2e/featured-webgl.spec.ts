@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 // Featured の3Dモデルの契約テスト（実装計画3-4、コンセプト8.12）。
 // SwiftShader で動かす（playwright.config.ts の chromium-webgl）。見た目や性能ではなく、切り替えと止める条件を確かめる。
 // fixtures の Public の Featured では、sample-product のカードに3Dモデルとレンダリング画像がある
-// （src/featured/sample-product/featured.yaml）。
+// （src/featured/sample-product/featured.yaml）。sample-web のカードには、MameJog のモデルを preset: mamejog で付けている
 
 const card = '[data-featured="sample-product"]';
 const visual = `${card} [data-featured-visual]`;
@@ -61,8 +61,26 @@ test.describe('Featured の3Dモデル', () => {
     // canvas は __visual の箱を埋める
     const [box, canvasBox] = await Promise.all([page.locator(visual).boundingBox(), page.locator(canvas).boundingBox()]);
     expect(canvasBox).toEqual(box);
-    expect(models).toHaveLength(1);
+    // このカードのモデルを1回だけ読み込む（下の sample-web のカードも、近づけば読み込む）
+    expect(models.filter((url) => url.includes('CapsuleChord2'))).toHaveLength(1);
     expect(errors).toEqual([]);
+  });
+
+  test('MameJog の作り込み（preset: mamejog）のシェーダーでも描ける', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const logs: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') logs.push(message.text());
+    });
+    const mamejog = '[data-featured="sample-web"]';
+    await page.goto('/');
+    await skipIntro(page);
+    await page.locator(mamejog).scrollIntoViewIfNeeded();
+    await expect(page.locator(mamejog)).toHaveAttribute('data-featured-webgl', 'ready');
+    await expect(page.locator(`${mamejog} [data-featured-visual] canvas`)).toHaveCount(1);
+    expect(errors).toEqual([]);
+    expect(logs).toEqual([]);
   });
 
   test('モデルを読み込めなければ、画像のまま', async ({ page }) => {

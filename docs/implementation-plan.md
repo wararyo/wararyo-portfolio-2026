@@ -282,7 +282,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 | 3-3 | ヒーロー: Orbを左へ、群れの横断の導入、ロゴだけの場面から文字の場面への切り替え、ロゴと群れの前後関係 | D5、D6、D33〜D35。済み（ロゴが現れるアニメーションは2026-12-07） |
 | 3-5 | 止める条件: ヒーローが画面外、作品のモーダルを開いている、タブが非表示、reduced-motion（途中で変わった場合も） | 済み |
 | 3-6 | フォールバック: WebGL2なし、読み込みの失敗、シェーダーの失敗、context lost、品質の最低の段でも20fpsに届かない（プロトタイプで未実装だった動作を実装する） | コンセプト8.7。済み |
-| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt（またはDraco）+ KTX2、近づいてから読み込む、画像からの切り替え、動き（D39）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10、D39、D40。CapsuleChordは済み（2026-12-09）。MameJogはモデルが届いてから。Privateは未対応 |
+| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt（またはDraco）+ KTX2、近づいてから読み込む、画像からの切り替え、動き（D39）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10、D39、D40。CapsuleChordは済み（2026-12-09）。MameJogも済み（2026-12-11）。Privateは未対応 |
 | 3-2 | rendererを共有する仕組み: 1つのcanvasに、ヒーローとFeaturedの各モデルを`setViewport`/`setScissor`で描く。見えている間だけ描く | Phase 3の最後に検討する（D36）。canvasの重ね方もこのときに決める（差分整理2.7） |
 | 3-7 | 性能の計測: ヒーローとFeaturedを同時に描いたときを含め、デスクトップ、Android、iPad、iPhone（U8）で測る | コンセプト8.10の採用ゲート。ヒーローだけのデスクトップの分は済み |
 
@@ -310,6 +310,8 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 
 **進み具合（2026-12-09）:** FeaturedのCapsuleChordの3Dモデルを実装した（3-4の最初の1件）。`fixtures/`では、型チェック・単体テスト（102件）・ビルド後の検査・E2E（57件。うちFeaturedのWebGL 6件）が通る。ヒーローとFeaturedを同時に描いても、デスクトップで60fps（コンセプト8.9）。
 
+**進み具合（2026-12-11）:** FeaturedのMameJogの3Dモデルを足した。`fixtures/`では、型チェック・単体テスト（110件）・ビルド後の検査・E2E（58件）が通る。
+
 3-4で決めたこと:
 
 - **CapsuleChordのWebサイトの3D表示を移した。** モデル（Dracoで圧縮した`.glb`、288KB）はそのまま使う。ライティング（`RoomEnvironment`の環境、平行光源2つと半球光、影、ACESのトーンマッピング）、カメラ（画角30°、モデルの大きさから距離を決める）、ボタンの光、画面（画面の画像、和音名「C」、拍に合わせて光る枠）も同じにした。ボタンを押す操作と音は移さない。
@@ -326,12 +328,18 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 - **Dracoのデコーダー**は、threeに入っているglTF用のもの（`examples/jsm/libs/draco/gltf/`）を`?url`で配信する。threeの`DRACOLoader`が既定で参照する別のデコーダー（約1MB）も出力に書き出されるが、読み込まれることはない。
 - **PrivateのFeaturedのモデルは、まだ扱わない。** Privateのカードに`model`があれば、ビルドを止める。載せるときに、`CONTENT_DIR`からの読み込みとビルド後の検査の強化を合わせて計画する。
 - ビルド後の検査で、`data-featured-model`のモデルのURLが実在することも確かめる。
-- E2Eでは、`fixtures/`の`sample-product`のカードに、presetなしでCapsuleChordのモデルを借りて付けている。画像との切り替えを確かめるため、テスト用の図形のレンダリング画像（`src/featured/sample-product/render.png`）も付けている。
+- **MameJogの作り込みは`preset: mamejog`**（`webgl/featured/presets/mamejog/`。2026-12-11）。CapsuleChordのボタンを写して手を入れ、**CapsuleChordのpresetとはコードを共有しない**（光の色と印字があり、違いが大きいため。wararyoの判断）。
+  - ボタン（材質`Silicone`のメッシュすべて）: 光の色をノードの名前の先頭で決める（`Sync`は青、`Cue`はオレンジ、`Play`は緑、`HotCue`などは白。値は仮で、`buttons.ts`の定数）。元の材質の`emissiveTexture`（2つ目のUV）を印字のマスクにし、白の部分は黒いマットな素材にして光らせない。黒の部分は今までのボタンの見た目のまま。
+  - ジョグの円盤（材質`Disc`）: 同じマスクで、黒の部分をマットな金属（`disc.ts`の定数）、白の部分をモデルの`PLA_White`の色・粗さ・金属感にする。レコードのような同心円の凹凸は保留。
+  - モデルの`emissiveFactor`は0のままなので、`emissiveTexture`はマスクとしてだけ使い、光らせない。
+  - 角度などは、いったんCapsuleChordと同じ値にした。
+- E2Eでは、`fixtures/`の`sample-product`のカードに、presetなしでCapsuleChordのモデルを借りて付けている。`sample-web`のカードには、MameJogのモデルを`preset: mamejog`で付け、シェーダーがSwiftShaderでもコンパイルできることを確かめる。画像との切り替えを確かめるため、テスト用の図形のレンダリング画像（`src/featured/sample-product/render.png`）も付けている。
 
 残っていること:
 
 - Featuredの角度などの調整（wararyo。`src/featured/capsulechord/featured.yaml`）
-- MameJogの3Dモデル、Featuredのレンダリング画像（背景透過）
+- MameJogの角度などの調整と、ボタンの光の色・円盤の金属の値の調整（wararyo）
+- Featuredのレンダリング画像（1:1、背景透過）。CapsuleChordとMameJogの分
 - 画面のフォント（`src/assets/webgl/capsulechord/MNotoSans-alpha-ExtraBold.woff2`）のライセンスの確認
 - 画素の比が2の画面での計測、モバイルでの計測（3-7、U8）
 - 読み込みの直後のLong Task（154ms）。減らすならシェーダーのコンパイルを非同期にする
