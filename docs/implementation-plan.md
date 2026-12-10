@@ -330,7 +330,9 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 - ビルド後の検査で、`data-featured-model`のモデルのURLが実在することも確かめる。
 - **MameJogの作り込みは`preset: mamejog`**（`webgl/featured/presets/mamejog/`。2026-12-11）。CapsuleChordのボタンを写して手を入れ、**CapsuleChordのpresetとはコードを共有しない**（光の色と印字があり、違いが大きいため。wararyoの判断）。
   - ボタン（材質`Silicone`のメッシュすべて）: 光の色をノードの名前の先頭で決める（`Sync`は青、`Cue`はオレンジ、`Play`は緑、`HotCue`などは白。値は仮で、`buttons.ts`の定数）。元の材質の`emissiveTexture`（2つ目のUV）を印字のマスクにし、白の部分は黒いマットな素材にして光らせない。黒の部分は今までのボタンの見た目のまま。
-  - ジョグの円盤（材質`Disc`）: 同じマスクで、黒の部分をマットな金属（`disc.ts`の定数）、白の部分をモデルの`PLA_White`の色・粗さ・金属感にする。レコードのような同心円の凹凸は保留。
+  - ジョグの円盤（材質`Disc`）: 同じマスクで、黒の部分を金属（`disc.ts`の定数）、白の部分をモデルの`PLA_White`の色・粗さ・金属感にする。
+    - 金属の上面に、スピン仕上げのような異方性の反射と、レコードのような同心円の溝を付ける（2026-12-11）。円盤の中心と回転軸は形の大きさから求め（いちばん薄い向きが回転軸）、threeの`anisotropy`の伸ばす向きを、シェーダーで中心から外へ向かう向きに上書きする。溝は中心からの距離で法線を波打たせ、1画素に溝が収まらない所では薄めてちらつきを防ぐ。強さと溝の間隔は仮の値（`ANISOTROPY`、`GROOVE`）。
+  - ボタンの光のシェーダーは、threeの`worldPosition`に頼らず、自分で位置を求める（環境マップも影もないときに、threeが`worldPosition`を作らずコンパイルに失敗するため。CapsuleChordのボタンも同じ。2026-12-11）。
   - モデルの`emissiveFactor`は0のままなので、`emissiveTexture`はマスクとしてだけ使い、光らせない。
   - 角度などは、いったんCapsuleChordと同じ値にした。
 - **AOの効き方を0〜1に収める**（2026-12-11、`webgl/featured/ao-clamp.ts`）。threeのAOは`(テクスチャの値 − 1) × 強さ + 1`なので、強さ3ではテクスチャが0.67より暗い所でマイナスになる。マイナスの光はACESのトーンマッピングで明るい色になり、MameJogのノブの根本（AOが0.13）が白く見えていた。threeの`aomap_fragment`を写して`clamp`を足し、`ModelView`でaoMapを持つすべての材質に掛ける（presetに関わらず）。threeを上げて`aomap_fragment`の形が変わったら、単体テストで気づける。

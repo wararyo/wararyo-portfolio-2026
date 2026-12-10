@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BUTTON_GLOW_COLORS, buttonGlowColor } from '../../src/webgl/featured/presets/mamejog/buttons.ts';
-import { findPlaWhite } from '../../src/webgl/featured/presets/mamejog/disc.ts';
+import { discFrame, findPlaWhite } from '../../src/webgl/featured/presets/mamejog/disc.ts';
 import { applyMameJogPreset } from '../../src/webgl/featured/presets/mamejog/index.ts';
 
 // MameJog の作り込み（preset: mamejog）。シェーダーの見た目は E2E とプレビューで確かめる
@@ -76,6 +76,21 @@ describe('MameJog の材質の置き換え', () => {
     expect(disc.emissiveMap).toBe(print);
     expect(disc.emissiveIntensity).toBe(0);
     expect(disc.metalness).toBeGreaterThan(0.5);
+    // スピン仕上げの異方性の反射
+    expect(disc).toBeInstanceOf(THREE.MeshPhysicalMaterial);
+    expect((disc as THREE.MeshPhysicalMaterial).anisotropy).toBeGreaterThan(0);
+  });
+
+  it('円盤の中心と回転軸を、形の大きさから求める（いちばん薄い向きが回転軸）', () => {
+    const flat = new THREE.CylinderGeometry(0.02, 0.02, 0.004, 32).translate(0.01, 0.03, -0.02);
+    const frame = discFrame(flat);
+    expect(frame.axis.toArray()).toEqual([0, 1, 0]);
+    expect(frame.center.x).toBeCloseTo(0.01);
+    expect(frame.center.y).toBeCloseTo(0.03);
+    expect(frame.center.z).toBeCloseTo(-0.02);
+    // 横に倒した円盤
+    const side = new THREE.CylinderGeometry(0.02, 0.02, 0.004, 32).rotateZ(Math.PI / 2);
+    expect(discFrame(side).axis.toArray()).toEqual([1, 0, 0]);
   });
 
   it('AO の強さを全材質で 3 にする', () => {
