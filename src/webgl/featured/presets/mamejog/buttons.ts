@@ -98,7 +98,8 @@ function createButtonMaterial(source: THREE.MeshStandardMaterial, mesh: THREE.Me
       .replace(
         '#include <worldpos_vertex>',
         `#include <worldpos_vertex>
-         vGlowWorldPosition = worldPosition.xyz;`,
+         // three の worldPosition は、環境マップや影がないときには作られないので、自分で求める
+         vGlowWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
