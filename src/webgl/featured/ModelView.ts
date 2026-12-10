@@ -42,6 +42,8 @@ export class ModelView implements StageView {
   private readonly environment: THREE.Texture;
   private readonly glows: ButtonGlow[] = [];
   private readonly screen: CapsuleChordScreen | null = null;
+  /** preset の毎フレームの動き（MameJog の右のジョグの回転など） */
+  private readonly presetUpdate: ((time: number) => void) | null = null;
   private readonly pointer = { x: 0, y: 0 };
   /** 静止の向き */
   private readonly rest: THREE.Quaternion;
@@ -78,7 +80,9 @@ export class ModelView implements StageView {
       this.screen = new CapsuleChordScreen(options.screenAssets ?? { background: null });
       this.screen.apply(model);
     } else if (config.preset === 'mamejog') {
-      this.glows = applyMameJogPreset(model);
+      const mamejog = applyMameJogPreset(model);
+      this.glows = mamejog.glows;
+      this.presetUpdate = mamejog.update;
     }
     // presetで AO を強めると、暗い所で AO がマイナスになり白く見えるので、0〜1 に収める（ao-clamp.ts）
     clampAoMapsIn(model);
@@ -128,6 +132,7 @@ export class ModelView implements StageView {
     this.tilt.z += (target.z - this.tilt.z) * k;
     composeWorldTilt(this.rest, this.tilt.x, this.tilt.z, this.pivot.quaternion);
     this.screen?.update(time);
+    this.presetUpdate?.(time);
   }
 
   render(renderer: THREE.WebGLRenderer) {
