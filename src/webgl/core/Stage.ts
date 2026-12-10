@@ -133,6 +133,28 @@ export class Stage {
     if (!this.disposed) this.quality.start(this.time);
   }
 
+  /**
+   * 開発用: 決まった大きさ（正方形、画素）の描画バッファで1回描き、PNG の data URL を返す。
+   * 描く前に prepare を呼ぶ（姿勢を決めるなど）。描き終えたら、元の大きさに戻して描き直す。
+   * Featured のレンダリング画像を書き出すのに使う（scripts/render-featured.ts）。
+   */
+  capturePng(size: number, prepare: () => void): string {
+    if (this.disposed) throw new Error('Stage is disposed');
+    const renderer = this.renderer;
+    const previousPixelRatio = renderer.getPixelRatio();
+    renderer.setPixelRatio(1);
+    renderer.setSize(size, size, false);
+    this.view.resize({ width: size, height: size, pixelRatio: 1 });
+    prepare();
+    this.view.render(renderer);
+    // 同じタスクの中で読む（preserveDrawingBuffer なしでも、描いた直後は読める）
+    const url = this.canvas.toDataURL('image/png');
+    renderer.setPixelRatio(previousPixelRatio);
+    this.applySize();
+    this.view.render(renderer);
+    return url;
+  }
+
   dispose() {
     if (this.disposed) return;
     this.disposeResources();

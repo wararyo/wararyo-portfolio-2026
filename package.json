@@ -10,6 +10,7 @@
     "build": "node scripts/build.ts",
     "build:all": "node scripts/build.ts --all",
     "verify": "node scripts/verify-build.ts",
+    "render:featured": "node scripts/render-featured.ts",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",

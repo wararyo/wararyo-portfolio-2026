@@ -5,6 +5,11 @@ description:
 actions:
   - { label: 詳しく見る, kind: work }
 
+# WebGL が使えないときに見せる、背景を透過したレンダリング画像（1:1）。
+# WebGL で描いた絵から書き出したもの（npm run render:featured。開発サーバーを動かしておく）
+image: ./render.png
+imageAlt: ""
+
 # 3Dモデル（実装計画3-4）。値を書き換えて保存すると、開発サーバーが再読み込みする
 # 角度などは、いったん CapsuleChord と同じ値にしている（2026-12-11）
 model:

@@ -59,6 +59,7 @@ wararyoの新しいポートフォリオサイト（`work.wararyo.com`）の、�
 | `npm run build:all` | すべての公開先をビルドし（`dist/<id>/`）、最後にビルド後の検査を行う |
 | `npm run build -- --audience <id>` | 指定した公開先だけをビルドする |
 | `npm run verify` | ビルド後の検査だけを行う |
+| `npm run render:featured` | Featuredの3Dモデルから、レンダリング画像（`src/featured/<slug>/render.png`）を書き出す。先に`npm run dev`を動かしておく |
 | `npm run check` | 型チェック（`astro check`） |
 | `npm test` | 単体テスト（Vitest） |
 | `npm run test:e2e` | E2E（Playwright、JSなし・あり・WebGL（SwiftShader））。先に`npm run build:all`を実行しておく。4322番のポートを使う |

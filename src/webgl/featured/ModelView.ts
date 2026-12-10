@@ -120,6 +120,18 @@ export class ModelView implements StageView {
     this.pointer.y = y;
   }
 
+  /**
+   * 開発用: レンダリング画像を書き出すための姿勢にする（マウスの傾きなし、time の時点の動き）。
+   * Stage.capturePng から呼ぶ
+   */
+  poseForCapture(time: number) {
+    this.pointer.x = 0;
+    this.pointer.y = 0;
+    this.tilt.x = 0;
+    this.tilt.z = 0;
+    this.update(time, 0);
+  }
+
   resize({ width, height }: StageSize) {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();

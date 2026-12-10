@@ -119,6 +119,7 @@ function bootCard(card: HTMLElement, reducedMotion: MediaQueryList) {
     import('../webgl/featured/start-featured.ts')
       .then(({ startFeatured }) =>
         startFeatured({
+          id: card.dataset.featured,
           canvas,
           context,
           config: config!,

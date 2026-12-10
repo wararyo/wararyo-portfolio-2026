@@ -7,6 +7,11 @@ actions:
   # TODO: 公式サイトのURLが決まったら「公式サイトへ移動」を足す
   # - { label: 公式サイトへ移動, kind: external, href: "https://…" }
 
+# WebGL が使えないときに見せる、背景を透過したレンダリング画像（1:1）。
+# WebGL で描いた絵から書き出したもの（npm run render:featured。開発サーバーを動かしておく）
+image: ./render.png
+imageAlt: ""
+
 # 3Dモデル（実装計画3-4）。値を書き換えて保存すると、開発サーバーが再読み込みする
 model:
   src: ./CapsuleChord2.glb

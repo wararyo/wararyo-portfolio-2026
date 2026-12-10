@@ -336,6 +336,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
   - ボタンの光のシェーダーは、threeの`worldPosition`に頼らず、自分で位置を求める（環境マップも影もないときに、threeが`worldPosition`を作らずコンパイルに失敗するため。CapsuleChordのボタンも同じ。2026-12-11）。
   - モデルの`emissiveFactor`は0のままなので、`emissiveTexture`はマスクとしてだけ使い、光らせない。
   - 角度などは、いったんCapsuleChordと同じ値にした。
+- **レンダリング画像は、WebGLで描いた絵から書き出す**（2026-12-11、wararyoの判断）。開発サーバーを動かした状態で`npm run render:featured`を実行すると、`src/featured/<slug>/render.png`（1382×1382px、背景透過）を書き出す（`scripts/render-featured.ts`。Playwrightのブラウザーから、開発サーバーでだけ使える書き出しの関数`window.__featuredCapture`を呼ぶ）。マウスの傾きはなし、時刻は右のジョグが元の向きで、CapsuleChordの画面の枠が光っていない所。`featured.yaml`の`image`に指定し、canvasと同じ影（`drop-shadow`）を付ける。角度などを変えたら、書き出し直す。
 - **AOの効き方を0〜1に収める**（2026-12-11、`webgl/featured/ao-clamp.ts`）。threeのAOは`(テクスチャの値 − 1) × 強さ + 1`なので、強さ3ではテクスチャが0.67より暗い所でマイナスになる。マイナスの光はACESのトーンマッピングで明るい色になり、MameJogのノブの根本（AOが0.13）が白く見えていた。threeの`aomap_fragment`を写して`clamp`を足し、`ModelView`でaoMapを持つすべての材質に掛ける（presetに関わらず）。threeを上げて`aomap_fragment`の形が変わったら、単体テストで気づける。
 - E2Eでは、`fixtures/`の`sample-product`のカードに、presetなしでCapsuleChordのモデルを借りて付けている。`sample-web`のカードには、MameJogのモデルを`preset: mamejog`で付け、シェーダーがSwiftShaderでもコンパイルできることを確かめる。画像との切り替えを確かめるため、テスト用の図形のレンダリング画像（`src/featured/sample-product/render.png`）も付けている。
 
@@ -343,7 +344,6 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 
 - Featuredの角度などの調整（wararyo。`src/featured/capsulechord/featured.yaml`）
 - MameJogの角度などの調整と、ボタンの光の色・円盤の金属の値の調整（wararyo）
-- Featuredのレンダリング画像（1:1、背景透過）。CapsuleChordとMameJogの分
 - 画面のフォント（`src/assets/webgl/capsulechord/MNotoSans-alpha-ExtraBold.woff2`）のライセンスの確認
 - 画素の比が2の画面での計測、モバイルでの計測（3-7、U8）
 - 読み込みの直後のLong Task（154ms）。減らすならシェーダーのコンパイルを非同期にする

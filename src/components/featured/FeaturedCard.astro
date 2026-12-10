@@ -29,7 +29,7 @@ const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
   data-featured-model={model ? JSON.stringify(model) : undefined}
 >
   <div class="featured-card__visual" data-featured-visual aria-hidden={card?.image && card.imageAlt ? undefined : 'true'}>
-    {card?.image && <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960, 1440]} sizes="(min-width: 833px) 48vw, 80vw" />}
+    {card?.image && <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960, 1382]} sizes="(min-width: 833px) 48vw, 80vw" />}
   </div>
   <div class="featured-card__body">
     <h3 class="featured-card__title" id={titleId}>{work.data.title}</h3>
@@ -101,10 +101,14 @@ const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
     transition: opacity 0.6s ease;
   }
 
+  /* モデルの影（CapsuleChord の Web サイトの3D表示を元にした値）。レンダリング画像にも同じ影を付ける */
+  .featured-card__visual :global(img),
+  .featured-card__visual :global(canvas) {
+    filter: drop-shadow(12px 16px 4px rgba(64, 127, 92, 0.2)) drop-shadow(0 62px 54px rgba(131, 98, 36, 0.18));
+  }
+
   .featured-card__visual :global(canvas) {
     opacity: 0;
-    /* CapsuleChord の Web サイトの3D表示と同じ、モデルの影 */
-    filter: drop-shadow(12px 16px 4px rgba(64, 127, 92, 0.2)) drop-shadow(0 62px 54px rgba(131, 98, 36, 0.18));
   }
 
   /* 初回の描画が済んだら、画像から canvas に切り替える */

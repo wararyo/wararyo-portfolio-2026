@@ -18,7 +18,18 @@ export interface FeaturedHandle {
   dispose(): void;
 }
 
+/**
+ * レンダリング画像を書き出すときの時刻（秒）。MameJog の右のジョグが4回転し終えた所（元の向き）で、
+ * CapsuleChord の画面の枠が光っていない所（拍と拍の間）
+ */
+const CAPTURE_TIME = 8 / 3;
+
+/** 開発用: カードの id ごとに、レンダリング画像（PNG の data URL）を書き出す関数（scripts/render-featured.ts から呼ぶ） */
+type FeaturedCaptureRegistry = Record<string, (size: number) => string>;
+
 export interface StartFeaturedOptions {
+  /** カードの id（作品の slug）。開発サーバーで、レンダリング画像を書き出す関数の名前に使う */
+  id?: string;
   canvas: HTMLCanvasElement;
   context: WebGL2RenderingContext;
   config: FeaturedModelConfig;
@@ -47,6 +58,7 @@ export async function startFeatured(options: StartFeaturedOptions): Promise<Feat
 
   let view: ModelView | null = null;
   let removeListeners = () => {};
+  let removeCapture = () => {};
   let stage: Stage;
   try {
     stage = new Stage({
@@ -55,6 +67,7 @@ export async function startFeatured(options: StartFeaturedOptions): Promise<Feat
       createView: (renderer) => (view = new ModelView({ renderer, model, config, screenAssets })),
       onFatal: (error) => {
         removeListeners();
+        removeCapture();
         options.onFatal(error);
       },
       onPauseChange: options.onPauseChange,
@@ -81,6 +94,16 @@ export async function startFeatured(options: StartFeaturedOptions): Promise<Feat
     document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
   };
 
+  // 開発サーバーでだけ、レンダリング画像を書き出せるようにする
+  if (import.meta.env.DEV && options.id) {
+    const id = options.id;
+    const registry = ((window as unknown as { __featuredCapture?: FeaturedCaptureRegistry }).__featuredCapture ??= {});
+    registry[id] = (size) => stage.capturePng(size, () => modelView.poseForCapture(CAPTURE_TIME));
+    removeCapture = () => {
+      delete registry[id];
+    };
+  }
+
   stage.start();
   // 品質は描き始めてから測る
   stage.startQualityMeasurement();
@@ -88,6 +111,7 @@ export async function startFeatured(options: StartFeaturedOptions): Promise<Feat
     setPaused: (reason, paused) => stage.setPaused(reason, paused),
     dispose: () => {
       removeListeners();
+      removeCapture();
       stage.dispose();
     },
   };
