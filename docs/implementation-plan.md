@@ -333,6 +333,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
   - ジョグの円盤（材質`Disc`）: 同じマスクで、黒の部分をマットな金属（`disc.ts`の定数）、白の部分をモデルの`PLA_White`の色・粗さ・金属感にする。レコードのような同心円の凹凸は保留。
   - モデルの`emissiveFactor`は0のままなので、`emissiveTexture`はマスクとしてだけ使い、光らせない。
   - 角度などは、いったんCapsuleChordと同じ値にした。
+- **AOの効き方を0〜1に収める**（2026-12-11、`webgl/featured/ao-clamp.ts`）。threeのAOは`(テクスチャの値 − 1) × 強さ + 1`なので、強さ3ではテクスチャが0.67より暗い所でマイナスになる。マイナスの光はACESのトーンマッピングで明るい色になり、MameJogのノブの根本（AOが0.13）が白く見えていた。threeの`aomap_fragment`を写して`clamp`を足し、`ModelView`でaoMapを持つすべての材質に掛ける（presetに関わらず）。threeを上げて`aomap_fragment`の形が変わったら、単体テストで気づける。
 - E2Eでは、`fixtures/`の`sample-product`のカードに、presetなしでCapsuleChordのモデルを借りて付けている。`sample-web`のカードには、MameJogのモデルを`preset: mamejog`で付け、シェーダーがSwiftShaderでもコンパイルできることを確かめる。画像との切り替えを確かめるため、テスト用の図形のレンダリング画像（`src/featured/sample-product/render.png`）も付けている。
 
 残っていること:

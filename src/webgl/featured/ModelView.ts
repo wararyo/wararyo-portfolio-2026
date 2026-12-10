@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { disposeObjectTree } from '../core/dispose.ts';
 import { followFactor } from '../core/frame-clock.ts';
 import type { StageSize, StageView } from '../core/Stage.ts';
+import { clampAoMapsIn } from './ao-clamp.ts';
 import { aimCamera } from './camera-aim.ts';
 import type { FeaturedModelConfig } from './config.ts';
 import { placeCamera, POINTER_FOLLOW_RATE, pointerTiltAngles } from './framing.ts';
@@ -79,6 +80,8 @@ export class ModelView implements StageView {
     } else if (config.preset === 'mamejog') {
       this.glows = applyMameJogPreset(model);
     }
+    // presetで AO を強めると、暗い所で AO がマイナスになり白く見えるので、0〜1 に収める（ao-clamp.ts）
+    clampAoMapsIn(model);
 
     // モデルの中心を原点に合わせ、原点を中心に回す
     model.updateMatrixWorld(true);
