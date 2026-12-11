@@ -265,8 +265,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   /*
    * デスクトップより狭い画面。
-   * Orb の位置と大きさは HomeBackdrop.astro・webgl/hero/layout.ts と同じ式で決まるので、文字とロゴはそれを避けて置く。
-   * Orb の半径は min(192px, 31vw)（縦長の画面）
+   * Orb の位置と大きさは HomeBackdrop.astro の .backdrop__still で決まる（WebGL もそれを測って合わせる）。
+   * 文字とロゴはそれを避けて置くので、Orb を動かしたらここも見直す
    */
   @media (max-width: 1024px) {
     .hero {

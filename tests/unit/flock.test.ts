@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Flock } from '../../src/webgl/hero/flock/Flock.ts';
 import { buildIntroPath, resolveIntroControls, screenAnchorToLocal } from '../../src/webgl/hero/flock/intro-path.ts';
 import { FLOCK_INTRO_PARAMS, FLOCK_PARAMS } from '../../src/webgl/hero/flock/params.ts';
-import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, heroCompositionFor } from '../../src/webgl/hero/layout.ts';
+import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout as computeLayoutFromStill, type StillRect } from '../../src/webgl/hero/layout.ts';
 import { LOGO_PLANE_Z } from '../../src/webgl/hero/logo-plane.ts';
 
 const SIZES: Array<[number, number]> = [
@@ -17,6 +17,34 @@ const SIZES: Array<[number, number]> = [
   [320, 568],
   [568, 320],
 ];
+
+type Composition = 'desktop' | 'stacked' | 'compact-wide';
+
+/** 画面の大きさから、ヒーローの構図を決める（HomeBackdrop.astro・Hero.astro のメディアクエリと同じ条件） */
+const compositionFor = (width: number, height: number): Composition =>
+  width > 1024 ? 'desktop' : height >= width ? 'stacked' : 'compact-wide';
+
+/**
+ * 静止画の位置と大きさ（CSS のピクセル）。HomeBackdrop.astro の .backdrop__still をテストのために写したもの
+ * （svh・lvh・cqh は画面の高さとする）。実際の画面では WebGL が静止画を測るので、CSS を変えてもサイトはずれない。
+ * ここは、いろいろな構図で導入の曲線を確かめるための近似で、CSS を大きく変えたら合わせる
+ */
+const stillRectFor = (width: number, height: number): StillRect => {
+  switch (compositionFor(width, height)) {
+    case 'desktop':
+      return { centerX: width * 0.29, centerY: height * 0.5, size: 984 };
+    case 'stacked':
+      return {
+        centerX: width * (width <= 560 ? 0.5 : 0.58),
+        centerY: Math.max(height * 0.5 - 256, height * 0.25),
+        size: Math.min(984, width * 1.2),
+      };
+    case 'compact-wide':
+      return { centerX: width * (width <= 560 ? 0.5 : 0.29), centerY: height * 0.5, size: Math.min(984, height * 1.8, width * 1.2) };
+  }
+};
+
+const computeHeroLayout = (width: number, height: number) => computeLayoutFromStill(width, height, stillRectFor(width, height));
 
 /** 構図どおりのカメラで、Orb の中心のローカル座標の点を画面の CSS のピクセルへ写す */
 const projector = (width: number, height: number) => {
@@ -70,26 +98,28 @@ describe('導入の曲線', () => {
 });
 
 /**
- * 導入のロゴの矩形（CSS のピクセル）。Hero.astro の .hero__stage-logo と同じ計算（ヒーローの高さは画面の高さとする）
- * - デスクトップ: 上下は 46% の位置が中心、左端は画面の中央、幅は clamp(256px, 34vw, 490px)
- * - 縦長の狭い画面: 上端は Orb の下（26lvh + min(192px, 31vw) + 64px）、左右の中央、幅は min(72vw, 490px)
- * - 横長の狭い画面: 上下は 50% の位置が中心、左端は 52%、幅は clamp(192px, 36vw, 490px)
+ * 導入のロゴの矩形（CSS のピクセル）。Hero.astro の .hero__stage-logo をテストのために写したもの（ヒーローの高さは画面の高さとする）
+ * - デスクトップ: 上下は 46% の位置が中心、左端は 55%、幅は clamp(256px, 34vw, 490px)
+ * - 縦長のタブレット: 上端は 46% の位置からロゴの高さだけ下、左端は max(--page-inline, 50% - 304px)、幅は min(72vw, 420px)
+ * - スマートフォン: 上端は 46% の位置からロゴの高さだけ下、左右の中央、幅は min(70vw, 360px)
+ * - 横長のタブレット: 上下は 50% の位置が中心、左端は 52%、幅は clamp(192px, 36vw, 490px)
  */
 const stageLogoRect = (width: number, height: number) => {
-  const composition = heroCompositionFor(width, height);
+  const composition = compositionFor(width, height);
   const aspect = 20.6079 / 110.6255;
-  if (composition === 'stacked') {
-    const logoWidth = Math.min(width * 0.72, 490);
-    const top = height * 0.26 + Math.min(192, width * 0.31) + 64;
-    const left = width / 2 - logoWidth / 2;
-    return { left, top, right: left + logoWidth, bottom: top + logoWidth * aspect };
+  const rect = (left: number, top: number, logoWidth: number) => ({ left, top, right: left + logoWidth, bottom: top + logoWidth * aspect });
+  if (width <= 560) {
+    const logoWidth = Math.min(width * 0.7, 360);
+    return rect(width / 2 - logoWidth / 2, height * 0.46 + logoWidth * aspect, logoWidth);
   }
-  const logoWidth =
-    composition === 'desktop' ? Math.min(Math.max(256, width * 0.34), 490) : Math.min(Math.max(192, width * 0.36), 490);
-  const logoHeight = logoWidth * aspect;
-  const left = composition === 'desktop' ? width / 2 : width * 0.52;
-  const top = height * (composition === 'desktop' ? 0.46 : 0.5) - logoHeight / 2;
-  return { left, top, right: left + logoWidth, bottom: top + logoHeight };
+  if (composition === 'stacked') {
+    const logoWidth = Math.min(width * 0.72, 420);
+    const pageInline = Math.min(Math.max(20, width * 0.055), 80);
+    return rect(Math.max(pageInline, width / 2 - 304), height * 0.46 + logoWidth * aspect, logoWidth);
+  }
+  const logoWidth = composition === 'desktop' ? Math.min(Math.max(256, width * 0.34), 490) : Math.min(Math.max(192, width * 0.36), 490);
+  const left = width * (composition === 'desktop' ? 0.55 : 0.52);
+  return rect(left, height * (composition === 'desktop' ? 0.46 : 0.5) - (logoWidth * aspect) / 2, logoWidth);
 };
 
 describe('導入の曲線とロゴの前後関係', () => {

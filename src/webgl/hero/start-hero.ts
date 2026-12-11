@@ -60,6 +60,7 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
           matcap,
           devParams,
           logoElement: document.querySelector<HTMLElement>('[data-hero-stage-logo]'),
+          stillElement: document.querySelector<HTMLElement>('[data-backdrop] .backdrop__still--default'),
           onIntroMilestone: (milestone) => {
             // 品質は、群れが横切り始めてから測る（いちばん重い場面を含めるため）
             if (milestone === 'crossing-start') stage?.startQualityMeasurement();

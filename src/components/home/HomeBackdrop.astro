@@ -81,8 +81,11 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
   }
 
   /*
-   * 静止画の位置と大きさ。webgl/hero/layout.ts の構図（ORB_CENTER、stillImageSize）と同じ値にする。
-   * デスクトップは大きさを固定する（Orbの直径が約384pxになる大きさ）。Orbの中心を、画面の左から29%・上下の中央に置く
+   * フォールバック画像の位置と大きさ。Orb の位置と大きさは、ここだけで決める。
+   * WebGL はこの要素を測って、Orb を同じところに同じ大きさで描く。
+   * そのため、display: none にしない（導入の間も visibility: hidden に留める）。
+   * transform のアニメーションを付けると測った値に入るので付けない。
+   * デスクトップでは大きさを固定する。
    */
   .backdrop__still {
     position: absolute;

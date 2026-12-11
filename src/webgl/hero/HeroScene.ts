@@ -15,7 +15,7 @@ import { FlockRibbons, makeRibbonBloomMaterial, makeRibbonMaterial } from './flo
 import { cameraShakeEndSec, cameraShakeOffset } from './camera-shake.ts';
 import { IntroGlowPlane } from './intro-glow-plane.ts';
 import { LogoPlane } from './logo-plane.ts';
-import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, currentHeroComposition, type HeroLayout } from './layout.ts';
+import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, desktopStillRect, type HeroLayout, type StillRect } from './layout.ts';
 import { Orb } from './orb/Orb.ts';
 import { RefractionPass } from './orb/RefractionPass.ts';
 
@@ -46,6 +46,11 @@ export interface HeroSceneOptions {
   devParams: DevParams;
   /** 導入のロゴの場面の、DOM のロゴの入れ物（[data-hero-stage-logo]）。導入の間、ロゴを WebGL で描く（logo-plane.ts） */
   logoElement?: HTMLElement | null;
+  /**
+   * 背景の静止画（HomeBackdrop.astro の .backdrop__still--default）。CSS で決まったこの位置と大きさを測り、Orb を同じところに描く。
+   * ないときはデスクトップの構図にする
+   */
+  stillElement?: HTMLElement | null;
   /** 導入の節目を知らせる */
   onIntroMilestone?: (milestone: HeroIntroMilestone) => void;
 }
@@ -77,6 +82,8 @@ export class HeroScene implements StageView {
   /** 導入のロゴの場面の、画面下部のグラデーション。見え方は大きなロゴに従う */
   private readonly glow: IntroGlowPlane | null;
   private readonly devParams: DevParams;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly stillElement: HTMLElement | null;
   readonly mist: MistUniforms;
 
   /** 群れは最初の resize で作る（導入の曲線の始点と終点が、画面の大きさで決まるため） */
@@ -102,6 +109,8 @@ export class HeroScene implements StageView {
 
   constructor(options: HeroSceneOptions) {
     this.devParams = options.devParams;
+    this.renderer = options.renderer;
+    this.stillElement = options.stillElement ?? null;
     this.background = makeBackgroundTexture(options.colors);
     this.scene.background = this.background;
     this.mist = makeMistUniforms(this.background, this.drawingBufferSize);
@@ -178,7 +187,7 @@ export class HeroScene implements StageView {
     const { width, height } = size;
     const sizeChanged = width !== this.size.width || height !== this.size.height;
     this.size = { width, height };
-    this.layout = computeHeroLayout(width, height, currentHeroComposition(width, height));
+    this.layout = computeHeroLayout(width, height, this.measureStill(width, height));
     applyHeroLayout(this.camera, this.layout, width, height);
     this.drawingBufferSize.set(Math.round(width * size.pixelRatio), Math.round(height * size.pixelRatio));
     this.orb.setPixelRatio(this.drawingBufferSize.x / width);
@@ -191,6 +200,28 @@ export class HeroScene implements StageView {
     this.constellation.rebuild(this.camera);
     // 横切り始める前なら、新しい画面の大きさで導入の曲線を作り直す
     if (!this.flock || (sizeChanged && !this.flock.moving)) this.resetFlock();
+  }
+
+  /**
+   * 静止画の位置と大きさを測る（canvas の左上から、CSS のピクセル）。
+   * 静止画は導入の間 visibility: hidden になるが、レイアウトは保たれるので測れる。canvas の大きさが変われば
+   * Stage の ResizeObserver から resize が呼ばれる（縦横の向きを変えたときを含む）。
+   * canvas の大きさが画面と違うとき（Stage.capturePng）や、静止画が見えない（display: none）ときはデスクトップの構図にする
+   */
+  private measureStill(width: number, height: number): StillRect {
+    const element = this.stillElement;
+    const canvas = this.renderer.domElement;
+    if (!element || !element.isConnected) return desktopStillRect(width, height);
+    const canvasRect = canvas.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+    if (rect.width <= 0 || Math.abs(canvasRect.width - width) > 1 || Math.abs(canvasRect.height - height) > 1) {
+      return desktopStillRect(width, height);
+    }
+    return {
+      centerX: rect.left + rect.width / 2 - canvasRect.left,
+      centerY: rect.top + rect.height / 2 - canvasRect.top,
+      size: rect.width,
+    };
   }
 
   update(time: number, delta: number) {
