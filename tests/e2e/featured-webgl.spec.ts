@@ -144,4 +144,18 @@ test.describe('Featured の3Dモデル', () => {
     await expect(page.locator(canvas)).toHaveCount(0);
     await expect(page.locator(image)).toHaveCSS('opacity', '1');
   });
+
+  test('ページを離れると解放する', async ({ page }) => {
+    await page.goto('/');
+    await skipIntro(page);
+    await page.locator(card).scrollIntoViewIfNeeded();
+    await expect(page.locator(card)).toHaveAttribute('data-featured-webgl', 'ready');
+    // BFCache に入らない形でページを離れたときと同じ処理を起こす（BFCache に入るときは止めるだけ）
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+    await expect(page.locator(canvas)).toHaveCount(1);
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })));
+    await expect(page.locator(canvas)).toHaveCount(0);
+    // 失敗ではないので、画像に戻す印（fallback）は付けない
+    await expect(page.locator(card)).toHaveAttribute('data-featured-webgl', 'ready');
+  });
 });

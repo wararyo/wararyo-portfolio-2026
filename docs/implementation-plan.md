@@ -278,13 +278,13 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 
 | # | 作業 | 備考 |
 |---|---|---|
-| 3-1 | プロトタイプのモジュールを`src/webgl/`へ移す（6章） | ヒーローの分は済み（2026-12-06） |
+| 3-1 | プロトタイプのモジュールを`src/webgl/`へ移す（6章） | 済み（ヒーローは2026-12-06、開発用のGPUの時間計測は2026-12-11） |
 | 3-3 | ヒーロー: Orbを左へ、群れの横断の導入、ロゴだけの場面から文字の場面への切り替え、ロゴと群れの前後関係 | D5、D6、D33〜D35。済み（ロゴが現れるアニメーションは2026-12-07） |
 | 3-5 | 止める条件: ヒーローが画面外、作品のモーダルを開いている、タブが非表示、reduced-motion（途中で変わった場合も） | 済み |
 | 3-6 | フォールバック: WebGL2なし、読み込みの失敗、シェーダーの失敗、context lost、品質の最低の段でも20fpsに届かない（プロトタイプで未実装だった動作を実装する） | コンセプト8.7。済み |
-| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt（またはDraco）+ KTX2、近づいてから読み込む、画像からの切り替え、動き（D39）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10、D39、D40。CapsuleChordは済み（2026-12-09）。MameJogも済み（2026-12-11）。Privateは未対応 |
-| 3-2 | rendererを共有する仕組み: 1つのcanvasに、ヒーローとFeaturedの各モデルを`setViewport`/`setScissor`で描く。見えている間だけ描く | Phase 3の最後に検討する（D36）。canvasの重ね方もこのときに決める（差分整理2.7） |
-| 3-7 | 性能の計測: ヒーローとFeaturedを同時に描いたときを含め、デスクトップ、Android、iPad、iPhone（U8）で測る | コンセプト8.10の採用ゲート。ヒーローだけのデスクトップの分は済み |
+| 3-4 | Featuredの3Dモデル: GLTFLoader + Meshopt（またはDraco）+ KTX2、近づいてから読み込む、画像からの切り替え、動き（D39）。PrivateのFeaturedのモデルは`CONTENT_DIR`から読み込む | D10、D39、D40。CapsuleChordは済み（2026-12-09）。MameJogも済み（2026-12-11）。PrivateのFeaturedには3Dモデルを置かない（画像だけ。2026-12-11、wararyo）ので、対応しない |
+| 3-2 | ~~rendererを共有する仕組み: 1つのcanvasに、ヒーローとFeaturedの各モデルを`setViewport`/`setScissor`で描く~~ | **作らない**（2026-12-11、wararyoの判断。D36）。カードごとのcanvasのままでも、デスクトップではどの場面も60fpsで、同時に描くのは最大2つ（ヒーローとFeatured、またはFeatured 2枚）のため |
+| 3-7 | 性能の計測: ヒーローとFeaturedを同時に描いたときを含め、デスクトップ、Android、iPad、iPhone（U8）で測る | コンセプト8.10の採用ゲート。デスクトップの分は済み（2026-12-11。コンセプト8.9）。画素の比が2の画面とモバイルは、Phase 4で測る |
 
 **テスト:**
 
@@ -340,16 +340,20 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 - **AOの効き方を0〜1に収める**（2026-12-11、`webgl/featured/ao-clamp.ts`）。threeのAOは`(テクスチャの値 − 1) × 強さ + 1`なので、強さ3ではテクスチャが0.67より暗い所でマイナスになる。マイナスの光はACESのトーンマッピングで明るい色になり、MameJogのノブの根本（AOが0.13）が白く見えていた。threeの`aomap_fragment`を写して`clamp`を足し、`ModelView`でaoMapを持つすべての材質に掛ける（presetに関わらず）。threeを上げて`aomap_fragment`の形が変わったら、単体テストで気づける。
 - E2Eでは、`fixtures/`の`sample-product`のカードに、presetなしでCapsuleChordのモデルを借りて付けている。`sample-web`のカードには、MameJogのモデルを`preset: mamejog`で付け、シェーダーがSwiftShaderでもコンパイルできることを確かめる。画像との切り替えを確かめるため、テスト用の図形のレンダリング画像（`src/featured/sample-product/render.png`）も付けている。
 
-残っていること:
+**Phase 3の完了（2026-12-11）:** 3-2を作らないと決め、残りの作業を片付けた。`fixtures/`では、型チェック・単体テスト（118件）・ビルド後の検査・E2E（59件）が通る。デスクトップでは採用ゲート（コンセプト8.10）を満たす。
 
-- Featuredの角度などの調整（wararyo。`src/featured/capsulechord/featured.yaml`）
-- MameJogの角度などの調整と、ボタンの光の色・円盤の金属の値の調整（wararyo）
-- 画面のフォント（`src/assets/webgl/capsulechord/MNotoSans-alpha-ExtraBold.woff2`）のライセンスの確認
-- 画素の比が2の画面での計測、モバイルでの計測（3-7、U8）
-- 読み込みの直後のLong Task（154ms）。減らすならシェーダーのコンパイルを非同期にする
-- 開発用のGPUの時間計測（プロトタイプの`gpuTiming=1`）は、まだ移していない
-- 画面下部のグラデーションの形の値（`INTRO_GLOW`）は、Figmaの書き出しの色を測って合わせた仮の値。Ribbonの遠くの部分は背景の縦のグラデーションの色へ混ざる（Mist）ので、グラデーションの上で縁取られて見えるなら、グラデーションをMistの背景にも含める
-- 導入の曲線（始点と終点、経由点）、ロゴの現れ方（`LOGO_REVEAL`。時間0.8秒、最大のぼけ24px、幅40%、イーズインとイーズアウトの強さ、左からの移動80px）、横切るまでの間（0.6秒）は調整の途中の値。開発サーバーの`?introDebug=1`、`?logoRevealMs=`で見ながら調整する
+Phase 3の最後に決めたこと・片付けたこと（2026-12-11）:
+
+- **rendererは共有しない**（3-2、D36、D40）。
+- **調整中だった値を、今の値で決定とする**（wararyoの判断）。画面下部のグラデーションの形（`INTRO_GLOW`）、導入の曲線、ロゴの現れ方（`LOGO_REVEAL`）、横切るまでの間、Featuredの角度など（各作品の`featured.yaml`）、MameJogのボタンの光の色・円盤の金属・異方性の反射・溝の値。変えるときは、開発サーバーの`?introDebug=1`、`?logoRevealMs=`、`featured.yaml`の保存による再読み込みで見ながら調整する。
+- **画面のフォント（MNoto Sans alpha）のライセンス:** SIL Open Font License 1.1（元のNoto Sansのライセンス。MNoto Sans alphaのREADMEにもOFLと書かれている）。著作権表示とライセンスの本文を`src/assets/webgl/capsulechord/OFL.txt`に置き、配信するフォントのファイル（woff2）のnameテーブルにも、ライセンスの記述とURLを書き込んだ。
+- **開発用のGPUの時間計測を移した**（`webgl/debug/gpu-timing.ts`）。開発サーバーで`?gpuTiming=1`を付けると、Stageごと（`hero`、`featured:<slug>`）の1フレームの描画のGPUの時間を測る（consoleで`__gpuTiming.report()`）。プロトタイプはパスごとに測っていたが、本番ではViewの描画全体を1つにまとめて測る。本番のビルドには入らない。デスクトップでは、ヒーローが約1.2ms、CapsuleChordが約1.9ms（中央値）。
+- **読み込みの直後のLong Task（ヒーロー、約120〜150ms）は減らさない。** 1回だけで、LCPの後に起きるため（コンセプト8.10の1を満たす）。
+- **E2E:** ページを離れたときにFeaturedのWebGLを解放するテストを足した。ヒーローとFeaturedのWebGLのテストを同時に流すと、SwiftShaderの処理を取り合って準備が15秒に間に合わないことがあったので、Featuredのテストはヒーローのテストの後に流す（Playwrightの`chromium-webgl-featured`、`dependencies`）。
+
+Phase 4へ持ち越すこと:
+
+- 画素の比が2の画面での計測、モバイル（Android、iPad、iPhone）での計測（3-7、U8）
 
 ### Phase 4: モバイル
 
@@ -412,7 +416,8 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 | `dust.ts`、`bloom.ts`、`constellation.ts` | `webgl/hero/` | 乱数を`webgl/core/random.ts`にまとめた。Constellationの配置を、投影の窓をずらす構図に合わせた |
 | `concept.ts`（背景の色など） | `webgl/hero/background.ts` | 背景の色はtokens.cssのCSS変数から読む。godrayは足さない（D33） |
 | `quality.ts` | `webgl/core/quality.ts` | 最低の段でも届かないときの静止画への切り替えを実装した。Featuredと合わせた負荷での判定は3-2で行う |
-| `intro-debug.ts` | `webgl/debug/intro-debug.ts` | 開発サーバーでだけ読み込む。`gpu-timing.ts`はまだ移していない |
+| `intro-debug.ts` | `webgl/debug/intro-debug.ts` | 開発サーバーでだけ読み込む |
+| `gpu-timing.ts` | `webgl/debug/gpu-timing.ts`（2026-12-11） | パスごとではなく、Stage（ヒーロー、Featuredの各カード）ごとに1フレームの描画を測る。`?gpuTiming=1`のときだけ動的に読み込み、本番のビルドには入らない |
 | `pages/index.astro`の能力判定とフォールバック | `scripts/webgl-boot.ts`、`layouts/BaseLayout.astro`（導入の判定） | 判定に作ったコンテキストを、そのまま描画に使う |
 | — | `scripts/hero-intro.ts`、`webgl/hero/logo-plane.ts` | 新規。導入の流れ（D34）と、ロゴをWebGLの中に描く板（D35） |
 | — | `webgl/featured/`（`ModelView.ts`、`start-featured.ts`、`presets/capsulechord/`）、`scripts/featured-webgl-boot.ts` | 新規（3-4、2026-12-09）。CapsuleChordのWebサイトの3D表示（プロトタイプではない）から、ライティング、ボタンの光、画面を移した |
@@ -453,7 +458,7 @@ BGMとSEの制作は、公開の時期を左右する。Phase 3のころから�
 | 7 | アナリティクスのツール（U5） | Phase 6の前 |
 | 8 | Privateに載せる内容（U1。非公開の文書） | Phase 6の前 |
 | 9 | 自動公開の送り方（U3） | Phase 7 |
-| 10 | rendererの共有の仕組みと、canvasの重ね方（D36） | Phase 3の最後 |
+| 10 | ~~rendererの共有の仕組みと、canvasの重ね方（D36）~~ → 共有しない。カードごとにcanvasを持つ（2026-12-11） | 決定済み |
 
 決定済み: 音声は公開の前に入れる（D30）。コンテンツは最初からMarkdown / MDX（D31）。リポジトリは公開・非公開の2つに分ける（D32）。
 
@@ -467,7 +472,7 @@ BGMとSEの制作は、公開の時期を左右する。Phase 3のころから�
 | サイトのリポジトリ（公開）に、公開したくない情報が入る | 秘密の値はコンテンツのリポジトリのCIのsecretにだけ置く。サイトのリポジトリを公開する前と、`docs/`を更新したときに中身を確認する |
 | 2つのリポジトリの組み合わせが合わなくなる（frontmatterの項目を変えたときなど） | 項目を変えるときは、サイトのリポジトリで`fixtures/`と一緒に変え、コンテンツのリポジトリを直してから、CIで取り込むサイトのコードを進める。項目を増やすときは、しばらく省略できる形にする |
 | 古いContentfulのトークンが公開されたまま | Privateの作品はContentfulに入れないので漏れる心配はない。Phase 6で現行サイトを止めたら無効にする |
-| ヒーローとFeaturedのWebGLを同時に動かすと重い | rendererを共有し、見えている間だけ描く。品質の自動切り替えを両方の負荷で判定する。採用ゲートを満たせなければ、Featuredは静止画で公開する |
+| ヒーローとFeaturedのWebGLを同時に動かすと重い | 見えている間だけ描き、品質の自動切り替えをcanvasごとに行う。デスクトップでは同時に描いても60fps（2026-12-11）。モバイルはPhase 4で測り、採用ゲートを満たせなければFeaturedは静止画で公開する |
 | 3Dモデルや画像でリポジトリが大きくなる | 圧縮し、1モデルあたりの上限を決める。増えてきたらGit LFSを検討する |
 | サーバーで`.htaccess`が使えない | 解消済み。Phase 0で、必要な機能がすべて使えることを確かめた（2026-11-28） |
 | サーバーにSSHで入れず、自動公開ができない | Phase 7で確認する。使えなければSFTPやFTPSで送るか、手動の公開を続ける |

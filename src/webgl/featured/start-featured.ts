@@ -47,14 +47,17 @@ export interface StartFeaturedOptions {
 export async function startFeatured(options: StartFeaturedOptions): Promise<FeaturedHandle | null> {
   const { config } = options;
   const devParams = readDevParams();
-  const [model, screenAssets] = await Promise.all([
+  const [model, screenAssets, gpuTiming] = await Promise.all([
     loadFeaturedModel(config.url),
     config.preset === 'capsulechord' ? loadScreenAssets() : Promise.resolve<ScreenAssets | undefined>(undefined),
+    // 開発用の GPU の時間計測は、開発サーバーで ?gpuTiming=1 のときだけ読み込む
+    import.meta.env.DEV && devParams.gpuTiming ? import('../debug/gpu-timing.ts') : null,
   ]);
   if (options.isCancelled?.()) {
     disposeObjectTree(model);
     return null;
   }
+  const gpuTimer = gpuTiming?.createGpuTimer(options.context, `featured:${options.id ?? config.url}`, devParams.gpuTimingRepeat);
 
   let view: ModelView | null = null;
   let removeListeners = () => {};
@@ -73,6 +76,7 @@ export async function startFeatured(options: StartFeaturedOptions): Promise<Feat
       onPauseChange: options.onPauseChange,
       onQualityChange: options.onQualityChange,
       fixedQuality: devParams.quality,
+      gpuTimer,
     });
   } catch (error) {
     // View を作る前に失敗したときは、モデルを解放する人がいない

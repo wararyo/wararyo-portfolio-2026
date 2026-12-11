@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FrameClock } from './frame-clock.ts';
+import type { GpuFrameTimer } from '../debug/gpu-timing.ts';
 import { AdaptiveQuality, QualityFallbackError, type QualityLevelName } from './quality.ts';
 
 /*
@@ -42,6 +43,8 @@ export interface StageOptions {
   onQualityChange?: (level: QualityLevelName) => void;
   /** 開発用: 品質の段を固定する */
   fixedQuality?: QualityLevelName;
+  /** 開発用: 描画の GPU の時間を測る（?gpuTiming=1 のとき、start-* が debug/gpu-timing.ts から作って渡す） */
+  gpuTimer?: GpuFrameTimer;
 }
 
 export class Stage {
@@ -162,6 +165,7 @@ export class Stage {
 
   private disposeResources() {
     this.disposed = true;
+    this.options.gpuTimer?.dispose();
     this.running = false;
     this.cancelFrame();
     this.resizeObserver.disconnect();
@@ -202,7 +206,13 @@ export class Stage {
       this.time += delta;
       if (this.sizeDirty) this.applySize();
       this.view.update(this.time, delta);
-      this.view.render(this.renderer);
+      const gpuTimer = this.options.gpuTimer;
+      if (gpuTimer) {
+        gpuTimer.collect();
+        gpuTimer.measure(() => this.view.render(this.renderer));
+      } else {
+        this.view.render(this.renderer);
+      }
       // 遅すぎれば、ここで解放して静止画に戻す（onFatal）
       this.quality.sample(this.time, delta);
     } catch (error) {

@@ -396,7 +396,7 @@ Astro 7系はNode.jsの下限に注意する。プロトタイプではNode.js 2
 
 WebGLはサイトの主役ではなく、wararyoの制作思想を短時間で印象づける導入である。作品閲覧、ナビゲーション、連絡先をWebGLへ依存させない。
 
-WebGLを使うのは、ヒーローと、Featuredの作品の3Dモデル（8.12）の2か所。WebGLのコンテキストは1つにして共有する（共有の仕組みはPhase 3の最後に作る。それまではヒーローだけがrendererを持つ。差分整理D36）。
+WebGLを使うのは、ヒーローと、Featuredの作品の3Dモデル（8.12）の2か所。ヒーローとFeaturedの各カードが、それぞれ自分のcanvasとrendererを持つ（2026-12-11。当初はコンテキストを1つにして共有する予定だったが、デスクトップで性能が足りたので共有しない。差分整理D36）。
 
 ### 8.2 見た目の正とする資料
 
@@ -580,14 +580,31 @@ Three.js標準の`MeshPhysicalMaterial.transmission`は、透過用の事前描�
 
 - 計測はローカルのプレビュー（`astro preview`）で行った。モデルとDracoのデコーダーの読み込みの時間は、本番のサーバーでは長くなる。
 
+**本番での結果（2026-12-11、Phase 3の完了時。CapsuleChordとMameJogの3Dモデル、本物のコンテンツ）:**
+
+デスクトップPC（1440×900、画素の比1、60Hzの画面）。ローカルのプレビュー（`astro preview`）で測った。
+
+| 項目 | 結果 |
+|---|---|
+| LCP | 112ms。LCPの要素はヒーローのgodrayの画像。WebGLの準備のLong Task（121ms）はLCPの後に起きるので、WebGLはLCPを遅らせない（canvasはLCPの対象にならない） |
+| INP（WebGLが動いている間の操作） | 作品のモーダルを開く 72ms、Escで閉じる 32ms、Archiveの絞り込み 24ms。どれも「良い」の目安（200ms）を下回る |
+| ヒーローだけ | 中央値59.9fps、95%点16.8ms、Long Taskなし |
+| ヒーローとCapsuleChord | 中央値59.9fps、95%点16.8ms、Long Taskなし |
+| CapsuleChordとMameJog | 中央値59.9fps、95%点16.8ms、Long Taskなし |
+| MameJogだけ | 中央値59.9fps、95%点16.8ms、Long Taskなし |
+| MameJogの起動 | 388ms。Long Taskは2回（80ms、75ms） |
+| GPUの時間（開発サーバー、`?gpuTiming=1`） | ヒーロー 約1.2ms、CapsuleChord 約1.9ms（1フレームの中央値） |
+
+- 画素の比が2の画面と、モバイルでは、まだ測っていない（Phase 4）。
+
 ### 8.10 WebGLヒーローの採用ゲート
 
 本番で動的WebGLヒーローを有効にするには、公開候補ビルドで次をすべて満たす。括弧内はプロトタイプでの状況。
 
-1. 対象デスクトップ実機で30fps以上を継続し、操作を止める100ms超のLong Taskを繰り返し発生させない。（プロトタイプで119fps。本番で60fps（60Hzの画面）、Long Taskは読み込みの直後の1回だけ。2026-12-06）
+1. 対象デスクトップ実機で30fps以上を継続し、操作を止める100ms超のLong Taskを繰り返し発生させない。（プロトタイプで119fps。本番で60fps（60Hzの画面）、Long Taskは読み込みの直後の1回だけ。2026-12-06。Featuredを足した後も、どの場面も60fps。2026-12-11）
 2. Three.jsを読み込まない静的ベースラインが、WebGL版と同じ見出し、CTA、作品導線を持つ。（本番で確認）
 3. WebGL2非対応、reduced-motion、shader失敗、context lossで静的表示へ復帰する。（本番で実装し、WebGL2非対応・reduced-motion・context loss・読み込みの失敗・20fps未満をE2Eで確認。shader失敗は実機で未確認）
-4. WebGLを無効化した場合と比較して、本文のLCPとINPを許容範囲外へ悪化させない。（本番で計測）
+4. WebGLを無効化した場合と比較して、本文のLCPとINPを許容範囲外へ悪化させない。（本番で計測。LCPはWebGLの準備より前に確定し、INPは最大72ms。2026-12-11、8.9）
 5. iOS SafariまたはAndroid Chromeで性能基準を満たせない場合、品質プリセットまたは静的フォールバックを選択できる。（品質の自動切り替えを実装済み。Android ChromeとiPadOS Safariで確認）
 6. デスクトップ、縦向きスマートフォン、横向きスマートフォンで、canvasが本文・ナビゲーション・CTAを覆わない。（本番のレイアウトで確認）
 
@@ -608,8 +625,7 @@ Featuredの3Dモデル（8.12）も、ヒーローと同時に描いたときの
 
 Featuredの各作品のカードの左側に、作品の3DモデルをWebGLで表示する。詳細は差分整理の2.7。
 
-- ヒーローのrendererを共有し、画面に見えている要素の位置へ描く（`setViewport` / `setScissor`）。canvasを作品ごとに作らない。
-  - **暫定（2026-12-09、差分整理D40）:** 共有の仕組み（実装計画3-2）を作るまでは、カードごとにcanvasを持つ。ヒーローは画面の外で止まるので、2つを同時に描くのはヒーローとFeaturedの境目だけになる。
+- カードごとにcanvasを持つ（2026-12-11、差分整理D36・D40）。ヒーローは画面の外で止まり、Featuredも見えている間だけ描くので、同時に描くのは最大2つ（ヒーローとFeatured、またはFeatured 2枚）になる。
 - `IntersectionObserver`で見えている間だけ描き、モデルは画面に近づいてから読み込む。ヒーローが画面の外へ出たら、ヒーローの重い描画を止める。
 - 初期HTMLには同じ構図のレンダリング画像を置き、WebGLが使えない場合はそのまま見せる。
 - 形式はglTF（`.glb`）。Meshopt（またはDraco）とKTX2で圧縮し、1モデルあたりの容量の上限を決める。CapsuleChordはDracoで圧縮した288KBのモデルをそのまま使う（テクスチャはWebPのAOマップ1枚なので、KTX2は使わない。2026-12-09）。

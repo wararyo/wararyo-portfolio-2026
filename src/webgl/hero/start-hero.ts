@@ -36,11 +36,16 @@ export interface StartHeroOptions {
 export async function startHero(options: StartHeroOptions): Promise<HeroHandle | null> {
   const colors = readBackgroundColors();
   const devParams = readDevParams();
-  const matcap = await loadOrbMatcap();
+  // 開発用の GPU の時間計測は、開発サーバーで ?gpuTiming=1 のときだけ読み込む
+  const [matcap, gpuTiming] = await Promise.all([
+    loadOrbMatcap(),
+    import.meta.env.DEV && devParams.gpuTiming ? import('../debug/gpu-timing.ts') : null,
+  ]);
   if (options.isCancelled?.()) {
     matcap?.dispose();
     return null;
   }
+  const gpuTimer = gpuTiming?.createGpuTimer(options.context, 'hero', devParams.gpuTimingRepeat);
   let stage: Stage | undefined;
   let scene: HeroScene | null = null;
   let removeListeners = () => {};
@@ -68,6 +73,7 @@ export async function startHero(options: StartHeroOptions): Promise<HeroHandle |
       onPauseChange: options.onPauseChange,
       onQualityChange: options.onQualityChange,
       fixedQuality: devParams.quality,
+      gpuTimer,
     });
   } catch (error) {
     // HeroScene を作る前に失敗したときは、matcap を解放する人がいない

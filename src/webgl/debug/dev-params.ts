@@ -13,6 +13,8 @@
  * - introDebug=1            導入の曲線を重ねて表示する。R キーで導入をやり直す
  * - logoRevealMs=6000       導入のロゴが現れるのにかかる時間（ミリ秒）
  * - cameraShake=2           群れが横切るときのカメラの振動の強さ（0 で揺らさない）
+ * - gpuTiming=1             Stage ごとの描画の GPU の時間を測る（console で __gpuTiming.report()。gpu-timing.ts）
+ * - gpuTimingRepeat=4       GPU の時間を測るとき、拡張がない環境で何回描いて平均するか
  */
 
 import { QUALITY_LEVELS, type QualityLevelName } from '../core/quality.ts';
@@ -28,9 +30,11 @@ export interface DevParams {
   quality?: QualityLevelName;
   logoRevealMs?: number;
   cameraShake?: number;
+  gpuTiming: boolean;
+  gpuTimingRepeat?: number;
 }
 
-const DEFAULTS: DevParams = { refractionScissor: 'on', intro: true, introDebug: false };
+const DEFAULTS: DevParams = { refractionScissor: 'on', intro: true, introDebug: false, gpuTiming: false };
 
 export function readDevParams(): DevParams {
   if (!import.meta.env.DEV) return DEFAULTS;
@@ -53,5 +57,7 @@ export function readDevParams(): DevParams {
     quality: QUALITY_LEVELS.find((level) => level.name === params.get('quality'))?.name,
     logoRevealMs: number('logoRevealMs'),
     cameraShake: number('cameraShake'),
+    gpuTiming: params.get('gpuTiming') === '1',
+    gpuTimingRepeat: number('gpuTimingRepeat'),
   };
 }

@@ -31,8 +31,21 @@ export default defineConfig({
       // WebGL を SwiftShader（CPU で動く実装）で動かす。正しさの確認だけに使い、性能は見ない。
       // --disable-gpu は付けない（コンセプト13.2）
       name: 'chromium-webgl',
-      testMatch: /webgl.spec.ts/,
+      testMatch: /(^|[\\/])webgl\.spec\.ts$/,
       // CPU で描くので、ほかのテストと並んで動くと準備に時間がかかることがある
+      expect: { timeout: 15_000 },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 960 },
+        launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
+      },
+    },
+    {
+      // Featured の3Dモデル。ヒーローの WebGL のテストと同時に流すと、SwiftShader の処理を取り合って
+      // 準備が間に合わないことがあったので、終わってから流す（2026-12-11）
+      name: 'chromium-webgl-featured',
+      testMatch: /featured-webgl\.spec\.ts$/,
+      dependencies: ['chromium-webgl'],
       expect: { timeout: 15_000 },
       use: {
         ...devices['Desktop Chrome'],

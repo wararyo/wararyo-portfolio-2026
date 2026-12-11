@@ -17,6 +17,10 @@ const OFFSET_X = (CANVAS_SIZE - CONTENT_WIDTH) / 2;
 const OFFSET_Y = (CANVAS_SIZE - CONTENT_HEIGHT) / 2;
 const BORDER_WIDTH = 2;
 const CHORD_NAME = 'C';
+/**
+ * 和音名のフォント。MNoto Sans alpha（Noto Sans を元に ykwe が手を加えたもの）の、和音名に使う字だけの subset。
+ * SIL Open Font License 1.1。著作権表示とライセンスは、同じフォルダの OFL.txt と、フォントの name テーブルに入れてある
+ */
 const FONT_FAMILY = 'MNotoSans Alpha';
 
 export interface ScreenAssets {
