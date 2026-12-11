@@ -16,7 +16,7 @@ const description = 'wararyoへのお問い合わせ先です。作品につい�
     <div class="contact-page__panel">
       <a class="text-button contact-page__back" href={`${base}/`}>
         <Icon name="arrow-left" size={32} />
-        トップへ
+        <span>トップへ</span>
       </a>
       <ContactContent headingLevel={1} />
     </div>
@@ -55,6 +55,10 @@ const description = 'wararyoへのお問い合わせ先です。作品につい�
     left: 0;
     z-index: 1;
     margin: 24px 0 0 40px;
+  }
+
+  .contact-page__back span {
+    transform: translateY(0.24em);
   }
 
   /* デスクトップより狭い画面では、モーダルと同じボトムシートの形にする（global.css の --sheet-*、2026-12-11） */
