@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Flock } from '../../src/webgl/hero/flock/Flock.ts';
-import { buildIntroPath, resolveIntroControls } from '../../src/webgl/hero/flock/intro-path.ts';
+import { buildIntroPath, resolveIntroControls, screenAnchorToLocal } from '../../src/webgl/hero/flock/intro-path.ts';
 import { FLOCK_INTRO_PARAMS, FLOCK_PARAMS } from '../../src/webgl/hero/flock/params.ts';
 import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, heroCompositionFor } from '../../src/webgl/hero/layout.ts';
 import { LOGO_PLANE_Z } from '../../src/webgl/hero/logo-plane.ts';
@@ -40,6 +40,21 @@ describe('導入の曲線', () => {
       const [start, exit] = resolveIntroControls(computeHeroLayout(width, height), width, height);
       expect(isOffscreen(project(start), width, height), `start ${width}x${height}`).toBe(true);
       expect(isOffscreen(project(exit), width, height), `exit ${width}x${height}`).toBe(true);
+    }
+  });
+
+  it('始点と終点は、固定の座標と画面に対する位置を screenBlend の割合で混ぜる', () => {
+    const [width, height] = [390, 844];
+    const layout = computeHeroLayout(width, height);
+    const at = (screenBlend: number) => resolveIntroControls(layout, width, height, { ...FLOCK_INTRO_PARAMS, screenBlend });
+    const startScreen = screenAnchorToLocal(FLOCK_INTRO_PARAMS.startScreen, layout, width, height);
+    const exitScreen = screenAnchorToLocal(FLOCK_INTRO_PARAMS.exitScreen, layout, width, height);
+    for (let c = 0; c < 3; c += 1) {
+      expect(at(0)[0][c]).toBeCloseTo(FLOCK_INTRO_PARAMS.start[c]);
+      expect(at(0)[1][c]).toBeCloseTo(FLOCK_INTRO_PARAMS.exit[c]);
+      expect(at(1)[0][c]).toBeCloseTo(startScreen[c]);
+      expect(at(1)[1][c]).toBeCloseTo(exitScreen[c]);
+      expect(at(0.5)[0][c]).toBeCloseTo((FLOCK_INTRO_PARAMS.start[c] + startScreen[c]) / 2);
     }
   });
 
@@ -84,11 +99,10 @@ describe('導入の曲線とロゴの前後関係', () => {
 
   it('画面の上でロゴと重なるところでは、曲線がロゴの板の深さから十分に離れている', () => {
     for (const [width, height] of SIZES) {
-      const layout = computeHeroLayout(width, height);
       const project = projector(width, height);
       const rect = stageLogoRect(width, height);
       const path = buildIntroPath(
-        resolveIntroControls(layout, width, height),
+        resolveIntroControls(computeHeroLayout(width, height), width, height),
         FLOCK_INTRO_PARAMS.preRollSec * FLOCK_PARAMS.speed + FLOCK_INTRO_PARAMS.leadIn,
       );
       for (let i = 0; i < path.samples; i += 1) {

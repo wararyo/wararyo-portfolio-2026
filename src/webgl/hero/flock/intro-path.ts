@@ -32,13 +32,21 @@ export function screenAnchorToLocal(anchor: ScreenAnchor, layout: HeroLayout, wi
   return [x, y, anchor.z];
 }
 
-/** 画面の大きさから、導入の曲線の制御点（start、exit、waypoints）を決める */
-export function resolveIntroControls(layout: HeroLayout, width: number, height: number): Point3[] {
-  const q = FLOCK_INTRO_PARAMS;
+/** a から b へ t の割合で進んだ点 */
+function mix(a: Point3, b: Point3, t: number): Point3 {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+/**
+ * 画面の大きさから、導入の曲線の制御点（start、exit、waypoints）を決める。
+ * 始点と終点は、固定の座標と画面に対する位置を screenBlend の割合で混ぜる
+ */
+export function resolveIntroControls(layout: HeroLayout, width: number, height: number, params = FLOCK_INTRO_PARAMS): Point3[] {
+  const blend = params.screenBlend;
   return [
-    screenAnchorToLocal(q.start, layout, width, height),
-    screenAnchorToLocal(q.exit, layout, width, height),
-    ...q.waypoints,
+    mix(params.start, screenAnchorToLocal(params.startScreen, layout, width, height), blend),
+    mix(params.exit, screenAnchorToLocal(params.exitScreen, layout, width, height), blend),
+    ...params.waypoints,
   ];
 }
 

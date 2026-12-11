@@ -432,7 +432,7 @@ Phase 4へ持ち越すこと:
 |---|---|---|
 | `orbital.ts`（全体の制御、860行） | `webgl/core/Stage.ts`、`webgl/hero/HeroScene.ts`、`webgl/hero/start-hero.ts` | rendererとループ（Stage）と、シーンの中身（HeroScene）を分けた。Orbを左へ寄せる構図は`webgl/hero/layout.ts`。生成音（`AmbientChord`）と使われていないライトは移さなかった |
 | `orb.ts` | `webgl/hero/orb/`（`Orb.ts`、`orb-glsl.ts`、`RefractionPass.ts`） | 屈折の2つのRenderTargetとscissorを`RefractionPass`に分けた。matcapは描き始める前に読み込む |
-| `flock.ts`（1612行） | `webgl/hero/flock/`（`params.ts`、`Flock.ts`、`intro-path.ts`、`Ribbons.ts`、`ribbon-glsl.ts`） | 導入の始点と終点を、画面に対する位置で決める。`startIntro()`まで始点で待つ。CPUのRibbon（見比べ用）と、流れる光の色の作り方の切り替えは移さなかった |
+| `flock.ts`（1612行） | `webgl/hero/flock/`（`params.ts`、`Flock.ts`、`intro-path.ts`、`Ribbons.ts`、`ribbon-glsl.ts`） | 導入の始点と終点は、固定の座標と画面に対する位置を半分ずつ混ぜて決める（2026-12-11。画面に対する位置だけだと縦長の画面でほぼ縦に横切って乱れ、固定の座標だけだと横向きになりすぎた）。`startIntro()`まで始点で待つ。CPUのRibbon（見比べ用）と、流れる光の色の作り方の切り替えは移さなかった |
 | `dust.ts`、`bloom.ts`、`constellation.ts` | `webgl/hero/` | 乱数を`webgl/core/random.ts`にまとめた。Constellationの配置を、投影の窓をずらす構図に合わせた |
 | `concept.ts`（背景の色など） | `webgl/hero/background.ts` | 背景の色はtokens.cssのCSS変数から読む。godrayは足さない（D33） |
 | `quality.ts` | `webgl/core/quality.ts` | 最低の段でも届かないときの静止画への切り替えを実装した。Featuredと合わせた負荷での判定は3-2で行う |
