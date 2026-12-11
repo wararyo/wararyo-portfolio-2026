@@ -20,10 +20,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <div class="hero__content" data-hero-content>
     <p class="hero__logo"><Logo label="wararyo" /></p>
     <h1 class="hero__title" id="hero-title">「あったら楽しいかも」を<br />自分でカタチにしています。</h1>
+    <!--
+      デスクトップでは <br> の位置で改行する。デスクトップより狭い画面では <br> を消し、<wbr> の位置（文節の切れ目）でだけ折り返す（下の CSS）。
+      句読点の後ろでも折り返すので、句読点を含めてひとまとまりにしたいところは .hero__phrase で包む
+    -->
     <div class="hero__body">
-      <p>見て・聴いて・触って楽しいものを、自分の手で形にするのが好きです。</p>
-      <p>ハードウェア、ソフトウェア、Web、UI、音楽…<br />理想とする体験を叶えるため、さまざまな分野を横断しながら<br />一つずつ作品を制作してまいりました。</p>
-      <p>このサイトでは、完成したものだけでなく、<br />考えたことや作るまでの過程も紹介します。</p>
+      <p>見て・聴いて・触って楽しいものを、<wbr />自分の手で<wbr />形にするのが<wbr />好きです。</p>
+      <p>ハードウェア、ソフトウェア、<wbr /><span class="hero__phrase">Web、UI、音楽…　</span><br /><wbr />理想とする<wbr />体験を<wbr />叶えるため、<wbr />さまざまな分野を<wbr />横断しながら<br /><wbr />一つずつ<wbr />作品を<wbr />制作して<wbr />まいりました。</p>
+      <p>このサイトでは、<wbr />完成したものだけでなく、<br /><wbr />考えたことや<wbr />作るまでの<wbr />過程も<wbr />紹介します。</p>
     </div>
     <div class="button-row hero__actions">
       <a class="button button--primary" href="#featured">作品を見る</a>
@@ -291,6 +295,28 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     }
   }
 
+  /*
+   * デスクトップより狭い画面では、本文の高さを抑えるため、<br> の位置で改行せずに文節の切れ目で折り返す。
+   * keep-all で文字の間では折り返さないようにし、マークアップに入れた <wbr> の位置でだけ折り返す
+   * （word-break: auto-phrase は Safari と Firefox が対応していないため）。
+   * 1つの文節が1行に入らないときだけ、overflow-wrap: anywhere で文字の間でも折り返す
+   */
+  @media (max-width: 1024px) {
+    .hero__body br {
+      display: none;
+    }
+
+    .hero__body {
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    /* 句読点を含むひとまとまり（「Web、UI、音楽…」など）。keep-all でも句読点の後ろでは折り返すため、まとめて折り返さない */
+    .hero__phrase {
+      white-space: nowrap;
+    }
+  }
+
   /* 縦長の画面（MEDIA.heroStacked）: Orb が上、文字が下 */
   @media (max-width: 1024px) and (orientation: portrait) {
     /* Orb の下から文字を始める。余白は文字の箱（後ろのぼかしの範囲）ではなく、ヒーローの側に持たせる */
@@ -357,15 +383,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   @media (max-width: 560px), (max-width: 1024px) and (max-height: 560px) {
     .hero__title {
       font-size: clamp(1.25rem, 6.4vw, 1.75rem);
-    }
-
-    /* 本文は改行の位置を決めず、文節で折り返す */
-    .hero__body br {
-      display: none;
-    }
-
-    .hero__body {
-      word-break: auto-phrase;
     }
 
     /* 2つのボタンは同じ幅で横に並べ、入らなければ縦に積んで全幅にする */

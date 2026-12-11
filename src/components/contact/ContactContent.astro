@@ -16,16 +16,20 @@ const Heading = headingLevel === 1 ? 'h1' : 'h2';
 <div class="contact">
   <div class="contact__logo"><Logo /></div>
   <Heading class="contact__title" id={titleId}>お問い合わせ</Heading>
+  <!--
+    デスクトップより狭い画面では、<wbr> の位置（文節の切れ目）と句読点の後ろでだけ折り返す（下の CSS）。
+    句読点を含めてひとまとまりにしたいところは .contact__phrase で包む
+  -->
   <div class="contact__text">
-    <p>作品についてのご質問、展示・取材、共同制作、お仕事についてのご相談などがありましたら、お気軽にご連絡ください。</p>
-    <p>個別の作曲・編曲、ハードウェア・ソフトウェア開発のご依頼は、<br />現在積極的には募集していませんが、内容や時期によってはお引き受けできる場合があります。</p>
+    <p>作品についての<wbr />ご質問、<wbr /><span class="contact__phrase">展示・取材</span>、<wbr />共同制作、<wbr />お仕事についての<wbr />ご相談などが<wbr />ありましたら、<wbr />お気軽に<wbr />ご連絡ください。</p>
+    <p>個別の<wbr /><span class="contact__phrase">作曲・編曲</span>、<wbr /><span class="contact__phrase">ハードウェア・ソフトウェア</span>開発の<wbr />ご依頼は、<br /><wbr />現在<wbr />積極的には<wbr />募集していませんが、<wbr />内容や<wbr />時期によっては<wbr />お引き受けできる<wbr />場合があります。</p>
   </div>
   <p class="contact__mail">
     <!-- 3つのアイコンは、見た目の大きさがそろうように長辺を変える（mail 32px、GitHub 36px、X 30px。2026-12-07） -->
     <Icon name="mail" size={32} />
     <a href="mailto:contact@wararyo.com">contact@wararyo.com</a>
   </p>
-  <p class="contact__note">3日以上返事がない場合は、お手数ですがXのリプライにてご連絡ください。</p>
+  <p class="contact__note">3日以上<wbr />返事がない<wbr />場合は、<wbr />お手数ですが<wbr />Xのリプライにて<wbr />ご連絡ください。</p>
   <ul class="contact__social" role="list">
     <li>
       <a href="https://github.com/wararyo" target="_blank" rel="noopener">
@@ -109,7 +113,25 @@ const Heading = headingLevel === 1 ? 'h1' : 'h2';
     padding: 0;
   }
 
-  /* スマートフォン（lib/breakpoints.ts、2026-12-11）: 余白を詰め、案内文は改行の位置を決めずに文節で折り返す */
+  /*
+   * デスクトップより狭い画面（lib/breakpoints.ts）: 案内文は、文字の間では折り返さず、マークアップに入れた <wbr> の位置
+   * （文節の切れ目）と句読点の後ろでだけ折り返す（word-break: auto-phrase は Safari と Firefox が対応していないため）。
+   * 1つの文節が1行に入らないときだけ、文字の間でも折り返す
+   */
+  @media (max-width: 1024px) {
+    .contact__text,
+    .contact__note {
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    /* 句読点を含むひとまとまり（「展示・取材」など）。句読点の後ろでも折り返さない */
+    .contact__phrase {
+      white-space: nowrap;
+    }
+  }
+
+  /* スマートフォン: 余白を詰め、案内文は <br> の位置で改行しない */
   @media (max-width: 560px) {
     .contact {
       padding: 24px 20px 48px;
@@ -125,7 +147,6 @@ const Heading = headingLevel === 1 ? 'h1' : 'h2';
 
     .contact__text {
       margin-block-start: 24px;
-      word-break: auto-phrase;
     }
 
     .contact__text br {
