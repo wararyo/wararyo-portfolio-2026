@@ -45,6 +45,8 @@ export class ModelView implements StageView {
   /** preset の毎フレームの動き（MameJog の右のジョグの回転など） */
   private readonly presetUpdate: ((time: number) => void) | null = null;
   private readonly pointer = { x: 0, y: 0 };
+  /** 傾ける角度の倍率（config.pointerTilt に掛ける）。マウスは 1、タッチは TOUCH_TILT_SCALE */
+  private tiltScale = 1;
   /** 静止の向き */
   private readonly rest: THREE.Quaternion;
   /** 今のマウスの傾き（ワールドの X・Z 軸の回り。ラジアン）。目標へ少しずつ近づける */
@@ -114,10 +116,14 @@ export class ModelView implements StageView {
     this.pivot.quaternion.copy(this.rest);
   }
 
-  /** ポインターの位置（画面の中央を 0、端を ±1。下が +y） */
-  setPointer(x: number, y: number) {
+  /**
+   * ポインターの位置（画面の中央を 0、端を ±1。下が +y）。
+   * tiltScale は傾ける角度の倍率（マウスは 1。タッチでは大きくする。touch-tilt.ts）
+   */
+  setPointer(x: number, y: number, tiltScale = 1) {
     this.pointer.x = x;
     this.pointer.y = y;
+    this.tiltScale = tiltScale;
   }
 
   /**
@@ -138,7 +144,7 @@ export class ModelView implements StageView {
   }
 
   update(time: number, delta: number) {
-    const target = pointerTiltAngles(this.config.pointerTilt, this.pointer);
+    const target = pointerTiltAngles(this.config.pointerTilt * this.tiltScale, this.pointer);
     const k = followFactor(POINTER_FOLLOW_RATE, delta);
     this.tilt.x += (target.x - this.tilt.x) * k;
     this.tilt.z += (target.z - this.tilt.z) * k;

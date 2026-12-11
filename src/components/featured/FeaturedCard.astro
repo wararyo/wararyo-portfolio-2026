@@ -111,9 +111,18 @@ const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
     opacity: 0;
   }
 
-  /* 初回の描画が済んだら、画像から canvas に切り替える */
+  /*
+   * 初回の描画が済んだら、画像から canvas に切り替える。
+   * canvas だけはタッチを受ける（中央の円でドラッグすると傾ける。webgl/featured/touch-tilt.ts、2026-12-11）。
+   * 長押しのメニューと、触れたときの色は出さない
+   */
   .featured-card[data-featured-webgl='ready'] .featured-card__visual :global(canvas) {
     opacity: 1;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .featured-card[data-featured-webgl='ready'] .featured-card__visual :global(img) {

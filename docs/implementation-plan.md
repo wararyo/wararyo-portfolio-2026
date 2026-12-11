@@ -376,6 +376,7 @@ Phase 4へ持ち越すこと:
 - **スマートフォン（縦と、高さ560px以下の横）のヒーローの文章は、`<br>`を外し、`word-break: auto-phrase`（文節で折り返す）にする。** 見出しは縦では改行を残し、1行に収まるよう縮める。
 - **Contactの単体のページ（`/contact/`）も、狭い画面ではモーダルと同じシートの形**にする。シートの余白と角丸は`global.css`の`--sheet-top`・`--sheet-inline`・`--sheet-radius`にまとめた。
 - **ホバーで背景の色を変える指定は`@media (hover: hover)`の中に入れた。** タッチ端末で押した後に色が残らないようにするため。文字ボタン（`.text-button`）の高さは44px以上にした。
+- **Featuredの3Dモデルを、タッチのドラッグでも傾ける**（2026-12-11、差分整理D39を改めた）。canvasの中央の円（直径は幅・高さの60%）の中で触れたときだけ、`touchstart`で`preventDefault`してスクロールを止める（`touch-action`は要素全体にしか指定できないため、Pointer EventsではなくTouch Eventsを使う）。canvasは準備ができてからだけタッチを受ける（`pointer-events: auto`）。傾く量は、ドラッグの差を「画面の幅・高さの半分で1」にして、マウスの位置と同じ形で`ModelView.setPointer`に渡すので、平滑と戻り方はマウスと同じ。角度の倍率は2倍にする（`TOUCH_TILT_SCALE`。マウスと同じでは分かりにくかったため。wararyoの要望）。複数の指では最初の指だけに従い、傾けている間に増えた指でもスクロールと拡大を止める。E2Eでは、CDPでタッチを送り、円の中だけで止めることを確かめる
 - E2Eに`chromium-mobile`（Pixel 7）と`chromium-tablet`（768×1024）のプロジェクトを足した（`tests/e2e/mobile.spec.ts`。WebGLは切る）。WebGLのテストにも、スマートフォンの画面で準備できることを足した。
 
 残っていること:

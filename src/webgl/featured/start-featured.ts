@@ -6,6 +6,7 @@ import { readDevParams } from '../debug/dev-params.ts';
 import type { FeaturedModelConfig } from './config.ts';
 import { loadFeaturedModel } from './load-model.ts';
 import { ModelView } from './ModelView.ts';
+import { attachTouchTilt } from './touch-tilt.ts';
 import { loadScreenAssets, type ScreenAssets } from './presets/capsulechord/screen.ts';
 
 /*
@@ -85,17 +86,21 @@ export async function startFeatured(options: StartFeaturedOptions): Promise<Feat
   }
   const modelView = view!;
 
-  // マウスの位置で少し傾ける（差分整理U4、2026-12-09）。タッチでは動かさない
+  // マウスの位置で少し傾ける（差分整理U4・D39、2026-12-09）。タッチは canvas の中央の円でのドラッグで傾ける（touch-tilt.ts）
   const handlePointerMove = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse') return;
     modelView.setPointer((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
   };
-  const handlePointerLeave = () => modelView.setPointer(0, 0);
+  const handlePointerLeave = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') modelView.setPointer(0, 0);
+  };
   window.addEventListener('pointermove', handlePointerMove, { passive: true });
   document.documentElement.addEventListener('pointerleave', handlePointerLeave);
+  const detachTouch = attachTouchTilt(options.canvas, modelView);
   removeListeners = () => {
     window.removeEventListener('pointermove', handlePointerMove);
     document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
+    detachTouch();
   };
 
   // 開発サーバーでだけ、レンダリング画像を書き出せるようにする

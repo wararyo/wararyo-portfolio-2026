@@ -159,3 +159,46 @@ test.describe('Featured の3Dモデル', () => {
     await expect(page.locator(card)).toHaveAttribute('data-featured-webgl', 'ready');
   });
 });
+
+test.describe('タッチ', () => {
+  test.use({ hasTouch: true });
+
+  /** CDP でタッチを送る関数を作る（Playwright の touchscreen は tap しかないため）。触れている状態は CDP の接続ごとに持つので、1つの接続で送る */
+  async function touchSender(page: Page) {
+    const session = await page.context().newCDPSession(page);
+    return (type: 'touchStart' | 'touchMove' | 'touchEnd', points: Array<{ x: number; y: number }>) =>
+      session.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ ...p, id })) });
+  }
+
+  /** canvas の中で触れたときに、ページのスクロールを止めたか（touchstart の既定の動作を止めたか）を記録する */
+  const recordPrevented = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __prevented: boolean[] };
+      w.__prevented = [];
+      window.addEventListener('touchstart', (event) => w.__prevented.push(event.defaultPrevented));
+    });
+  const prevented = (page: Page) => page.evaluate(() => (window as unknown as { __prevented: boolean[] }).__prevented);
+
+  test('canvas の中央の円で触れたときだけ、スクロールを止める', async ({ page }) => {
+    await page.goto('/');
+    await skipIntro(page);
+    await page.locator(card).scrollIntoViewIfNeeded();
+    await expect(page.locator(card)).toHaveAttribute('data-featured-webgl', 'ready');
+    await expect(page.locator(canvas)).toHaveCSS('pointer-events', 'auto');
+    await recordPrevented(page);
+    const box = (await page.locator(canvas).boundingBox())!;
+    const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const touch = await touchSender(page);
+
+    // 中央で触れてドラッグし、離す
+    await touch('touchStart', [center]);
+    await touch('touchMove', [{ x: center.x + 40, y: center.y + 40 }]);
+    await touch('touchEnd', []);
+    // 円の外（canvas の角の近く）で触れる
+    await touch('touchStart', [{ x: box.x + box.width * 0.08, y: box.y + box.height * 0.08 }]);
+    await touch('touchEnd', []);
+
+    expect(await prevented(page)).toEqual([true, false]);
+  });
+});
+
