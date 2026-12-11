@@ -164,19 +164,29 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
     opacity: 1;
   }
 
-  /* デスクトップより狭い縦長の画面（lib/breakpoints.ts の MEDIA.heroStacked）: Orb を左右の中央・上から26%に置き、幅に合わせて縮める */
+  /*
+   * デスクトップより狭い縦長の画面（lib/breakpoints.ts の MEDIA.heroStacked）: Orb を少し右側に置き、幅に合わせて縮める
+   * hero__contentの高さが512px程度なので、heroを除いた領域の天地中央付近にOrbが来るようにする
+   */
   @media (max-width: 1024px) and (orientation: portrait) {
     .backdrop__still {
-      top: 26cqh;
-      left: 50%;
-      width: min(984px, 159cqw);
+      translate: -50% -50%;
+      top: max(50cqh - 256px, 25svh);
+      left: 58%;
+      width: min(984px, 120cqw);
     }
   }
 
   /* デスクトップより狭い横長の画面（MEDIA.heroCompactWide）: Orb の位置はデスクトップと同じで、高さと幅に合わせて縮める */
   @media (max-width: 1024px) and (orientation: landscape) {
     .backdrop__still {
-      width: min(984px, 180cqh, 128cqw);
+      width: min(984px, 180cqh, 120cqw);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .backdrop__still {
+      left: 50%;
     }
   }
 </style>

@@ -264,7 +264,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   }
 
   /*
-   * デスクトップより狭い画面（lib/breakpoints.ts、2026-12-11）。
+   * デスクトップより狭い画面。
    * Orb の位置と大きさは HomeBackdrop.astro・webgl/hero/layout.ts と同じ式で決まるので、文字とロゴはそれを避けて置く。
    * Orb の半径は min(192px, 31vw)（縦長の画面）
    */
@@ -275,7 +275,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     /* godray は画面の幅に比例して縮める（1440px の画面で 1672px） */
     .hero__godray {
-      left: calc(50% - 8vw);
+      left: calc(70% - 8vw);
       width: clamp(900px, 116vw, 1672px);
     }
 
@@ -291,21 +291,23 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   @media (max-width: 1024px) and (orientation: portrait) {
     /* Orb の下から文字を始める。余白は文字の箱（後ろのぼかしの範囲）ではなく、ヒーローの側に持たせる */
     .hero {
-      padding-block: calc(26lvh + min(192px, 31vw) + 40px) 112px;
+      padding-block: max(120px, 25svh + 40svw) 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
     }
 
     .hero__content {
-      width: min(100%, 608px + 2 * var(--page-inline));
+      width: min(100% - 2 * var(--page-inline), 608px + 2 * var(--page-inline));
       margin-inline: auto;
-      padding-inline: var(--page-inline);
     }
 
     /* ロゴだけの場面: 大きなロゴを Orb の下の、左右の中央に置く */
     .hero__stage-logo {
-      top: calc(26lvh + min(192px, 31vw) + 64px);
-      left: 50%;
-      width: min(72vw, 490px);
-      translate: -50% 0;
+      bottom: 320px;
+      left: max(var(--page-inline), 50cqw - 304px);
+      width: min(72vw, 420px);
+      translate: 0 100%;
     }
   }
 
@@ -367,6 +369,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     .hero__title br {
       display: none;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hero__stage-logo {
+      bottom: 240px;
+      left: 50%;
+      width: min(70vw, 360px);
+      translate: -50% 100%;
     }
   }
 </style>
