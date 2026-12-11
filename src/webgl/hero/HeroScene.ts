@@ -12,7 +12,8 @@ import { Flock } from './flock/Flock.ts';
 import { resolveIntroControls } from './flock/intro-path.ts';
 import { FLOCK_PARAMS } from './flock/params.ts';
 import { FlockRibbons, makeRibbonBloomMaterial, makeRibbonMaterial } from './flock/Ribbons.ts';
-import { cameraShakeEndSec, cameraShakeOffset } from './camera-shake.ts';
+import { MEDIA } from '../../lib/breakpoints.ts';
+import { CAMERA_SHAKE_PHONE_SCALE, cameraShakeEndSec, cameraShakeOffset } from './camera-shake.ts';
 import { IntroGlowPlane } from './intro-glow-plane.ts';
 import { LogoPlane } from './logo-plane.ts';
 import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, desktopStillRect, type HeroLayout, type StillRect } from './layout.ts';
@@ -99,6 +100,8 @@ export class HeroScene implements StageView {
   private time = 0;
   /** カメラを揺らし始めた時刻（動き始めてからの秒）。null なら揺らさない */
   private shakeStartedAt: number | null = null;
+  /** 振動の強さの倍率（揺らし始めるときに、画面の大きさで決める） */
+  private shakeScale = 1;
   private readonly shakeOffset = { x: 0, y: 0, pan: 0, tilt: 0 };
 
   /** ポインターの位置（画面の中央が 0、端が ±1。上が +） */
@@ -322,7 +325,12 @@ export class HeroScene implements StageView {
     };
     if (pending.has('crossing-start')) {
       // ロゴの場面から群れが横切るときだけ、カメラを揺らす（飛ばして文字が出ているときは揺らさない）
-      if (document.documentElement.dataset.intro === 'crossing') this.shakeStartedAt = this.time;
+      if (document.documentElement.dataset.intro === 'crossing') {
+        this.shakeStartedAt = this.time;
+        // スマートフォン（幅 560px 以下）では強く揺らす
+        const phone = window.matchMedia(MEDIA.phone).matches;
+        this.shakeScale = (this.devParams.cameraShake ?? 1) * (phone ? CAMERA_SHAKE_PHONE_SCALE : 1);
+      }
     }
     notify('crossing-start', true);
     notify('crossing-peak', progress >= flock.introExitProgress * INTRO_PEAK_RATIO);
@@ -335,7 +343,7 @@ export class HeroScene implements StageView {
   private applyCameraShake(time: number) {
     if (this.shakeStartedAt === null) return;
     const elapsed = time - this.shakeStartedAt;
-    const offset = cameraShakeOffset(elapsed, this.devParams.cameraShake ?? 1, undefined, this.shakeOffset);
+    const offset = cameraShakeOffset(elapsed, this.shakeScale, undefined, this.shakeOffset);
     this.camera.position.set(offset.x, offset.y, CAMERA_DISTANCE);
     this.camera.rotation.set(offset.tilt, offset.pan, 0);
     // 揺らす時間が過ぎたら終える（ずれが 0 になっただけでは終えない。揺らし始めた瞬間も 0 なので）

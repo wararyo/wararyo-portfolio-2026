@@ -20,6 +20,12 @@ export const CAMERA_SHAKE = {
   frequency: 2,
 };
 
+/**
+ * スマートフォン（幅 560px 以下。lib/breakpoints.ts の MEDIA.phone）での振動の強さの倍率（2026-12-12、wararyoの要望）。
+ * 画面が小さく Orb も小さいので、デスクトップと同じ強さでは揺れが分かりにくい
+ */
+export const CAMERA_SHAKE_PHONE_SCALE = 2;
+
 export interface CameraShakeOffset {
   /** 位置の左右のずれ（m、右が +） */
   x: number;
