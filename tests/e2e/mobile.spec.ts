@@ -128,13 +128,13 @@ test.describe('Archive', () => {
 });
 
 test.describe('ヒーローの構図', () => {
-  test('縦長の画面では、Orb の静止画が左右の中央に来て、幅に合わせて縮む', async ({ page }) => {
+  test('縦長の画面では、Orb の静止画がスマートフォンで左右の中央、タブレットで少し右に来て、幅に合わせて縮む', async ({ page }) => {
     await page.goto('/');
     const still = page.locator('[data-backdrop] img.backdrop__still--default');
     const box = (await still.boundingBox())!;
     const width = page.viewportSize()!.width;
-    expect(box.x + box.width / 2).toBeCloseTo(width / 2, 0);
-    expect(box.width).toBeCloseTo(Math.min(984, width * 1.59), 0);
+    expect(box.x + box.width / 2).toBeCloseTo(width * (width <= 560 ? 0.5 : 0.58), 0);
+    expect(box.width).toBeCloseTo(Math.min(984, width * 1.2), 0);
   });
 
   test('ヒーローの文字は Orb より下から始まる', async ({ page }) => {

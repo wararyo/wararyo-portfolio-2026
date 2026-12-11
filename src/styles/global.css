@@ -278,8 +278,9 @@ html:not(.js) .needs-js {
 }
 
 .panel-dialog::backdrop {
-  background: rgb(240 242 219 / 0.35);
+  background: rgb(240 242 219 / 0.5);
   backdrop-filter: blur(14px);
+  animation: fade-in 0.4s ease-out;
 }
 
 .panel-dialog__close {
@@ -293,6 +294,12 @@ html:not(.js) .needs-js {
 @media (prefers-reduced-motion: no-preference) {
   .panel-dialog[open] {
     animation: panel-in 0.25s ease-out;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
   }
 
   @keyframes panel-in {
@@ -313,6 +320,7 @@ html:not(.js) .needs-js {
   line-height: 1;
   letter-spacing: 0.01em;
   color: var(--color-ghost);
+  mix-blend-mode: hard-light;
 }
 
 .section-title {

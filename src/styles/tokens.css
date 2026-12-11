@@ -14,8 +14,8 @@
   --color-green: #4e7765; /* 主ボタン、アイコン、線 */
   --color-green-soft: #77927c; /* 補足の文字 */
   --color-logo: #608c6e;
-  --color-ghost: #cbd6c0; /* 大きな薄い英字ラベル */
-  --color-hairline: #9cb2a0;
+  --color-ghost: #676d6e; /* 大きな薄い英字ラベル */
+  --color-hairline: #b29caa;
   --color-on-green: #ffffff;
 
   --color-bg-top: #f9f9e7; /* ヒーローの上端（WebGLの背景と同じ値） */
