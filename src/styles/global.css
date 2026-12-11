@@ -11,7 +11,8 @@ html {
   font-family: var(--font-sans);
   line-height: var(--leading-body);
   color: var(--color-text);
-  background: var(--color-bg-bottom);
+  /* 引っ張ったときなど、下の固定の層（body::before）の外が見えたときの色。固定できるブラウザでは同じグラデーションに見える */
+  background: var(--gradient-hero) fixed;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
@@ -30,12 +31,22 @@ html.is-modal-open {
 body {
   margin: 0;
   min-height: 100svh;
-  background: var(--gradient-page);
 }
 
-/* Homeは、画面に固定した背景（HomeBackdrop）を見せるため、body の背景を描かない */
-body.is-home {
-  background: none;
+/*
+ * ページの背景（2026-12-11）。どのページでも、Home の背景（HomeBackdrop.astro）と同じグラデーションを画面に固定して敷く。
+ * Home の背景をぼかすと、端がぼけて透け、後ろが見える。後ろも同じグラデーションにして、端が暗く見えたり、
+ * ぼかしの強さが変わるときに端がちらついたりしないようにする。
+ * 高さは HomeBackdrop と同じ 100lvh（URL バーの出入りで変わらない）。Home の背景より後ろに描く（同じ z-index で、DOM の順で先）
+ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 100lvh;
+  background: var(--gradient-hero);
+  pointer-events: none;
 }
 
 h1,

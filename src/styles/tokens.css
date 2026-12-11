@@ -20,9 +20,7 @@
 
   --color-bg-top: #f9f9e7; /* ヒーローの上端（WebGLの背景と同じ値） */
   --color-bg-bottom: #cbd7ab; /* ページの下端 */
-  --color-bg-section: #f0f2db; /* ヒーローより下の上端 */
-  --gradient-hero: linear-gradient(180deg, var(--color-bg-top) 0%, var(--color-bg-bottom) 100%);
-  --gradient-page: linear-gradient(180deg, var(--color-bg-section) 0%, var(--color-bg-bottom) 100%);
+  --gradient-hero: linear-gradient(180deg, var(--color-bg-top) 0%, var(--color-bg-bottom) 100%); /* ページの背景（画面に固定。global.css の body::before） */
 
   --color-surface: rgb(255 255 255 / 0.5); /* Featured、Capabilities のカード */
   --color-surface-card: rgb(255 255 255 / 0.35); /* Archive のカード */

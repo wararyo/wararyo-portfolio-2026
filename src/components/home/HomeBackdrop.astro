@@ -1,6 +1,6 @@
 ---
 // Homeの背景（2026-12-05）。グラデーションとOrbを画面に固定し、スクロールしても付いてくる。
-// ヒーローを半分ほど過ぎたら、ぼかして本文の背景にする。
+// スクロールするにつれて次第にぼかし、本文の背景にする（scripts/backdrop-blur.ts）。
 // 初期のHTMLは静止画（Concept-Transparent.png）。WebGLが使えれば、webgl-boot.tsがcanvasを静止画の上に差し込む。
 // 導入のロゴだけの場面（html[data-intro]、hero-intro.ts）の間は、群れのいない静止画（Concept-Before-Intro-Transparent.png）を出す。
 // ロゴの場面の画面下部のグラデーション（差分整理D37、webgl/hero/intro-glow.ts）の DOM の層も置く。WebGL のときは canvas の中に
@@ -48,9 +48,7 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
 
 <style>
   /*
-   * 高さは 100lvh（URL バーを隠したときの画面の高さ）に固定する。モバイルで URL バーが出入りしても大きさが変わらず、
-   * WebGL の canvas の作り直し（resize）が走らない（2026-12-11）。
-   * 静止画の大きさを canvas と同じ基準で決めるため、コンテナにする（cqw・cqh）
+   * 静止画の大きさを canvas と同じ基準で決めるため、コンテナにする
    */
   .backdrop {
     position: fixed;
@@ -61,17 +59,25 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
     overflow: hidden;
     background: var(--gradient-hero);
     pointer-events: none;
-    transition: filter 0.6s ease;
+    /* いちばん強くぼかしたときの強さ。スクロールに合わせて 0 からここまで強める（scripts/backdrop-blur.ts） */
+    --backdrop-blur: 12px;
   }
 
-  .backdrop.is-blurred {
-    filter: blur(24px);
+  /*
+   * ぼかしは、背景の上に重ねた層の backdrop-filter で掛ける。
+   * 背景そのものに filter: blur を掛けると、ぼかしの強さによって画面の端が暗くなったりちらついたりした。
+   * backdrop-filter を用いることでこの問題が解消された。
+   */
+  .backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .backdrop {
-      transition: none;
-    }
+  .backdrop[data-blur]::after {
+    -webkit-backdrop-filter: blur(calc(var(--backdrop-blur) * var(--backdrop-blur-progress, 0)));
+    backdrop-filter: blur(calc(var(--backdrop-blur) * var(--backdrop-blur-progress, 0)));
   }
 
   /*
@@ -176,17 +182,12 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
 </style>
 
 <script>
+  import { startBackdropBlur } from '../../scripts/backdrop-blur.ts';
   import { bootHeroWebGL } from '../../scripts/webgl-boot.ts';
 
   bootHeroWebGL();
 
-  // ヒーローの下端が画面の中ほどより上へ出たら、背景をぼかす。
-  // 画面の高さのヒーローでは「半分より上へ出たら」と同じ。狭い画面でヒーローが画面より高くなっても、上端にいる間はぼかさない（2026-12-11）
+  // スクロールするにつれて、背景を次第にぼかす（80lvh で最も強くなる）
   const backdrop = document.querySelector<HTMLElement>('[data-backdrop]');
-  const hero = document.querySelector<HTMLElement>('[data-hero]');
-  if (backdrop && hero) {
-    new IntersectionObserver(([entry]) => backdrop.classList.toggle('is-blurred', !entry.isIntersecting), {
-      rootMargin: '0px 0px -50% 0px',
-    }).observe(hero);
-  }
+  if (backdrop) startBackdropBlur(backdrop);
 </script>
