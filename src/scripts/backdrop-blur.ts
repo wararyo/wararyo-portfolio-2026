@@ -13,6 +13,17 @@ export const BLUR_FULL_AT = 0.8;
 /** 追従の速さ（1秒あたり。差が exp(-rate) 倍に縮む） */
 export const BLUR_FOLLOW_RATE = 8;
 
+/**
+ * ぼかしが最大になったとき・最大でなくなったときに、背景の要素に出すイベント（detail は最大かどうか）。
+ * 最大の間は背景がほとんど見えないので、ヒーローの WebGL を止める（webgl-boot.ts）
+ */
+export const BACKDROP_BLUR_FULL_EVENT = 'backdrop-blur:full';
+
+/** 背景のぼかしが最大か。data-blur="full" で表す */
+export function isBackdropBlurFull(backdrop: HTMLElement): boolean {
+  return backdrop.dataset.blur === 'full';
+}
+
 /** これより目標に近づいたら、目標に合わせて止める */
 const SETTLE = 0.001;
 
@@ -39,14 +50,18 @@ export function startBackdropBlur(backdrop: HTMLElement) {
   const target = () => blurTarget(window.scrollY, backdrop.clientHeight || window.innerHeight);
 
   const apply = () => {
+    const wasFull = isBackdropBlurFull(backdrop);
     // 0 のときは backdrop-filter を外す（ぼかさない間に、余分な合成の層を作らない）
     if (progress > 0) {
       backdrop.style.setProperty('--backdrop-blur-progress', progress.toFixed(4));
-      backdrop.dataset.blur = '';
+      // 目標に追いつくと progress はちょうど目標になる（stepBlur）ので、1 と比べてよい
+      backdrop.dataset.blur = progress >= 1 ? 'full' : '';
     } else {
       backdrop.style.removeProperty('--backdrop-blur-progress');
       delete backdrop.dataset.blur;
     }
+    const full = isBackdropBlurFull(backdrop);
+    if (full !== wasFull) backdrop.dispatchEvent(new CustomEvent(BACKDROP_BLUR_FULL_EVENT, { detail: full }));
   };
 
   const tick = (now: number) => {

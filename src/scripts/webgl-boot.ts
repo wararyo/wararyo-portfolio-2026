@@ -9,13 +9,14 @@
  *
  * 状態は背景の要素の data 属性に出す（E2E で確かめる）。
  * - data-webgl: loading | ready | fallback
- * - data-webgl-paused: 止まっている理由（空白区切り。offscreen | modal | hidden）
+ * - data-webgl-paused: 止まっている理由（空白区切り。offscreen | modal | hidden | blurred）
  * - data-webgl-quality: 品質の段（high | medium | low）。最低の段でも遅ければ静止画に戻す
  */
 import type { PauseReason } from '../webgl/core/Stage.ts';
 import type { HeroHandle } from '../webgl/hero/start-hero.ts';
 import { createWebGL2Context } from '../webgl/core/context.ts';
 import { QualityFallbackError } from '../webgl/core/quality.ts';
+import { BACKDROP_BLUR_FULL_EVENT, isBackdropBlurFull } from './backdrop-blur.ts';
 import { HERO_EVENTS } from './hero-intro-state.ts';
 import { watchPauseReasons } from './webgl-pause.ts';
 
@@ -135,6 +136,11 @@ export function bootHeroWebGL() {
 
       // ヒーローが画面の外にあるとき、作品のモーダルを開いている間、タブが非表示のとき
       cleanups.push(watchPauseReasons(hero, setPaused));
+      // 背景のぼかしが最大の間（80lvh より下までスクロールしたとき）。背景はほとんど見えないので描かない。
+      // ヒーローが画面の外に出る（offscreen）より先にそうなる。offscreen も残すのは、ぼかしが目標に追いつくまでの間
+      // （一気にスクロールしたとき）も止めるため
+      setPaused('blurred', isBackdropBlurFull(backdrop));
+      listen(backdrop, BACKDROP_BLUR_FULL_EVENT, (event) => setPaused('blurred', (event as CustomEvent<boolean>).detail));
       // ページを離れるとき（BFCache に入るときは止めるだけで、戻ったら続ける）
       listen(window, 'pagehide', (event) => {
         if (!(event as PageTransitionEvent).persisted) finish(false);

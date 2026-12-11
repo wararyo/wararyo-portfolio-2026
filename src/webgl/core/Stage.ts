@@ -28,7 +28,8 @@ export interface StageView {
 }
 
 /** 描画を止める理由。どれか1つでもあれば止める */
-export type PauseReason = 'offscreen' | 'modal' | 'hidden';
+/** 止める理由。blurred はヒーローだけで使う（背景のぼかしが最大の間、scripts/backdrop-blur.ts） */
+export type PauseReason = 'offscreen' | 'modal' | 'hidden' | 'blurred';
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;

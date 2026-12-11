@@ -12,6 +12,7 @@ const introGlow = '[data-backdrop-intro-glow]';
  * requestAnimationFrame に渡る時刻を、1フレームあたり intervalMs ずつ進むように見せかける。
  * SwiftShader は CPU で描くので数 fps しか出ず、そのままでは品質の判定で静止画に戻ってしまう。
  * テストでは品質の判定の結果を決まったものにするため、フレームの間隔を固定する（実際の描画の速さは変わらない）。
+ * 途中で間隔を変えるときは、window.__frameInterval に入れる（setFrameInterval）。
  */
 const fakeFrameInterval = (page: Page, intervalMs: number) =>
   page.addInitScript((interval) => {
@@ -22,10 +23,16 @@ const fakeFrameInterval = (page: Page, intervalMs: number) =>
       request((now) => {
         // 同じフレームの中のコールバックには、同じ時刻を渡す
         if (frameTime === null) frameTime = now;
-        else if (now !== lastFrame) frameTime += interval;
+        else if (now !== lastFrame) frameTime += (window as unknown as { __frameInterval?: number }).__frameInterval ?? interval;
         lastFrame = now;
         callback(frameTime);
       });
+  }, intervalMs);
+
+/** 見せかけのフレームの間隔を途中で変える */
+const setFrameInterval = (page: Page, intervalMs: number) =>
+  page.evaluate((interval) => {
+    (window as unknown as { __frameInterval?: number }).__frameInterval = interval;
   }, intervalMs);
 
 // SwiftShader は CPU で描くので、WebGL のテストどうしを同時に動かすと、時間で結果が変わる。このファイルは1つずつ順番に流す
@@ -112,6 +119,21 @@ test.describe('ヒーローの WebGL', () => {
     await page.locator('#archive').scrollIntoViewIfNeeded();
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl-paused', /offscreen/);
     await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator(backdrop)).not.toHaveAttribute('data-webgl-paused', /./);
+  });
+
+  test('背景のぼかしが最大の間は、ヒーローが画面の中にあっても止まる', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'ready');
+    // ぼかしは 80lvh で最大になる。ヒーロー（高さは画面以上）はまだ画面に残っている
+    // ぼかしの強さは時刻に合わせて目標へ追いつく。SwiftShader では数 fps しか出ないので、1フレームの見せかけの間隔を
+    // 長くして、すぐに追いつかせる（品質の判定は3秒の中央値なので、この間だけでは変わらない）
+    await setFrameInterval(page, 200);
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 0.9));
+    await expect(page.locator(backdrop)).toHaveAttribute('data-blur', 'full');
+    await expect(page.locator(backdrop)).toHaveAttribute('data-webgl-paused', 'blurred');
+    await setFrameInterval(page, 1000 / 60);
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 0.4));
     await expect(page.locator(backdrop)).not.toHaveAttribute('data-webgl-paused', /./);
   });
 
