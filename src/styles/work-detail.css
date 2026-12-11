@@ -147,21 +147,61 @@
     padding-inline-start: 1.5em;
   }
 
-  @media (max-width: 832px) {
+  /*
+   * デスクトップより狭い画面（lib/breakpoints.ts、2026-12-11）。
+   * 画像は元の比（16:9）で見せ、作品名の帯は画像に重ねず下に置く（重ねると狭い画像の大部分が隠れるため）。
+   * 項目は2列にし、YEAR と CATEGORY を横に並べ、TAGS と LINKS は全幅にする
+   */
+  @media (max-width: 1024px) {
+    .work__hero {
+      aspect-ratio: 16 / 9;
+    }
+
     .work__heading {
+      width: 100%;
       min-height: 0;
-      margin-block-start: -32px;
-      padding: 24px;
+      margin-block-start: 16px;
+      padding: 24px 32px;
       border-radius: var(--radius-panel);
     }
 
     .work__meta {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-block: 40px 40px;
     }
 
-    /* 1列では、すべての項目が右端になる */
-    .work__meta-item {
+    .work__meta-item--wide {
+      grid-column: 1 / -1;
+    }
+
+    /* CATEGORY が行の右端になる */
+    .work__meta-item:nth-child(2) {
       border-inline-end: 0;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .work__heading {
+      gap: 8px;
+      padding: 20px;
+    }
+
+    .work__meta {
+      row-gap: 24px;
+    }
+
+    .related {
+      padding-block: 32px;
+    }
+
+    .related__title {
+      padding-inline: 20px;
+    }
+
+    .related .related__list {
+      grid-auto-columns: min(248px, 72%);
+      padding-inline: 20px;
+      scroll-padding-inline: 20px;
     }
   }
 
@@ -225,8 +265,11 @@
     transition: background-color 0.15s;
   }
 
-  .related-more__link:hover {
-    background: rgb(255 255 255 / 0.55);
+  /* タッチ端末では、押した後に色が残らないよう、ホバーできる端末だけで変える（2026-12-11） */
+  @media (hover: hover) {
+    .related-more__link:hover {
+      background: rgb(255 255 255 / 0.55);
+    }
   }
 
   .related-more__icon {

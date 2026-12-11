@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Flock } from '../../src/webgl/hero/flock/Flock.ts';
 import { buildIntroPath, resolveIntroControls } from '../../src/webgl/hero/flock/intro-path.ts';
 import { FLOCK_INTRO_PARAMS, FLOCK_PARAMS } from '../../src/webgl/hero/flock/params.ts';
-import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, NARROW_MAX_WIDTH_PX } from '../../src/webgl/hero/layout.ts';
+import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, heroCompositionFor } from '../../src/webgl/hero/layout.ts';
 import { LOGO_PLANE_Z } from '../../src/webgl/hero/logo-plane.ts';
 
 const SIZES: Array<[number, number]> = [
@@ -11,7 +11,11 @@ const SIZES: Array<[number, number]> = [
   [1280, 720],
   [2560, 1440],
   [1024, 1366],
+  [1024, 768],
+  [768, 1024],
   [390, 844],
+  [320, 568],
+  [568, 320],
 ];
 
 /** 構図どおりのカメラで、Orb の中心のローカル座標の点を画面の CSS のピクセルへ写す */
@@ -51,14 +55,25 @@ describe('導入の曲線', () => {
 });
 
 /**
- * 導入のロゴの矩形（CSS のピクセル）。Hero.astro の .hero__stage-logo と同じ計算
- * （上下は 43% の位置が中心、幅は clamp(256px, 34vw, 490px)、高さは素材の縦横比。狭い画面では左右の中央）
+ * 導入のロゴの矩形（CSS のピクセル）。Hero.astro の .hero__stage-logo と同じ計算（ヒーローの高さは画面の高さとする）
+ * - デスクトップ: 上下は 46% の位置が中心、左端は画面の中央、幅は clamp(256px, 34vw, 490px)
+ * - 縦長の狭い画面: 上端は Orb の下（26lvh + min(192px, 31vw) + 64px）、左右の中央、幅は min(72vw, 490px)
+ * - 横長の狭い画面: 上下は 50% の位置が中心、左端は 52%、幅は clamp(192px, 36vw, 490px)
  */
 const stageLogoRect = (width: number, height: number) => {
-  const logoWidth = Math.min(Math.max(256, width * 0.34), 490);
-  const logoHeight = (logoWidth * 20.6079) / 110.6255;
-  const left = width <= NARROW_MAX_WIDTH_PX ? width / 2 - logoWidth / 2 : width / 2;
-  const top = height * 0.43 - logoHeight / 2;
+  const composition = heroCompositionFor(width, height);
+  const aspect = 20.6079 / 110.6255;
+  if (composition === 'stacked') {
+    const logoWidth = Math.min(width * 0.72, 490);
+    const top = height * 0.26 + Math.min(192, width * 0.31) + 64;
+    const left = width / 2 - logoWidth / 2;
+    return { left, top, right: left + logoWidth, bottom: top + logoWidth * aspect };
+  }
+  const logoWidth =
+    composition === 'desktop' ? Math.min(Math.max(256, width * 0.34), 490) : Math.min(Math.max(192, width * 0.36), 490);
+  const logoHeight = logoWidth * aspect;
+  const left = composition === 'desktop' ? width / 2 : width * 0.52;
+  const top = height * (composition === 'desktop' ? 0.46 : 0.5) - logoHeight / 2;
   return { left, top, right: left + logoWidth, bottom: top + logoHeight };
 };
 

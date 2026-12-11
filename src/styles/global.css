@@ -129,18 +129,23 @@ html:not(.js) .needs-js {
   color: var(--color-on-green);
 }
 
-.button--primary:hover {
-  background: #426657;
-  border-color: #426657;
-}
 
 .button--secondary {
   background: transparent;
   color: var(--color-green);
 }
 
-.button--secondary:hover {
-  background: rgb(78 119 101 / 0.08);
+
+/* タッチ端末では、押した後に色が残らないよう、ホバーできる端末だけで変える（2026-12-11） */
+@media (hover: hover) {
+  .button--primary:hover {
+    background: #426657;
+    border-color: #426657;
+  }
+
+  .button--secondary:hover {
+    background: rgb(78 119 101 / 0.08);
+  }
 }
 
 .button-row {
@@ -154,6 +159,7 @@ html:not(.js) .needs-js {
   display: inline-flex;
   align-items: center;
   gap: 16px;
+  min-height: 44px; /* タップしやすい高さ（コンセプト9.3） */
   padding: 4px;
   border: 0;
   background: none;
@@ -215,6 +221,30 @@ html:not(.js) .needs-js {
 /* ---- モーダルのパネル（Contact、作品のモーダル） ---- */
 /* 2つのモーダルで共通の見た目。大きさ・位置・「戻る」の置き方は、それぞれの部品（ContactDialog.astro、WorkModal.astro）で決める。
    display はここで指定しない（閉じた <dialog> を隠すブラウザの display: none を上書きしてしまうため） */
+
+/*
+ * デスクトップより狭い画面では、モーダルを下から出るシート（ボトムシート）の形にする（2026-12-11）。
+ * 上だけ角丸にし、上に背景の見える余白を空け、下端は画面の下まで届かせる。値は2つのモーダルで共通
+ */
+:root {
+  --sheet-top: 80px;
+  --sheet-inline: var(--page-inline);
+  --sheet-radius: var(--radius-dialog);
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --sheet-top: 48px;
+  }
+}
+
+@media (max-width: 560px) {
+  :root {
+    --sheet-top: 24px;
+    --sheet-inline: 8px;
+    --sheet-radius: var(--radius-panel);
+  }
+}
 
 .panel-dialog {
   position: fixed;

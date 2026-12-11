@@ -28,7 +28,7 @@ const search = normalizeForSearch([work.data.title, ...work.data.tags].join(' ')
 >
   <a class="work-card__link" href={`${base}${workPath(work)}`} data-work-link>
     <div class="work-card__image">
-      <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[320, 640]} sizes="(min-width: 1280px) 308px, (min-width: 640px) 45vw, 90vw" loading="lazy" />
+      <Image src={work.data.eyecatch} alt={work.data.eyecatchAlt} widths={[320, 640]} sizes="(min-width: 1280px) 308px, (min-width: 1025px) 25vw, (min-width: 561px) 45vw, 92vw" loading="lazy" />
     </div>
     <div class="work-card__body">
       <Heading class="work-card__title">{work.data.title}</Heading>
@@ -59,8 +59,11 @@ const search = normalizeForSearch([work.data.title, ...work.data.tags].join(' ')
       translate 0.15s;
   }
 
-  .work-card__link:hover {
-    background: rgb(255 255 255 / 0.55);
+  /* タッチ端末では、押した後に色が残らないよう、ホバーできる端末だけで変える（2026-12-11） */
+  @media (hover: hover) {
+    .work-card__link:hover {
+      background: rgb(255 255 255 / 0.55);
+    }
   }
 
   .work-card__image {
@@ -103,6 +106,11 @@ const search = normalizeForSearch([work.data.title, ...work.data.tags].join(' ')
     margin-block-start: auto;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+  }
+
+  /* 長い英単語の作品名でも、カードからはみ出さないようにする */
+  .work-card__title {
+    overflow-wrap: anywhere;
   }
 
   .work-card__category {

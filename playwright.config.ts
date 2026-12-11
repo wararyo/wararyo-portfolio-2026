@@ -28,6 +28,25 @@ export default defineConfig({
       },
     },
     {
+      // スマートフォンとタブレット（実装計画 Phase 4）。タッチで操作する。WebGL は切る
+      name: 'chromium-mobile',
+      testMatch: /mobile.spec.ts/,
+      use: {
+        ...devices['Pixel 7'],
+        launchOptions: { args: ['--disable-webgl', '--disable-webgl2'] },
+      },
+    },
+    {
+      name: 'chromium-tablet',
+      testMatch: /mobile.spec.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 768, height: 1024 },
+        hasTouch: true,
+        launchOptions: { args: ['--disable-webgl', '--disable-webgl2'] },
+      },
+    },
+    {
       // WebGL を SwiftShader（CPU で動く実装）で動かす。正しさの確認だけに使い、性能は見ない。
       // --disable-gpu は付けない（コンセプト13.2）
       name: 'chromium-webgl',

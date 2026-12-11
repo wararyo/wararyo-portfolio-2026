@@ -40,4 +40,15 @@ const { items } = Astro.props;
     gap: clamp(96px, 16vw, 320px);
     padding-block: clamp(64px, 11vw, 160px) 32px;
   }
+
+  /* デスクトップより狭い画面では、英字ラベルを付いてこさせない（1列のカードと重なって読みにくいため。2026-12-11） */
+  @media (max-width: 1024px) {
+    .featured__label {
+      position: static;
+    }
+
+    .featured__list {
+      padding-block-start: 32px;
+    }
+  }
 </style>

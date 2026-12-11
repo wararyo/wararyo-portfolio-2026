@@ -49,6 +49,18 @@ test.describe('ヒーローの WebGL', () => {
     expect(errors).toEqual([]);
   });
 
+  test('スマートフォンの縦長の画面でも準備でき、構図を静止画とそろえる', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'ready');
+    const box = (await page.locator(canvas).boundingBox())!;
+    expect(box.width).toBe(375);
+    expect(box.height).toBe(812);
+    expect(errors).toEqual([]);
+  });
+
   test('reduced-motion では始めず、導入もせずに最初から文字を見せる', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');

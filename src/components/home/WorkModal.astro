@@ -32,14 +32,14 @@ import Icon from '../common/Icon.astro';
     box-shadow: none;
   }
 
-  /* 画面の上から80pxの位置から始まり、短い作品でも画面の下端まで届く */
+  /* 画面の上から --sheet-top（デスクトップは80px）の位置から始まり、短い作品でも画面の下端まで届く（global.css） */
   .work-modal__panel {
-    width: min(100% - 2 * var(--page-inline), var(--content-max));
-    min-height: calc(100svh - 80px);
-    margin: 80px auto 0;
+    width: min(100% - 2 * var(--sheet-inline), var(--content-max));
+    min-height: calc(100svh - var(--sheet-top));
+    margin: var(--sheet-top) auto 0;
     padding-top: 16px;
-    border-start-start-radius: var(--radius-dialog);
-    border-start-end-radius: var(--radius-dialog);
+    border-start-start-radius: var(--sheet-radius);
+    border-start-end-radius: var(--sheet-radius);
     background: var(--color-surface-panel);
     box-shadow: 0 24px 64px rgb(45 58 55 / 0.12);
   }
@@ -49,6 +49,7 @@ import Icon from '../common/Icon.astro';
     position: sticky;
     top: 16px;
     left: 0;
+    min-height: 48px;
     margin: 8px;
     padding: 10px 24px;
     border-radius: var(--radius-pill);

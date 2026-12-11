@@ -32,7 +32,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
 
   <!-- 右上から差し込む光（差分整理D5）。見出しより上に重ね、20%の明るさで加算する -->
-  <Image class="hero__godray" src={godray} alt="" aria-hidden="true" widths={[1672]} sizes="1672px" loading="eager" />
+  <Image class="hero__godray" src={godray} alt="" aria-hidden="true" widths={[1080, 1672]} sizes="(max-width: 1024px) max(900px, 116vw), 1672px" loading="eager" />
 
   <!--
     ロゴだけの場面の大きなロゴ。導入（data-intro が pending・crossing の間）と、「戻る」で切り替えた場面（差分整理D6）で出す。
@@ -263,21 +263,110 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     text-decoration: none;
   }
 
-  /* 幅の狭い画面での最低限（モバイルのデザインはPhase 4） */
-  @media (max-width: 832px) {
+  /*
+   * デスクトップより狭い画面（lib/breakpoints.ts、2026-12-11）。
+   * Orb の位置と大きさは HomeBackdrop.astro・webgl/hero/layout.ts と同じ式で決まるので、文字とロゴはそれを避けて置く。
+   * Orb の半径は min(192px, 31vw)（縦長の画面）
+   */
+  @media (max-width: 1024px) {
+    .hero {
+      min-height: 100svh;
+    }
+
+    /* godray は画面の幅に比例して縮める（1440px の画面で 1672px） */
+    .hero__godray {
+      left: calc(50% - 8vw);
+      width: clamp(900px, 116vw, 1672px);
+    }
+
     .hero__content {
       position: relative;
       top: auto;
       left: auto;
-      width: auto;
       translate: none;
-      padding: 55svh var(--page-inline) 96px;
+    }
+  }
+
+  /* 縦長の画面（MEDIA.heroStacked）: Orb が上、文字が下 */
+  @media (max-width: 1024px) and (orientation: portrait) {
+    /* Orb の下から文字を始める。余白は文字の箱（後ろのぼかしの範囲）ではなく、ヒーローの側に持たせる */
+    .hero {
+      padding-block: calc(26lvh + min(192px, 31vw) + 40px) 112px;
     }
 
+    .hero__content {
+      width: min(100%, 608px + 2 * var(--page-inline));
+      margin-inline: auto;
+      padding-inline: var(--page-inline);
+    }
+
+    /* ロゴだけの場面: 大きなロゴを Orb の下の、左右の中央に置く */
+    .hero__stage-logo {
+      top: calc(26lvh + min(192px, 31vw) + 64px);
+      left: 50%;
+      width: min(72vw, 490px);
+      translate: -50% 0;
+    }
+  }
+
+  /* 横長の画面（MEDIA.heroCompactWide）: デスクトップと同じく Orb が左、文字が右。文字は画面の右半分に流す */
+  @media (max-width: 1024px) and (orientation: landscape) {
+    .hero {
+      display: flex;
+      align-items: center;
+    }
+
+    .hero__content {
+      width: min(calc(50% - var(--page-inline)), 608px);
+      margin-inline-start: 50%;
+      padding-block: 64px;
+    }
 
     .hero__stage-logo {
-      left: 50%;
-      translate: -50% -50%;
+      top: 50lvh;
+      left: 52%;
+      width: clamp(192px, 36vw, 490px);
+    }
+  }
+
+  /* 低い横長の画面（スマートフォンの横）では、文字と重なるので「SCROLL」を出さない */
+  @media (max-width: 1024px) and (max-height: 560px) {
+    .hero__scroll {
+      display: none;
+    }
+  }
+
+  /* スマートフォン（縦と横）。横長では文字の列が狭いので、縦と同じ扱いにする */
+  @media (max-width: 560px), (max-width: 1024px) and (max-height: 560px) {
+    .hero__title {
+      font-size: clamp(1.25rem, 6.4vw, 1.75rem);
+    }
+
+    /* 本文は改行の位置を決めず、文節で折り返す */
+    .hero__body br {
+      display: none;
+    }
+
+    .hero__body {
+      word-break: auto-phrase;
+    }
+
+    /* 2つのボタンは同じ幅で横に並べ、入らなければ縦に積んで全幅にする */
+    .hero__actions :global(.button) {
+      flex: 1 1 136px;
+      min-width: 0;
+    }
+  }
+
+  /* 横長のスマートフォンでは、見出しも改行の位置を決めずに文節で折り返す */
+  @media (max-width: 1024px) and (max-height: 560px) and (orientation: landscape) {
+    .hero__title {
+      font-size: 1.375rem;
+      word-break: auto-phrase;
+    }
+
+    .hero__title br {
+      display: none;
     }
   }
 </style>

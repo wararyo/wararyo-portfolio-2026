@@ -2,6 +2,7 @@
  * デザインのトークン（実装計画2-1）。
  * 値は Figma のデザイン案の書き出し（docs/design/figma/、幅1440px）から読み取った。
  * 寸法は 1440px の画面での値を基準にし、狭い画面では clamp() で縮める。
+ * ブレークポイント（スマートフォン 〜560px、タブレット 〜1024px）は src/lib/breakpoints.ts。
  * 文字の大きさと、文字の大きさに合わせて伸び縮みさせたい長さ（字間、段落の間隔など）は rem・em、
  * それ以外の長さは px で書く。px は、できるだけ8の倍数にする（Figmaのデザイン案も8の倍数で組まれている）。
  */
@@ -44,7 +45,7 @@
   --leading-tight: 1.3;
 
   /* 余白と寸法 */
-  --page-inline: clamp(16px, 5.5vw, 80px); /* 左右の余白 */
+  --page-inline: clamp(20px, 5.5vw, 80px); /* 左右の余白（スマートフォンでも 20px は空ける。2026-12-11） */
   --content-max: 1280px;
   --section-gap: clamp(80px, 10vw, 160px);
   --radius-card: 20px; /* Archive・スキルのカード（Figmaの実測） */

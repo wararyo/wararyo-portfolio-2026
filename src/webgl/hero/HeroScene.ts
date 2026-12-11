@@ -15,7 +15,7 @@ import { FlockRibbons, makeRibbonBloomMaterial, makeRibbonMaterial } from './flo
 import { cameraShakeEndSec, cameraShakeOffset } from './camera-shake.ts';
 import { IntroGlowPlane } from './intro-glow-plane.ts';
 import { LogoPlane } from './logo-plane.ts';
-import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, type HeroLayout } from './layout.ts';
+import { applyHeroLayout, CAMERA_DISTANCE, computeHeroLayout, currentHeroComposition, type HeroLayout } from './layout.ts';
 import { Orb } from './orb/Orb.ts';
 import { RefractionPass } from './orb/RefractionPass.ts';
 
@@ -178,7 +178,7 @@ export class HeroScene implements StageView {
     const { width, height } = size;
     const sizeChanged = width !== this.size.width || height !== this.size.height;
     this.size = { width, height };
-    this.layout = computeHeroLayout(width, height);
+    this.layout = computeHeroLayout(width, height, currentHeroComposition(width, height));
     applyHeroLayout(this.camera, this.layout, width, height);
     this.drawingBufferSize.set(Math.round(width * size.pixelRatio), Math.round(height * size.pixelRatio));
     this.orb.setPixelRatio(this.drawingBufferSize.x / width);

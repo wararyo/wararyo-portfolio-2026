@@ -35,6 +35,35 @@ import { CONTACT_TITLE } from '../../lib/contact.ts';
   .contact-dialog .panel-dialog__close {
     position: absolute;
   }
+
+  /*
+   * デスクトップより狭い画面では、作品のモーダルと同じボトムシートにする（global.css の --sheet-*、2026-12-11）。
+   * 中身は上から並べ、「戻る」はスクロールしても上に付いてくる
+   */
+  @media (max-width: 1024px) {
+    .contact-dialog {
+      inset: var(--sheet-top) 0 0;
+      width: min(100% - 2 * var(--sheet-inline), var(--content-max));
+      height: auto;
+      max-height: none;
+      margin: 0 auto;
+      border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+    }
+
+    .contact-dialog[open] {
+      justify-content: flex-start;
+    }
+
+    .contact-dialog .panel-dialog__close {
+      position: sticky;
+      min-height: 48px;
+      margin: 16px 0 0 16px;
+      padding: 10px 24px;
+      border-radius: var(--radius-pill);
+      background: var(--color-surface-panel);
+      backdrop-filter: blur(8px);
+    }
+  }
 </style>
 
 <script>

@@ -57,4 +57,26 @@ const description = 'wararyoへのお問い合わせ先です。作品につい�
     z-index: 1;
     margin: 24px 0 0 40px;
   }
+
+  /* デスクトップより狭い画面では、モーダルと同じボトムシートの形にする（global.css の --sheet-*、2026-12-11） */
+  @media (max-width: 1024px) {
+    .contact-page {
+      place-items: stretch;
+      padding: var(--sheet-top) var(--sheet-inline) 0;
+    }
+
+    .contact-page__panel {
+      justify-content: flex-start;
+      min-width: 0;
+      min-height: calc(100svh - var(--sheet-top));
+      border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+    }
+
+    .contact-page__back {
+      position: static;
+      width: fit-content;
+      margin: 16px 0 0 16px;
+      padding: 10px 24px;
+    }
+  }
 </style>

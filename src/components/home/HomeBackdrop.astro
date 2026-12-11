@@ -29,7 +29,7 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
 ---
 
 <div class="backdrop" data-backdrop aria-hidden="true">
-  <Picture class="backdrop__still backdrop__still--default" src={concept} alt="" formats={['avif', 'webp']} widths={[984, 1968]} sizes="984px" loading="eager" />
+  <Picture class="backdrop__still backdrop__still--default" src={concept} alt="" formats={['avif', 'webp']} widths={[984, 1968]} sizes="(max-width: 1024px) and (orientation: portrait) min(984px, 159vw), (max-width: 1024px) and (orientation: landscape) min(984px, 128vw), 984px" loading="eager" />
   <!-- 導入をしないときは表示しないので読み込まない（display: none の lazy の画像は読み込まれない） -->
   <Picture
     class="backdrop__still backdrop__still--before-intro"
@@ -37,7 +37,7 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
     alt=""
     formats={['avif', 'webp']}
     widths={[984, 1968]}
-    sizes="984px"
+    sizes="(max-width: 1024px) and (orientation: portrait) min(984px, 159vw), (max-width: 1024px) and (orientation: landscape) min(984px, 128vw), 984px"
     loading="lazy"
   />
   <div class="backdrop__intro-glow" data-backdrop-intro-glow>
@@ -47,10 +47,17 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
 </div>
 
 <style>
+  /*
+   * 高さは 100lvh（URL バーを隠したときの画面の高さ）に固定する。モバイルで URL バーが出入りしても大きさが変わらず、
+   * WebGL の canvas の作り直し（resize）が走らない（2026-12-11）。
+   * 静止画の大きさを canvas と同じ基準で決めるため、コンテナにする（cqw・cqh）
+   */
   .backdrop {
     position: fixed;
-    inset: 0;
+    inset: 0 0 auto;
     z-index: -1;
+    height: 100lvh;
+    container-type: size;
     overflow: hidden;
     background: var(--gradient-hero);
     pointer-events: none;
@@ -67,8 +74,10 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
     }
   }
 
-  /* 静止画は大きさを固定する（Orbの直径が約384pxになる大きさ）。Orbの中心を、画面の左から29%・上下の中央に置く */
-  .backdrop__still :global(img),
+  /*
+   * 静止画の位置と大きさ。webgl/hero/layout.ts の構図（ORB_CENTER、stillImageSize）と同じ値にする。
+   * デスクトップは大きさを固定する（Orbの直径が約384pxになる大きさ）。Orbの中心を、画面の左から29%・上下の中央に置く
+   */
   .backdrop__still {
     position: absolute;
     top: 50%;
@@ -149,12 +158,19 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
     opacity: 1;
   }
 
-  /* 幅の狭い画面での最低限（モバイルのデザインはPhase 4） */
-  @media (max-width: 832px) {
-    .backdrop__still :global(img),
+  /* デスクトップより狭い縦長の画面（lib/breakpoints.ts の MEDIA.heroStacked）: Orb を左右の中央・上から26%に置き、幅に合わせて縮める */
+  @media (max-width: 1024px) and (orientation: portrait) {
     .backdrop__still {
-      top: 24svh;
+      top: 26cqh;
       left: 50%;
+      width: min(984px, 159cqw);
+    }
+  }
+
+  /* デスクトップより狭い横長の画面（MEDIA.heroCompactWide）: Orb の位置はデスクトップと同じで、高さと幅に合わせて縮める */
+  @media (max-width: 1024px) and (orientation: landscape) {
+    .backdrop__still {
+      width: min(984px, 180cqh, 128cqw);
     }
   }
 </style>
@@ -164,12 +180,13 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
 
   bootHeroWebGL();
 
-  // ヒーローが半分より上へ出たら、背景をぼかす
+  // ヒーローの下端が画面の中ほどより上へ出たら、背景をぼかす。
+  // 画面の高さのヒーローでは「半分より上へ出たら」と同じ。狭い画面でヒーローが画面より高くなっても、上端にいる間はぼかさない（2026-12-11）
   const backdrop = document.querySelector<HTMLElement>('[data-backdrop]');
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   if (backdrop && hero) {
-    new IntersectionObserver(([entry]) => backdrop.classList.toggle('is-blurred', entry.intersectionRatio < 0.5), {
-      threshold: [0.5],
+    new IntersectionObserver(([entry]) => backdrop.classList.toggle('is-blurred', !entry.isIntersecting), {
+      rootMargin: '0px 0px -50% 0px',
     }).observe(hero);
   }
 </script>

@@ -29,7 +29,7 @@ const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
   data-featured-model={model ? JSON.stringify(model) : undefined}
 >
   <div class="featured-card__visual" data-featured-visual aria-hidden={card?.image && card.imageAlt ? undefined : 'true'}>
-    {card?.image && <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960, 1382]} sizes="(min-width: 833px) 48vw, 80vw" />}
+    {card?.image && <Image src={card.image} alt={card.imageAlt} widths={[480, 720, 960, 1382]} sizes="(min-width: 1025px) 48vw, (min-width: 561px) min(52vw, 480px), 78vw" />}
   </div>
   <div class="featured-card__body">
     <h3 class="featured-card__title" id={titleId}>{work.data.title}</h3>
@@ -152,28 +152,58 @@ const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
     margin-block-start: 40px;
   }
 
-  @media (max-width: 832px) {
+  /*
+   * デスクトップより狭い画面（lib/breakpoints.ts、2026-12-11）: 1列にし、箱（3Dモデル）を本文の上に置く。
+   * 箱の上半分をカードの上へはみ出させ、デスクトップの「カードからはみ出す」見え方を縦の向きで保つ
+   */
+  @media (max-width: 1024px) {
     .featured-card {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       margin-inline-start: 0;
+      margin-block-start: min(30vw, 240px);
     }
 
-    /* 1列の画面では、箱を本文の上の流れに戻す（モバイルのデザインは Phase 4） */
     .featured-card__visual {
       position: relative;
       top: auto;
       left: auto;
-      width: 80%;
-      margin: 24px auto 0;
+      width: min(60%, 480px);
+      margin: calc(-1 * min(30vw, 240px)) auto 0;
       translate: none;
     }
 
     .featured-card__body {
       grid-column: auto;
+      padding: 16px 48px 48px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .featured-card {
+      min-height: 0;
+      margin-block-start: 38vw;
+    }
+
+    .featured-card__visual {
+      width: 86%;
+      margin-block-start: -38vw;
     }
 
     .featured-card__body {
-      padding: 32px 24px;
+      padding: 8px 20px 24px;
+    }
+
+    .featured-card__summary {
+      margin-block-start: 16px;
+    }
+
+    .featured-card__description {
+      margin-block-start: 24px;
+    }
+
+    .featured-card__actions {
+      flex-direction: column;
+      margin-block-start: 32px;
     }
   }
 </style>

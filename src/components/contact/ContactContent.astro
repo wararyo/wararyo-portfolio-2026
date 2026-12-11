@@ -109,6 +109,47 @@ const Heading = headingLevel === 1 ? 'h1' : 'h2';
     padding: 0;
   }
 
+  /* スマートフォン（lib/breakpoints.ts、2026-12-11）: 余白を詰め、案内文は改行の位置を決めずに文節で折り返す */
+  @media (max-width: 560px) {
+    .contact {
+      padding: 24px 20px 48px;
+    }
+
+    .contact__logo {
+      width: min(320px, 64vw);
+    }
+
+    .contact__title {
+      margin-block-start: 40px;
+    }
+
+    .contact__text {
+      margin-block-start: 24px;
+      word-break: auto-phrase;
+    }
+
+    .contact__text br {
+      display: none;
+    }
+
+    /* 狭い画面では、アイコンとメールアドレスを2行に分けてもよい */
+    .contact__mail {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 12px;
+      margin-block-start: 40px;
+    }
+
+    .contact__mail a {
+      overflow-wrap: anywhere;
+    }
+
+    .contact__social {
+      gap: 24px 40px;
+      margin-block-start: 48px;
+    }
+  }
+
   .contact__social a {
     display: flex;
     align-items: center;

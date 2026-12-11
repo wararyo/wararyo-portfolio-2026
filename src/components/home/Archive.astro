@@ -22,25 +22,29 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
   <div class="archive__controls needs-js">
     <div class="archive__filter" role="group" aria-labelledby="archive-category-label">
       <span class="archive__filter-label" id="archive-category-label">カテゴリ</span>
-      <button type="button" class="chip" data-archive-filter="category" data-value="" aria-pressed="true">すべて</button>
-      {
-        categories.map((c) => (
-          <button type="button" class="chip" data-archive-filter="category" data-value={c.slug} aria-pressed="false">
-            {c.name}
-          </button>
-        ))
-      }
+      <div class="archive__chips">
+        <button type="button" class="chip" data-archive-filter="category" data-value="" aria-pressed="true">すべて</button>
+        {
+          categories.map((c) => (
+            <button type="button" class="chip" data-archive-filter="category" data-value={c.slug} aria-pressed="false">
+              {c.name}
+            </button>
+          ))
+        }
+      </div>
     </div>
     <div class="archive__filter" role="group" aria-labelledby="archive-period-label">
       <span class="archive__filter-label" id="archive-period-label">発表時期</span>
-      <button type="button" class="chip" data-archive-filter="period" data-value="" aria-pressed="true">すべて</button>
-      {
-        PERIODS.map((p) => (
-          <button type="button" class="chip" data-archive-filter="period" data-value={p.id} aria-pressed="false">
-            {p.label}
-          </button>
-        ))
-      }
+      <div class="archive__chips">
+        <button type="button" class="chip" data-archive-filter="period" data-value="" aria-pressed="true">すべて</button>
+        {
+          PERIODS.map((p) => (
+            <button type="button" class="chip" data-archive-filter="period" data-value={p.id} aria-pressed="false">
+              {p.label}
+            </button>
+          ))
+        }
+      </div>
     </div>
     <div class="archive__toolbar">
       <label class="archive__search">
@@ -97,6 +101,11 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
     gap: 8px;
   }
 
+  /* デスクトップとタブレットでは、チップの入れ物はないものとして扱い、ラベルと一緒に折り返す */
+  .archive__chips {
+    display: contents;
+  }
+
   .archive__filter-label {
     min-width: 80px;
     font-size: 0.875rem;
@@ -117,8 +126,11 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
     cursor: pointer;
   }
 
-  .chip:hover {
-    background: rgb(78 119 101 / 0.08);
+  /* タッチ端末では、押した後に色が残らないよう、ホバーできる端末だけで変える（2026-12-11） */
+  @media (hover: hover) {
+    .chip:hover {
+      background: rgb(78 119 101 / 0.08);
+    }
   }
 
   .chip[aria-pressed='true'] {
@@ -203,6 +215,7 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
 
   .archive__grid {
     display: grid;
+    /* 列の数は幅で決まる（タブレットの縦は2列、横は3列） */
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr));
     gap: 16px;
     padding: 0;
@@ -217,6 +230,54 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
 
   .archive__empty[hidden] {
     display: none;
+  }
+
+  /*
+   * スマートフォン: 絞り込みのチップは横にスクロールする1行にし、ラベルはその上に置く。端は薄くして、続きがあることを示す。
+   * 検索欄は全幅、並び替えはその下の右寄せ。カードは1列（2列では、文字の大きさを変えないと作品名が単語の途中で折り返すため）
+   */
+  @media (max-width: 560px) {
+    .archive__filter {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+
+    .archive__chips {
+      display: flex;
+      gap: 8px;
+      margin-inline: calc(-1 * var(--page-inline));
+      padding: 4px var(--page-inline);
+      overflow-x: auto;
+      scrollbar-width: none;
+      mask-image: linear-gradient(to right, transparent, #000 var(--page-inline), #000 calc(100% - var(--page-inline)), transparent);
+    }
+
+    .archive__chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: none;
+      padding-inline: 20px;
+    }
+
+    .archive__toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: end;
+      gap: 8px;
+    }
+
+    .archive__search {
+      width: 100%;
+      max-width: none;
+      background: rgb(255 255 255 / 0.3);
+    }
+
+    .archive__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
 

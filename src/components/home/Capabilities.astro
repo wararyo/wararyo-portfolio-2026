@@ -101,4 +101,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .capability__used-in a:hover {
     text-decoration: underline;
   }
+
+  /* タブレットは2列、スマートフォンは1列（lib/breakpoints.ts、2026-12-11） */
+  @media (max-width: 1024px) {
+    .capabilities__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .capabilities__card {
+      padding: 24px;
+    }
+
+    .capabilities__title {
+      margin-block-end: 24px;
+    }
+
+    .capabilities__list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 </style>
