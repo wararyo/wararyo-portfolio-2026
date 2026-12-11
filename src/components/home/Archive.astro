@@ -101,7 +101,7 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
     gap: 8px;
   }
 
-  /* デスクトップとタブレットでは、チップの入れ物はないものとして扱い、ラベルと一緒に折り返す */
+  /* デスクトップでは、チップの入れ物はないものとして扱い、ラベルと一緒に折り返す */
   .archive__chips {
     display: contents;
   }
@@ -233,24 +233,24 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
   }
 
   /*
-   * スマートフォン: 絞り込みのチップは横にスクロールする1行にし、ラベルはその上に置く。端は薄くして、続きがあることを示す。
-   * 検索欄は全幅、並び替えはその下の右寄せ。カードは1列（2列では、文字の大きさを変えないと作品名が単語の途中で折り返すため）
+   * タブレットとスマートフォン: 絞り込みのチップは横にスクロールする1行にする。端は薄くして、続きがあることを示す。
+   * タブレットでは、ラベルを左に置き、チップの行は画面の右端まで伸ばす
    */
-  @media (max-width: 560px) {
+  @media (max-width: 1024px) {
     .archive__filter {
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 4px;
+      grid-template-columns: auto minmax(0, 1fr);
+      flex-wrap: nowrap;
     }
 
     .archive__chips {
       display: flex;
       gap: 8px;
-      margin-inline: calc(-1 * var(--page-inline));
-      padding: 4px var(--page-inline);
+      margin-inline-end: calc(-1 * var(--page-inline));
+      padding: 4px var(--page-inline) 4px 16px;
       overflow-x: auto;
       scrollbar-width: none;
-      mask-image: linear-gradient(to right, transparent, #000 var(--page-inline), #000 calc(100% - var(--page-inline)), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - var(--page-inline)), transparent);
     }
 
     .archive__chips::-webkit-scrollbar {
@@ -259,6 +259,26 @@ const categories = CATEGORIES.filter((c) => works.some((w) => w.data.categories.
 
     .chip {
       flex: none;
+    }
+  }
+
+  /*
+   * スマートフォン: チップの行のラベルはその上に置き、行は画面の左右の端まで伸ばす。
+   * 検索欄は全幅、並び替えはその下の右寄せ。カードは1列（2列では、文字の大きさを変えないと作品名が単語の途中で折り返すため）
+   */
+  @media (max-width: 560px) {
+    .archive__filter {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+
+    .archive__chips {
+      margin-inline: calc(-1 * var(--page-inline));
+      padding: 4px var(--page-inline);
+      mask-image: linear-gradient(to right, transparent, #000 var(--page-inline), #000 calc(100% - var(--page-inline)), transparent);
+    }
+
+    .chip {
       padding-inline: 20px;
     }
 

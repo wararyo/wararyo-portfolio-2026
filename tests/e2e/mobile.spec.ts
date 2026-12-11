@@ -116,8 +116,7 @@ test.describe('Archive', () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test('スマートフォンでは、チップを横にスクロールする1行に並べる', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium-mobile', 'スマートフォンだけ');
+  test('チップを横にスクロールする1行に並べる', async ({ page }) => {
     await page.goto('/');
     const rows = page.locator('.archive__chips');
     for (const row of await rows.all()) {
