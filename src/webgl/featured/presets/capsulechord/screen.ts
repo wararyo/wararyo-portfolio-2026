@@ -79,6 +79,10 @@ export class CapsuleChordScreen {
         blending: THREE.AdditiveBlending,
         transparent: true,
         depthWrite: false,
+        // 深度の精度が低い GPU でも土台より手前に描くためにオフセットを設ける
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -4,
       });
       material.name = source.name;
       installSmoothPixelShader(material, CANVAS_SIZE);

@@ -9,6 +9,15 @@
 const REFERENCE = { fovDeg: 30, x: 0.18, y: 0.52 } as const;
 const halfTan = (fovDeg: number) => Math.tan((fovDeg * Math.PI) / 360);
 
+/**
+ * カメラの手前と奥の範囲（m）。
+ * モデルは実寸（glTF の 1 = 1m）で、カメラの距離は CapsuleChord で約 0.18m、
+ * MameJog で約 0.25m、モデルを包む球の半径は約 0.09〜0.11m。
+ * それらが余裕をもって収まるような固定値を設定している。
+ */
+export const CAMERA_NEAR = 0.02;
+export const CAMERA_FAR = 2;
+
 export interface CameraPlacement {
   position: [number, number, number];
   near: number;
@@ -28,12 +37,7 @@ export function placeCamera(maxDimension: number, zoom: number, fovDeg: number):
   // 画角が広いほど近づける
   const scale = (halfTan(REFERENCE.fovDeg) / halfTan(fovDeg)) * maxDimension;
   const position: [number, number, number] = [REFERENCE.x * scale, REFERENCE.y * scale, referenceZ * scale];
-  const distance = Math.hypot(...position);
-  return {
-    position,
-    near: Math.max(distance / 100, 0.001),
-    far: distance * 100,
-  };
+  return { position, near: CAMERA_NEAR, far: CAMERA_FAR };
 }
 
 export const degToRad = (deg: number) => (deg * Math.PI) / 180;

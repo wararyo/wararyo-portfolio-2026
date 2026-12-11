@@ -5,7 +5,7 @@ import { makeFeaturedSchema } from '../../src/lib/content/schema.ts';
 import { featuredModelConfig, resolveFeaturedModelPath } from '../../src/lib/featured-model.ts';
 import { aimCamera } from '../../src/webgl/featured/camera-aim.ts';
 import { parseFeaturedModelConfig } from '../../src/webgl/featured/config.ts';
-import { degToRad, placeCamera, POINTER_FOLLOW_RATE, pointerTiltAngles } from '../../src/webgl/featured/framing.ts';
+import { CAMERA_FAR, CAMERA_NEAR, degToRad, placeCamera, POINTER_FOLLOW_RATE, pointerTiltAngles } from '../../src/webgl/featured/framing.ts';
 import { composeWorldTilt, restQuaternion } from '../../src/webgl/featured/world-tilt.ts';
 import { screenFlash, SCREEN_FLASH } from '../../src/webgl/featured/presets/capsulechord/screen-flash.ts';
 
@@ -104,8 +104,19 @@ describe('3Dモデルの写し方', () => {
     expect(p.position[0]).toBeCloseTo(0.36);
     expect(p.position[1]).toBeCloseTo(1.04);
     expect(p.position[2]).toBeCloseTo((2 / 2 / Math.tan(degToRad(15))) * 0.7);
-    expect(p.near).toBeLessThan(p.position[2]);
-    expect(p.far).toBeGreaterThan(p.position[2]);
+  });
+
+  it('手前と奥の範囲は、今のモデル（実寸）を包む球を余裕を持って収める', () => {
+    // [最も長い辺, モデルを包む球の半径, zoom, 画角]（CapsuleChord と MameJog の featured.yaml と .glb の値）
+    const models = [
+      [0.154, 0.087, 0.96, 47],
+      [0.18, 0.112, 1.15, 47],
+    ] as const;
+    for (const [maxDimension, radius, zoom, fov] of models) {
+      const distance = Math.hypot(...placeCamera(maxDimension, zoom, fov).position);
+      expect(CAMERA_NEAR).toBeLessThan((distance - radius) / 2);
+      expect(CAMERA_FAR).toBeGreaterThan((distance + radius) * 2);
+    }
   });
 
   it('画角を広げると、同じ向きのままカメラが近づき、写る大きさは変わらない', () => {
