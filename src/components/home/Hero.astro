@@ -273,6 +273,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       min-height: 100svh;
     }
 
+    .hero__logo-toggle span {
+      display: none;
+    }
+
     /* godray は画面の幅に比例して縮める（1440px の画面で 1672px） */
     .hero__godray {
       left: calc(70% - 8vw);
@@ -291,7 +295,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   @media (max-width: 1024px) and (orientation: portrait) {
     /* Orb の下から文字を始める。余白は文字の箱（後ろのぼかしの範囲）ではなく、ヒーローの側に持たせる */
     .hero {
-      padding-block: max(120px, 25svh + 40svw) 120px;
+      padding-block: min(240px, 25svh + 40svw) 64px;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
@@ -304,10 +308,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     /* ロゴだけの場面: 大きなロゴを Orb の下の、左右の中央に置く */
     .hero__stage-logo {
+      top: auto;
       bottom: 320px;
       left: max(var(--page-inline), 50cqw - 304px);
       width: min(72vw, 420px);
-      translate: 0 100%;
+      translate: 0 0;
+    }
+
+    .hero__scroll {
+      left: auto;
+      right: 0;
     }
   }
 
@@ -333,6 +343,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   /* 低い横長の画面（スマートフォンの横）では、文字と重なるので「SCROLL」を出さない */
   @media (max-width: 1024px) and (max-height: 560px) {
+    .hero__content {
+      margin-block-end: 64px;
+      padding-block-end: 0;
+    }
+
     .hero__scroll {
       display: none;
     }
@@ -373,11 +388,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   }
 
   @media (max-width: 560px) {
+    .hero {
+      padding-block: calc(25svh + 32svw) 64px;
+    }
+
     .hero__stage-logo {
       bottom: 240px;
       left: 50%;
       width: min(70vw, 360px);
       translate: -50% 100%;
+    }
+
+    .hero__scroll {
+      display: none;
     }
   }
 </style>
