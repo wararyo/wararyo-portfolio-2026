@@ -4,6 +4,9 @@
 //   再読み込みすると単体のページ（pages/contact.astro）が表示される
 // - ブラウザの戻る、「× 戻る」、Esc、背景を押すと閉じる。閉じたらURL・タイトル・フォーカスを元に戻す
 // - JSがないときは、リンクのとおり単体のページへ移動する
+// - 閉じたら、背後のページのスクロール位置を開く前に戻す
+
+import { saveScrollPosition } from './scroll-position';
 
 type ContactState = { contactModal: true };
 
@@ -19,9 +22,11 @@ export function setupContactModal(): void {
   /** モーダルのために履歴を積んでいるか */
   let pushed = false;
   let opener: HTMLElement | null = null;
+  let restoreScroll: (() => void) | null = null;
 
   const open = () => {
     if (dialog.open) return;
+    restoreScroll = saveScrollPosition();
     document.title = contactTitle;
     document.documentElement.classList.add('is-modal-open');
     dialog.showModal();
@@ -33,10 +38,12 @@ export function setupContactModal(): void {
     pushed = false;
     document.documentElement.classList.remove('is-modal-open');
     document.title = homeTitle;
+    restoreScroll?.();
+    restoreScroll = null;
     const returnTo = opener;
     opener = null;
     // ダイアログを閉じたときにブラウザが動かすフォーカスの後で、開く前のリンクへ戻す
-    requestAnimationFrame(() => returnTo?.focus());
+    requestAnimationFrame(() => returnTo?.focus({ preventScroll: true }));
   };
 
   /** 積んだ履歴を戻ってから閉じる（URLをHomeへ戻すため） */

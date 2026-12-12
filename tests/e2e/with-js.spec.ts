@@ -5,6 +5,47 @@ import { expect, test, type Page } from '@playwright/test';
 const visibleCardTitles = (page: Page) =>
   page.locator('[data-archive-list] [data-archive-item]:not([hidden]) .work-card__title').allTextContents();
 
+const scrollTop = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+/** スクロールが止まるまで待つ（10フレーム続けて位置が変わらなければ止まったとみなす） */
+const waitForScrollToSettle = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = -1;
+        let still = 0;
+        const tick = () => {
+          still = window.scrollY === last ? still + 1 : 0;
+          last = window.scrollY;
+          if (still >= 10) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+
+/**
+ * 背後のページのスクロール位置が、しばらく動かないこと。
+ * 履歴を戻ってモーダルを閉じると、ブラウザは少し遅れて、戻り先のURLの # の要素へ（scroll-behavior: smooth で）動き出すことがある。
+ * 閉じた直後の一度だけを見ると、動き出す前なので見逃す。そのため1秒の間、毎フレームの位置を見る
+ */
+const expectScrollToStay = async (page: Page, top: number) => {
+  const seen = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        const values = new Set<number>();
+        const start = performance.now();
+        const tick = () => {
+          values.add(Math.round(window.scrollY));
+          if (performance.now() - start < 1000) requestAnimationFrame(tick);
+          else resolve([...values]);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  expect(seen).toEqual([top]);
+};
+
 test.describe('Archive', () => {
   test('カテゴリーで絞り込み、URLに反映される', async ({ page }) => {
     await page.goto('/');
@@ -108,6 +149,28 @@ test.describe('作品のモーダル', () => {
     await expect(dialog.getByRole('heading', { level: 1 })).toHaveText('サンプルゲーム');
   });
 
+  test('URLに # の付いた履歴へ戻って閉じても、背後のページは開く前の位置のまま', async ({ page }) => {
+    // ヒーローの「作品を見る」で /#featured が履歴に積まれ、そこから Archive までスクロールして作品を開く
+    await page.goto('/');
+    await page.locator('.hero .button--primary').click();
+    await expect(page).toHaveURL('/#featured');
+    await waitForScrollToSettle(page);
+    await page.mouse.move(720, 480);
+    await page.locator('#archive').scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 300);
+    await waitForScrollToSettle(page);
+    const beforeOpen = await scrollTop(page);
+    const featuredTop = await page.locator('#featured').evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+    expect(beforeOpen - featuredTop).toBeGreaterThan(1000); // Featured へ動いたら見分けがつくほど離れている
+    const dialog = page.locator('[data-work-modal]');
+    await page.locator('[data-archive-list] a[href="/game/sample-music-game/"]').click();
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL('/#featured');
+    await expectScrollToStay(page, beforeOpen);
+  });
+
   test('開いている間は背後のページをスクロールさせない', async ({ page }) => {
     await openGame(page);
     await expect(page.locator('html')).toHaveClass(/is-modal-open/);
@@ -200,6 +263,26 @@ test.describe('Contact', () => {
     await expect(page).toHaveURL('/');
     await expect(page).toHaveTitle(homeTitle);
     await expect(button).toBeFocused();
+  });
+
+  test('URLに # の付いた履歴へ戻って閉じても、背後のページは開く前の位置のまま', async ({ page }) => {
+    // 「作品を見る」で /#featured が履歴に積まれ、ヒーローまで戻ってから Contact を開く
+    await page.goto('/');
+    await page.locator('.hero .button--primary').click();
+    await expect(page).toHaveURL('/#featured');
+    await waitForScrollToSettle(page);
+    expect(await scrollTop(page)).toBeGreaterThan(0);
+    await page.mouse.move(720, 480);
+    await page.mouse.wheel(0, -5000);
+    await waitForScrollToSettle(page);
+    expect(await scrollTop(page)).toBe(0);
+    const dialog = page.locator('[data-contact-dialog]');
+    await page.locator('.hero [data-contact-open]').click();
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL('/#featured');
+    await expectScrollToStay(page, 0);
   });
 
   test('「戻る」で閉じる', async ({ page }) => {

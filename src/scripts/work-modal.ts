@@ -5,6 +5,9 @@
 // - ブラウザの戻る、「× 戻る」、Esc、背景を押すと閉じる。閉じたらURL・タイトル・フォーカスを元に戻す
 // - モーダルの中で別の作品を開いたら、中身を差し替えて履歴に積む（戻るで一つ前の作品へ）
 // - 「もっと見る」（data-archive-more）は、モーダルを閉じて Archive を絞り込む
+// - 閉じたら、背後のページのスクロール位置を開く前に戻す（「もっと見る」のときを除く）
+
+import { saveScrollPosition } from './scroll-position';
 
 type Loaded = { title: string; node: Element };
 type ModalState = { workModal: string; depth: number };
@@ -23,6 +26,7 @@ export function setupWorkModal(): void {
   let depth = 0;
   let opener: HTMLElement | null = null;
   let afterClose: (() => void) | null = null;
+  let restoreScroll: (() => void) | null = null;
   let requestId = 0;
 
   const load = (url: string): Promise<Loaded> => {
@@ -59,6 +63,7 @@ export function setupWorkModal(): void {
     content.replaceChildren(document.importNode(loaded.node, true));
     document.title = loaded.title;
     if (!dialog.open) {
+      restoreScroll = saveScrollPosition();
       document.documentElement.classList.add('is-modal-open');
       dialog.showModal();
     }
@@ -83,10 +88,13 @@ export function setupWorkModal(): void {
     const returnTo = opener;
     afterClose = null;
     opener = null;
+    // 「もっと見る」は Archive へ移るので、元の位置には戻さない
+    if (!next) restoreScroll?.();
+    restoreScroll = null;
     // ダイアログを閉じたときにブラウザが動かすフォーカスの後で、開く前のリンクへ戻す
     requestAnimationFrame(() => {
       if (next) next();
-      else returnTo?.focus();
+      else returnTo?.focus({ preventScroll: true });
     });
   };
 
