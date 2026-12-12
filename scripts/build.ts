@@ -25,7 +25,10 @@ for (const id of audiences) {
   rmSync(outDir, { recursive: true, force: true });
 
   const astroBin = resolve('node_modules', 'astro', 'bin', 'astro.mjs');
-  const result = spawnSync(process.execPath, [astroBin, 'build'], {
+  // --force: コンテンツの読み込みのキャッシュ（data-store.json）を使わない。Astro はキャッシュを、content.config.ts の
+  // ファイルの中身が変わったときにしか捨てないので、そこから読み込むスキーマ（lib/content/schema.ts）だけを変えると、
+  // 古いスキーマで読んだデータのままビルドしてしまう
+  const result = spawnSync(process.execPath, [astroBin, 'build', '--force'], {
     stdio: 'inherit',
     env: { ...process.env, CONTENT_DIR: contentDir, SITE_AUDIENCE: id },
   });

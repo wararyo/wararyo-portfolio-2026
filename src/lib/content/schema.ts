@@ -3,6 +3,7 @@
 
 import { z } from 'astro/zod';
 import { CATEGORY_SLUGS } from '../../data/categories.ts';
+import { plainText } from '../line-break.ts';
 
 const embedSchema = z.discriminatedUnion('type', [
   z.strictObject({
@@ -46,7 +47,11 @@ export function makeWorkSchema<I extends z.ZodType>(image: () => I) {
     .refine((d) => d.endYear === undefined || d.endYear >= d.date.getFullYear(), {
       message: 'endYear が date の年より前になっている',
       path: ['endYear'],
-    });
+    })
+    // summary には区切りの記法（lib/line-break.ts、差分整理D42）を書ける。区切りを使うのは Featured のカードだけなので、
+    // summary は区切りを取り除いた文字列にし（作品のカード、作品ページ、meta の description に漏らさない）、
+    // 区切り付きの元の文字列は summaryMarked に残す
+    .transform((d) => ({ ...d, summary: plainText(d.summary), summaryMarked: d.summary }));
 }
 
 /** 3つの数（X・Y・Z の順の角度など） */
@@ -80,6 +85,7 @@ export function makeFeaturedSchema<I extends z.ZodType>(image: () => I) {
   return z.strictObject({
     /** WebGL で描く3Dモデル。使えないときは image（なければ作品の eyecatch）を見せる */
     model: featuredModelSchema.optional(),
+    /** 段落ごとの紹介文。区切りの記法（lib/line-break.ts、差分整理D42）で、文節の切れ目（`|`）とデスクトップでの改行を書ける */
     description: z.array(z.string().min(1)).min(1),
     actions: z
       .array(

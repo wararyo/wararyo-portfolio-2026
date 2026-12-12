@@ -52,6 +52,12 @@ describe('作品のスキーマ', () => {
     expect(schema.safeParse({ ...valid, embed: { type: 'soundcloud', url: 'https://example.com/x' } }).success).toBe(false);
   });
 
+  it('summary は区切りを取り除き、区切り付きの元の文字列を summaryMarked に残す', () => {
+    const r = schema.parse({ ...valid, summary: 'ひとことの|説明\nダミー' });
+    expect(r.summary).toBe('ひとことの説明ダミー');
+    expect(r.summaryMarked).toBe('ひとことの|説明\nダミー');
+  });
+
   it('リンクのURLを確かめる', () => {
     expect(schema.safeParse({ ...valid, links: [{ type: 'github', label: 'GitHub', url: 'https://github.com/x' }] }).success).toBe(true);
     expect(schema.safeParse({ ...valid, links: [{ type: 'github', label: 'GitHub', url: 'not a url' }] }).success).toBe(false);

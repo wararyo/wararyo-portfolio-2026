@@ -168,3 +168,21 @@ test.describe('タブレット', () => {
     expect(new Set(lefts).size).toBe(2);
   });
 });
+
+// 区切りの記法（差分整理D42）。デスクトップより狭い画面では、文節の途中で折り返さず、デスクトップでの改行は消す
+test.describe('Featured の文章の折り返し', () => {
+  for (const size of [null, { width: 320, height: 568 }]) {
+    test(`文節の途中で折り返さない（${size ? `${size.width}×${size.height}` : '既定の大きさ'}）`, async ({ page }) => {
+      if (size) await page.setViewportSize(size);
+      await page.goto('/');
+      const card = page.locator('[data-featured="sample-product"]');
+      await expect(card.locator('.phrase-br').first()).toHaveCSS('display', 'none');
+      // 文節は inline-block なので、中で折り返すと高さが2行分になる。高さが文字の大きさの2倍より低ければ1行
+      const lines = await card.locator('.featured-card__summary .phrase, .featured-card__description .phrase').evaluateAll((spans) =>
+        spans.map((s) => s.getBoundingClientRect().height / (parseFloat(getComputedStyle(s).fontSize) * 2)),
+      );
+      expect(lines.length).toBeGreaterThan(0);
+      for (const ratio of lines) expect(ratio).toBeLessThan(1);
+    });
+  }
+});

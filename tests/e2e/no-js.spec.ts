@@ -64,3 +64,37 @@ test.describe('JavaScriptなしで閲覧できる', () => {
     await expect(page.getByRole('link', { name: 'トップへ' })).toHaveAttribute('href', '/');
   });
 });
+
+// 区切りの記法（差分整理D42）。Featured のカードだけが区切りを使い、ほかの場所には漏らさない
+test.describe('文章の区切りの記法', () => {
+  test('Home と作品ページに、区切りの記号が出ない', async ({ page }) => {
+    for (const path of ['/', '/product/sample-product/']) {
+      await page.goto(path);
+      expect(await page.locator('body').innerText()).not.toContain('|');
+      expect(await page.locator('meta[name="description"]').getAttribute('content')).not.toContain('|');
+    }
+  });
+
+  test('デスクトップでは、書いた改行の位置で改行する', async ({ page }) => {
+    await page.goto('/');
+    const paragraph = page.locator('[data-featured="sample-product"] .featured-card__description p').first();
+    await expect(paragraph.locator('.phrase-br')).toHaveCount(1);
+    const tops = await paragraph.locator('.phrase').evaluateAll((spans) => spans.map((s) => s.getBoundingClientRect().top));
+    // 1行目の最後の文節（4つ目）と、2行目の最初の文節（5つ目）は別の行
+    expect(tops[4]).toBeGreaterThan(tops[3]);
+  });
+
+  test('幅の狭いデスクトップでも、文節の途中で折り返さない', async ({ page }) => {
+    await page.setViewportSize({ width: 1025, height: 800 });
+    await page.goto('/');
+    const card = page.locator('[data-featured="sample-product"]');
+    // <br> は大きさを持たないので、toBeVisible ではなく display で確かめる
+    await expect(card.locator('.phrase-br').first()).not.toHaveCSS('display', 'none');
+    // 文節は inline-block なので、中で折り返すと高さが2行分になる。高さが文字の大きさの2倍より低ければ1行
+    const ratios = await card.locator('.featured-card__summary .phrase, .featured-card__description .phrase').evaluateAll((spans) =>
+      spans.map((s) => s.getBoundingClientRect().height / (parseFloat(getComputedStyle(s).fontSize) * 2)),
+    );
+    expect(ratios.length).toBeGreaterThan(0);
+    for (const ratio of ratios) expect(ratio).toBeLessThan(1);
+  });
+});

@@ -6,6 +6,7 @@
 // 箱の位置と大きさは __visual で決め、画像と canvas は箱を埋めるだけにする（2026-12-10）。
 import { Image } from 'astro:assets';
 import Icon from '../common/Icon.astro';
+import PhraseText from '../common/PhraseText.astro';
 import { featuredModelConfig } from '../../lib/featured-model.ts';
 import type { FeaturedItem } from '../../lib/site-data.ts';
 import { workPath } from '../../lib/works.ts';
@@ -33,12 +34,13 @@ const model = featuredModelConfig(work.id, card?.model, { isPrivateCard });
   </div>
   <div class="featured-card__body">
     <h3 class="featured-card__title" id={titleId}>{work.data.title}</h3>
-    {work.data.summary && <p class="featured-card__summary">{work.data.summary}</p>}
+    {/* summary と description は、区切りの記法（差分整理D42）で文節の切れ目と、デスクトップでの改行を書ける */}
+    {work.data.summaryMarked && <PhraseText class="featured-card__summary" text={work.data.summaryMarked} />}
     {
       card && (
         <div class="featured-card__description">
           {card.description.map((p) => (
-            <p>{p}</p>
+            <PhraseText text={p} />
           ))}
         </div>
       )

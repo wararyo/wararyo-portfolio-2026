@@ -1,0 +1,44 @@
+---
+// 区切りの記法（lib/line-break.ts、差分整理D42）を書いた文章を、1つの段落として出す。
+// 文節（`|` の間）を span にし、画面の幅によらず inline-block にして、文節の途中で折り返さないようにする。
+// inline-block の前後は折り返せるので、<wbr> も word-break: keep-all も要らず、句読点の後ろでも文節の途中では折れない。
+// 1つの文節が1行に入らないときは、その span の中で折り返す。
+// 改行はデスクトップでだけ効かせる（狭い画面では <br> を消す）。区切りがなければ、そのまま出す
+import { hasLineBreakMarks, parseLineBreaks } from '../../lib/line-break.ts';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'p'> {
+  text: string;
+}
+// class と一緒に、呼び出した側のスコープの属性（data-astro-cid-*）も渡ってくるので、そのまま p に付ける
+const { text, ...attrs } = Astro.props;
+const lines = hasLineBreakMarks(text) ? parseLineBreaks(text) : null;
+---
+
+<p {...attrs}>
+  {
+    lines
+      ? lines.map((phrases, i) => (
+          <>
+            {i > 0 && <br class="phrase-br" />}
+            {phrases.map((phrase) => (
+              <span class="phrase">{phrase}</span>
+            ))}
+          </>
+        ))
+      : text
+  }
+</p>
+
+<style>
+  /* デスクトップでも、幅の狭いデスクトップでは書いた改行の前の行が折り返すので、文節の途中で折れないようにする */
+  .phrase {
+    display: inline-block;
+  }
+
+  @media (max-width: 1024px) {
+    .phrase-br {
+      display: none;
+    }
+  }
+</style>

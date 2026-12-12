@@ -4,7 +4,7 @@ date: 2024-04-01
 endYear: 2026
 categories: ["product"]
 tags: ["M5Stack", "電子楽器"]
-summary: "テスト用の、期間とリンクを持つ作品"
+summary: "テスト用の、|期間とリンクを|持つ作品"
 eyecatch: "./eyecatch.png"
 eyecatchAlt: "サンプルプロダクトの写真（テスト用）"
 links:
