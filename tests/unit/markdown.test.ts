@@ -24,12 +24,12 @@ describe('埋め込みのURLの読み取り', () => {
 });
 
 describe('本文の変換', () => {
-  it('URLだけの行は、押すと読み込む埋め込みになる（外部のプレーヤーは最初は読み込まない）', async () => {
-    const html = await render('https://www.youtube.com/watch?v=abcdefg');
+  it('URLだけの行は、自動では再生しないプレーヤーになる', async () => {
+    const html = await render('https://www.youtube.com/watch?v=abcdefg&t=30');
     expect(html).toContain('data-embed="youtube"');
-    expect(html).toContain('data-embed-src="https://www.youtube-nocookie.com/embed/abcdefg?autoplay=1"');
-    expect(html).toContain('href="https://www.youtube.com/watch?v=abcdefg"');
-    expect(html).not.toContain('<iframe');
+    expect(html).toMatch(/<iframe[^>]*src="https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefg\?start=30"/);
+    expect(html).toContain('data-embed-autoplay-src="https://www.youtube-nocookie.com/embed/abcdefg?autoplay=1&amp;start=30"');
+    expect(html).toContain('allow="autoplay; encrypted-media; picture-in-picture; fullscreen"');
   });
 
   it('文の中のURLや、リンクの文字がURLでないものは埋め込みにしない', async () => {

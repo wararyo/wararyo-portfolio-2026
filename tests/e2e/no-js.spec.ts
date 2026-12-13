@@ -36,9 +36,8 @@ test.describe('JavaScriptなしで閲覧できる', () => {
     const res = await page.goto('/app/sample-app/');
     expect(res?.status()).toBe(200);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('サンプルアプリ');
-    // 埋め込みは押すまで読み込まない。JSなしでは外部のページへのリンクになる
-    await expect(page.locator('iframe')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'SoundCloudで聴く' })).toBeVisible();
+    // 埋め込みのプレーヤーは、JSなしでもHTMLに入っている
+    await expect(page.locator('.work iframe[title="SoundCloudのプレーヤー"]')).toHaveAttribute('src', /^https:\/\/w\.soundcloud\.com\/player\//);
   });
 
   test('下書きと限定公開の作品は開けない', async ({ page }) => {

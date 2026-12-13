@@ -5,7 +5,7 @@ import type { HastPluginDefinition } from 'satteri';
 import { embedHast, parseEmbedUrl } from './embed.ts';
 
 /**
- * URLだけの段落（YouTube・SoundCloud）を、押すと読み込む埋め込みに置き換える。
+ * URLだけの段落（YouTube・SoundCloud）を、埋め込みのプレーヤーに置き換える。
  * GFMの自動リンクで `<p><a href="URL">URL</a></p>` になったものが対象。
  */
 export const embedPlugin: HastPluginDefinition = {

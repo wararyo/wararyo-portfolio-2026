@@ -1,5 +1,5 @@
-// YouTube・SoundCloudの埋め込み。外部のプレーヤーは押すまで読み込まない（コンセプト6.5、12.7）。
-// JSがないときは、外部のページへのリンクとして働く。押して読み込む動きはPhase 2で足す。
+// YouTube・SoundCloudの埋め込み。プレーヤー（iframe）を最初からHTMLに入れる（差分整理D43）。
+// 自動では再生しない。音ありで自動再生してよいときだけ、作品のモーダルで再生を始める（src/scripts/embeds.ts）。
 
 export type Embed = { type: 'youtube'; id: string; start?: number } | { type: 'soundcloud'; url: string };
 
@@ -33,27 +33,32 @@ export function parseEmbedUrl(raw: string): Embed | null {
 
 export type EmbedView = {
   type: Embed['type'];
-  /** 押したときに読み込むプレーヤーのURL */
+  /** 最初に読み込むプレーヤーのURL（自動では再生しない） */
   playerUrl: string;
-  /** JSがないときのリンク先 */
-  pageUrl: string;
-  label: string;
+  /** 自動で再生を始めるときのプレーヤーのURL */
+  autoplayUrl: string;
+  /** iframe の title */
+  title: string;
 };
 
 /** 埋め込みの表示に使う値。本文の変換（Markdownのプラグイン）と作品ページの両方で使う */
 export function embedView(embed: Embed): EmbedView {
   if (embed.type === 'youtube') {
-    const start = embed.start ? `&start=${embed.start}` : '';
+    const base = `https://www.youtube-nocookie.com/embed/${embed.id}`;
+    const start = embed.start ? `start=${embed.start}` : '';
     return {
       type: 'youtube',
-      playerUrl: `https://www.youtube-nocookie.com/embed/${embed.id}?autoplay=1${start}`,
-      pageUrl: `https://www.youtube.com/watch?v=${embed.id}${embed.start ? `&t=${embed.start}s` : ''}`,
-      label: 'YouTubeで動画を見る',
+      playerUrl: start ? `${base}?${start}` : base,
+      autoplayUrl: `${base}?autoplay=1${start ? `&${start}` : ''}`,
+      title: 'YouTubeの動画',
     };
   }
-  const player = `https://w.soundcloud.com/player/?url=${encodeURIComponent(embed.url)}&auto_play=true`;
-  return { type: 'soundcloud', playerUrl: player, pageUrl: player, label: 'SoundCloudで聴く' };
+  const base = `https://w.soundcloud.com/player/?url=${encodeURIComponent(embed.url)}`;
+  return { type: 'soundcloud', playerUrl: base, autoplayUrl: `${base}&auto_play=true`, title: 'SoundCloudのプレーヤー' };
 }
+
+/** iframe の属性。.astro と hast で共通 */
+export const EMBED_IFRAME_ALLOW = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
 
 /** 埋め込みのhastの要素（Markdownのプラグイン用） */
 export function embedHast(embed: Embed) {
@@ -61,13 +66,20 @@ export function embedHast(embed: Embed) {
   return {
     type: 'element' as const,
     tagName: 'div',
-    properties: { className: ['embed', `embed--${view.type}`], dataEmbed: view.type, dataEmbedSrc: view.playerUrl },
+    properties: { className: ['embed', `embed--${view.type}`], dataEmbed: view.type, dataEmbedAutoplaySrc: view.autoplayUrl },
     children: [
       {
         type: 'element' as const,
-        tagName: 'a',
-        properties: { className: ['embed__fallback'], href: view.pageUrl, target: '_blank', rel: ['noopener'] },
-        children: [{ type: 'text' as const, value: view.label }],
+        tagName: 'iframe',
+        properties: {
+          src: view.playerUrl,
+          title: view.title,
+          allow: EMBED_IFRAME_ALLOW,
+          allowFullScreen: true,
+          referrerPolicy: 'strict-origin-when-cross-origin',
+          loading: 'lazy',
+        },
+        children: [],
       },
     ],
   };

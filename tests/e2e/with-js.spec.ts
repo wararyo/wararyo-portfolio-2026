@@ -238,11 +238,16 @@ test.describe('作品のモーダル', () => {
     await expect(link).toBeFocused();
   });
 
-  test('埋め込みは押すまで読み込まず、押すと再生する', async ({ page }) => {
+  test('埋め込みのプレーヤーは最初から読み込み、音ありの許可がなければ自動では再生しない', async ({ page }) => {
     await page.goto('/game/sample-music-game/');
-    await expect(page.locator('iframe')).toHaveCount(0);
-    await page.locator('.work .embed__fallback').first().click();
-    await expect(page.locator('.work iframe')).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/fixture0001/);
+    const players = page.locator('.work iframe');
+    await expect(players).toHaveCount(2); // メインの埋め込みと、本文の中の埋め込み
+    await expect(players.first()).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/fixture0001?start=30');
+
+    await page.goto('/#archive');
+    await page.locator('[data-archive-list] a[href="/game/sample-music-game/"]').click();
+    const main = page.locator('[data-work-modal] [data-embed-main] iframe');
+    await expect(main).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/fixture0001?start=30');
   });
 });
 

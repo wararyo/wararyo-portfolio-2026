@@ -38,7 +38,7 @@
 | TypeScript | 6.0系 | 最新は7.0.2だが、`@astrojs/check`（0.9.12）が対応しているかを確認してから上げる |
 | Three.js | r187（0.187） | プロトタイプと同じ |
 | コンテンツ | Astroのコンテンツコレクション（`glob`ローダー）+ `@astrojs/mdx` | 場所は環境変数`CONTENT_DIR`で受け取る。frontmatterをスキーマ（`astro/zod`）で検証する |
-| 本文の部品 | YouTube・SoundCloudの埋め込み（押すと読み込む形）、画像、ギャラリーなど | `.md`では記法から、`.mdx`では部品として使う |
+| 本文の部品 | YouTube・SoundCloudの埋め込み（プレーヤーを最初から読み込む形。差分整理D43）、画像、ギャラリーなど | `.md`では記法から、`.mdx`では部品として使う |
 | Markdownの処理 | Astro 7の既定のSätteri（`@astrojs/markdown-satteri`）と、そのhastプラグイン | `src/lib/markdown/plugins.ts`。URLだけの行を埋め込みに置き換える、本文に直接書いたHTMLでビルドを止める、サイト内のリンクにbaseを付ける。Astro 7ではremark・rehypeではなくSätteriが既定になったため、`rehype-sanitize`は使わず、HTMLを書かせない方式にした（2026-12-05） |
 | 画像 | `astro:assets` | コンテンツのリポジトリの画像を、ビルド時に最適化して自分のサーバーから配信する |
 | 単体テスト | Vitest | データの変換、絞り込みのロジック、公開先の振り分け |
@@ -191,7 +191,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 | 1-2 | コンテンツコレクション: `CONTENT_DIR`の`works/`を読み、frontmatterをスキーマで検証する。違反があればファイル名を示してビルドを失敗させる |
 | 1-3 | 公開先の振り分け: `audiences/<公開先>.yaml`を読み、`audience`で作品を絞る。Featured・Used inに書いたslugが、その公開先に存在しなければビルドを失敗させる |
 | 1-4 | 作品の扱い: 主カテゴリー（`categories`の先頭）、URL（`/:category/:work/`）、関連作品（主カテゴリーが同じ作品、Featuredを含む、新しい順）、下書きの除外 |
-| 1-5 | 本文: MDXの部品（YouTube・SoundCloudを押すと読み込む形、画像、ギャラリー）、Markdownで許可する要素 |
+| 1-5 | 本文: MDXの部品（YouTube・SoundCloudのプレーヤー、画像、ギャラリー）、Markdownで許可する要素 |
 | 1-6 | 画像: `astro:assets`で最適化し、`srcset`を出す。代替テキストが空ならビルド時に警告する |
 | 1-7 | ページ: Home（ヒーローの文字、Featured、Capabilities、Archiveの一覧）、作品ページ、404。見た目は最小限 |
 | 1-8 | メタデータ: title、description、canonical、OGP、Twitter Card、JSON-LD（Home: ProfilePage、作品: CreativeWork）、sitemap、robots.txt、favicon |
@@ -201,7 +201,7 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 **移したコンテンツについて対応すること:**
 
 - 本文のMarkdownに直接書かれていたHTML（`<iframe>`、`<img>`、`<a>`）は、移行のスクリプトでMarkdownの記法や部品に置き換える（YouTubeの`<iframe>`は5件の作品で使われていた）。置き換えられないものは、許可する要素として扱う（コンセプト6.5）。
-- 作品の`embed`（YouTube 17件、SoundCloud 1件）を作品ページでどう見せるか（メイン画像の場所に置くか、画像の下に置くか）。外部の埋め込みはCookieを発生させるので、押すまで読み込まない（サムネイルを表示し、押すと再生）形にする（コンセプト6.5、12.7）。
+- 作品の`embed`（YouTube 17件、SoundCloud 1件）を作品ページでどう見せるか（メイン画像の場所に置くか、画像の下に置くか）。~~外部の埋め込みはCookieを発生させるので、押すまで読み込まない（サムネイルを表示し、押すと再生）形にする（コンセプト6.5、12.7）。~~ → プレーヤーを最初から読み込む形に変えた（差分整理D43）。押すまでサムネイルすら出ないと、動画があることに気づかれにくいため。
 - 画像の比率: 現在の`eyecatch`はすべて16:9。Archiveのカードの画像（約4:3）と、作品ページのメイン画像（約2.25:1）では切り抜かれる。切り抜く位置を作品ごとに指定するか、中央で切るかを決める。
 
 **テスト:**

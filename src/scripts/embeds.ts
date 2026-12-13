@@ -1,25 +1,16 @@
-// 押すと読み込む埋め込み（YouTube・SoundCloud）。
-// JSがないときは、.embed__fallback は外部のページへのリンクとして働く。
-// モーダルの中に後から入る埋め込みにも効くよう、document で受ける。
+// 作品のメインの埋め込み（data-embed-main）を、作品のモーダルで自動再生する（差分整理D43）。
+// プレーヤー（iframe）はHTMLに最初から入っていて、自動では再生しない。
+// 音ありで自動再生してよいときだけ、モーダルを開いたときに自動再生のURLへ差し替える。
+// 本文の中の埋め込みと、直接開いた作品ページでは自動再生しない。
 
-const TITLES: Record<string, string> = {
-  youtube: 'YouTubeの動画',
-  soundcloud: 'SoundCloudのプレーヤー',
-};
+import { canAutoplayWithSound } from './sound-permission';
 
-document.addEventListener('click', (event) => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('.embed__fallback');
-  const embed = link?.closest<HTMLElement>('[data-embed-src]');
-  if (!link || !embed) return;
-  event.preventDefault();
-
-  const iframe = document.createElement('iframe');
-  iframe.src = embed.dataset.embedSrc!;
-  iframe.title = TITLES[embed.dataset.embed ?? ''] ?? '埋め込み';
-  iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-  iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-  iframe.loading = 'lazy';
-  embed.replaceChildren(iframe);
-  iframe.focus();
+document.addEventListener('work-modal:open', () => {
+  if (!canAutoplayWithSound()) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const embed = document.querySelector<HTMLElement>('[data-work-modal] [data-embed-main][data-embed-autoplay-src]');
+  const iframe = embed?.querySelector('iframe');
+  if (!embed || !iframe) return;
+  iframe.loading = 'eager';
+  iframe.src = embed.dataset.embedAutoplaySrc!;
 });

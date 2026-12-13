@@ -1,6 +1,7 @@
 ---
-// 作品のメインの埋め込み（frontmatter の embed）。本文の埋め込みと同じ形で出す
-import { embedView, type Embed } from '../../lib/markdown/embed.ts';
+// 作品のメインの埋め込み（frontmatter の embed）。本文の埋め込みと同じ形で出す。
+// data-embed-main を付けたものだけが、作品のモーダルで自動再生の対象になる（差分整理D43）
+import { EMBED_IFRAME_ALLOW, embedView, type Embed } from '../../lib/markdown/embed.ts';
 
 interface Props {
   embed: Embed;
@@ -8,6 +9,12 @@ interface Props {
 const view = embedView(Astro.props.embed);
 ---
 
-<div class={`embed embed--${view.type}`} data-embed={view.type} data-embed-src={view.playerUrl}>
-  <a class="embed__fallback" href={view.pageUrl} target="_blank" rel="noopener">{view.label}</a>
+<div class={`embed embed--${view.type}`} data-embed={view.type} data-embed-main data-embed-autoplay-src={view.autoplayUrl}>
+  <iframe
+    src={view.playerUrl}
+    title={view.title}
+    allow={EMBED_IFRAME_ALLOW}
+    allowfullscreen
+    referrerpolicy="strict-origin-when-cross-origin"
+    loading="lazy"></iframe>
 </div>
