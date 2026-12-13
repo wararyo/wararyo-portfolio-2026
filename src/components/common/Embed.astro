@@ -7,7 +7,16 @@ import { getImage } from 'astro:assets';
 import { EMBED_IFRAME_ALLOW, embedView } from '../../lib/markdown/embed.ts';
 import { getContentDir } from '../../lib/site-config.ts';
 import type { Work } from '../../lib/site-data.ts';
-import { readMp4Size, resolveWorkFile, VIDEO_EXTENSIONS, videoHtmlAttributes, workFileUrl } from '../../lib/video.ts';
+import {
+  playButtonLabel,
+  readMp4Size,
+  resolveWorkFile,
+  VIDEO_EXTENSIONS,
+  videoFrameHtmlAttributes,
+  videoHtmlAttributes,
+  type VideoView,
+  workFileUrl,
+} from '../../lib/video.ts';
 
 interface Props {
   embed: NonNullable<Work['data']['embed']>;
@@ -18,7 +27,7 @@ interface Props {
 }
 const { embed, slug, title } = Astro.props;
 
-let video: Record<string, string | number | boolean> | undefined;
+let video: VideoView | undefined;
 if (embed.type === 'video') {
   const workDir = join(getContentDir(), 'works', slug);
   const where = `works/${slug}: embed の`;
@@ -34,23 +43,31 @@ if (embed.type === 'video') {
   const poster = embed.poster
     ? await getImage({ src: embed.poster, width: Math.min(embed.poster.width, size.width, 1920), format: 'webp' })
     : undefined;
-  video = videoHtmlAttributes({
+  video = {
     src: workFileUrl(import.meta.env.BASE_URL, slug, workDir, rel),
     poster: poster?.src,
     width: size.width,
     height: size.height,
     label: `${title}の動画`,
     mode: embed.mode ?? 'default',
-  });
+  };
 }
 const view = embed.type === 'video' ? undefined : embedView(embed);
 ---
 
 {
   video ? (
-    <video {...video} data-embed-main>
-      {video['aria-label']}
-    </video>
+    // 本文の動画（lib/video.ts の videoHast）と同じ形
+    <div {...videoFrameHtmlAttributes(video)}>
+      <video {...videoHtmlAttributes(video)} data-embed-main>
+        {video.label}
+      </video>
+      {video.mode !== 'loop' && (
+        <button type="button" class="video-play" aria-label={playButtonLabel(video)} hidden>
+          <span class="video-play__icon" aria-hidden="true" />
+        </button>
+      )}
+    </div>
   ) : (
     view && (
       <div class={`embed embed--${view.type}`} data-embed={view.type} data-embed-main data-embed-autoplay-src={view.autoplayUrl}>

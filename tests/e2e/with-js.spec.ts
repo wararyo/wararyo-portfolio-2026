@@ -255,7 +255,16 @@ test.describe('作品のモーダル', () => {
     await page.locator('[data-archive-list] a[href="/product/sample-gadget/"]').click();
     const main = page.locator('[data-work-modal] video[data-embed-main]');
     await expect(main).toHaveJSProperty('paused', true);
+    // 再生を始めるまでは、ブラウザの操作ボタンの代わりに中央の再生ボタンを出す
+    await expect(main).toHaveJSProperty('controls', false);
+    const play = page.locator('[data-work-modal] [data-video-frame]:has(> video[data-embed-main]) > .video-play');
+    await expect(play).toBeVisible();
+    // 中央の印でなく、端を押しても再生が始まる（<video> と同じ）
+    await play.click({ position: { x: 8, y: 8 } });
+    await expect(play).toBeHidden();
     await expect(main).toHaveJSProperty('controls', true);
+    await expect(main).toHaveJSProperty('paused', false);
+    await expect(main).toBeFocused();
     const loop = page.locator('[data-work-modal] .work__body video[data-video="loop"]');
     await loop.scrollIntoViewIfNeeded();
     await expect(loop).toHaveJSProperty('muted', true);

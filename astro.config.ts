@@ -1,7 +1,14 @@
 import mdx from '@astrojs/mdx';
 import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
-import { embedPlugin, makeBaseLinkPlugin, makeDirectivePlugin, MARKDOWN_FEATURES, rawHtmlGuardPlugin } from './src/lib/markdown/plugins.ts';
+import {
+  embedPlugin,
+  imageSizePlugin,
+  makeBaseLinkPlugin,
+  makeDirectivePlugin,
+  MARKDOWN_FEATURES,
+  rawHtmlGuardPlugin,
+} from './src/lib/markdown/plugins.ts';
 import { getAudienceId, getContentDir, loadAudience, SITE_URL } from './src/lib/site-config.ts';
 import { workVideos } from './src/lib/video-integration.ts';
 
@@ -18,7 +25,7 @@ export default defineConfig({
   markdown: {
     processor: satteri({
       features: MARKDOWN_FEATURES,
-      mdastPlugins: [makeDirectivePlugin(audience.base)],
+      mdastPlugins: [makeDirectivePlugin(audience.base), imageSizePlugin],
       hastPlugins: [rawHtmlGuardPlugin, embedPlugin, makeBaseLinkPlugin(audience.base)],
     }),
   },

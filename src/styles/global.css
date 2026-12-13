@@ -182,10 +182,15 @@ html:not(.js) .needs-js {
 }
 
 /* ---- 埋め込み（YouTube・SoundCloud） ---- */
+/*
+ * 本文の動画・画像と同じく、最大で幅800pxにして中央に置く。
+ * YouTubeは16:9で固定なので、幅800pxのとき高さは450pxになり、高さの上限（640px）には届かない。SoundCloudは高さが決まっている
+ */
 
 .embed {
   position: relative;
-  margin-block: 24px;
+  max-width: 800px;
+  margin: 24px auto;
   border-radius: var(--radius-card);
   background: var(--color-surface-tint);
   overflow: hidden;
@@ -208,15 +213,97 @@ html:not(.js) .needs-js {
 }
 
 /* ---- 自前で置く動画（差分整理D44） ---- */
-/* width・height の属性から縦横比が決まるので、読み込む前から場所を確保できる */
+/*
+ * 幅の広い画面で大きくなりすぎないよう、最大800px・高さ最大640pxに収め、中央に置く。
+ * 縦横比（--video-ratio、width・height の属性と同じ値）から幅を決めるので、読み込む前から場所を確保できる
+ */
+
+.video-frame {
+  position: relative;
+  width: min(100%, 800px, calc(640px * var(--video-ratio, 16 / 9)));
+  margin: 24px auto;
+}
 
 .video {
   display: block;
   width: 100%;
   height: auto;
-  margin-block: 24px;
   border-radius: var(--radius-card);
   background: var(--color-surface-tint);
+}
+
+/*
+ * 再生ボタン。動画の全体を覆い、どこを押しても再生が始まるようにする（ブラウザの <video> と同じ）。
+ * 中央の丸い印は見た目だけ。再生を始めたら消し、ブラウザの操作ボタンに任せる（src/scripts/videos.ts）
+ */
+.video-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  cursor: pointer;
+}
+
+.video-play[hidden] {
+  display: none;
+}
+
+.video-play:focus-visible {
+  border-radius: var(--radius-card);
+}
+
+.video-play__icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  transition: background-color 0.15s;
+}
+
+.video-play__icon::before {
+  content: '';
+  width: 24px;
+  height: 28px;
+  margin-left: 6px; /* 三角形の見た目の重心を、円の中央に合わせる */
+  background: #fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+@media (hover: hover) {
+  .video-play:hover .video-play__icon {
+    background: rgb(0 0 0 / 0.75);
+  }
+}
+
+@media (max-width: 560px) {
+  .video-play__icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .video-play__icon::before {
+    width: 18px;
+    height: 22px;
+    margin-left: 4px;
+  }
+}
+
+/* ---- 本文の画像 ---- */
+/*
+ * 動画と同じく、最大で幅800px・高さ640pxに収め、中央に置く。元の幅より大きくはしない。
+ * 幅と縦横比は lib/markdown/plugins.ts（imageSizePlugin）が渡す。幅から高さが決まるので、読み込む前から場所を確保できる
+ */
+.content-image {
+  width: min(100%, 800px, var(--image-width), calc(640px * var(--image-ratio)));
+  height: auto;
+  margin-inline: auto;
 }
 
 /* ---- モーダルのパネル（Contact、作品のモーダル） ---- */

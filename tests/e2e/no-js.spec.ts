@@ -46,6 +46,9 @@ test.describe('JavaScriptなしで閲覧できる', () => {
     await expect(main).toHaveAttribute('src', /^\/_videos\/sample-gadget\/demo\.mp4\?v=/);
     await expect(main).toHaveAttribute('controls', '');
     await expect(main).toHaveAttribute('poster', /^\/_astro\/.+\.webp$/);
+    // 中央の再生ボタンはJSがないと使えないので、隠したまま
+    await expect(page.locator('.work .video-play')).toHaveCount(1); // ループの動画には付けない
+    await expect(page.locator('.work .video-play').first()).toBeHidden();
     // ループの動画も、JSがなければ操作ボタンを残す（自動では再生しない）
     const loop = page.locator('.work__body video[data-video="loop"]');
     await expect(loop).toHaveAttribute('controls', '');

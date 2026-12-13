@@ -105,7 +105,6 @@
 
   /* 本文 */
   .prose {
-    max-width: 768px;
     padding-inline: 8px;
     font-size: var(--text-base);
   }

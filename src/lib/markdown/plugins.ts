@@ -2,9 +2,11 @@
 
 import { basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { imageMetadata } from 'astro/assets/utils';
 import type { Paragraph } from 'mdast';
 import type { HastPluginDefinition, MdastPluginDefinition } from 'satteri';
-import { POSTER_EXTENSIONS, readMp4Size, resolveWorkFile, VIDEO_EXTENSIONS, videoProperties, workFileUrl } from '../video.ts';
+import { POSTER_EXTENSIONS, readMp4Size, resolveWorkFile, VIDEO_EXTENSIONS, videoHast, type VideoView, workFileUrl } from '../video.ts';
 import { embedHast, parseEmbedUrl } from './embed.ts';
 
 /** Sätteri の機能のうち、本文で使うもの。astro.config.ts とテストで共通 */
@@ -15,7 +17,7 @@ const VIDEO_ATTRIBUTES = new Set(['src', 'poster', 'loop']);
 /**
  * `::` で始まる記法（directive）。使えるのは本文の動画（`::video[説明]{src=./demo.mp4 loop}`、差分整理D44）だけ。
  *
- * - `::video` は <video> にする。src と poster は作品のフォルダーからの相対パスで、出力の `_videos/<slug>/` を指すURLにする。
+ * - `::video` は、枠の中の <video> と再生ボタンにする。src と poster は作品のフォルダーからの相対パスで、出力の `_videos/<slug>/` を指すURLにする。
  * - ほかの `::名前` と `:::` はビルドを止める（綴りの間違いを、黙って消さないため）。
  * - 文の中の `:名前`（「注意:これ」「10:30」など、日本語の文で普通に現れる）は、記法として読まれてしまうので、元の文字に戻す。
  */
@@ -57,17 +59,18 @@ export function makeDirectivePlugin(base: string): MdastPluginDefinition {
       } catch (e) {
         throw new Error(`${file}: ${(e as Error).message}`);
       }
-      const properties = videoProperties({
+      const view: VideoView = {
         src: workFileUrl(base, slug, workDir, srcRel),
         poster: posterRel ? workFileUrl(base, slug, workDir, posterRel) : undefined,
         width: size.width,
         height: size.height,
         label,
         mode: attrs.loop !== undefined && attrs.loop !== null ? 'loop' : 'default',
-      });
-      // 段落を <video> として出す（mdast の data.hName）。説明の文は、動画を再生できないブラウザで <video> の代わりに出る
-      const video = { type: 'paragraph', data: { hName: 'video', hProperties: properties }, children: [{ type: 'text', value: label }] };
-      return video as unknown as Paragraph;
+      };
+      // 段落を、動画の枠（<div>）として出す。中身（<video> と再生ボタン）は hast で直接渡す（mdast の data.hChildren）
+      const { tagName, properties, children } = videoHast(view);
+      const frame = { type: 'paragraph', data: { hName: tagName, hProperties: properties, hChildren: children }, children: [] };
+      return frame as unknown as Paragraph;
     },
   };
 }
@@ -127,3 +130,28 @@ export function makeBaseLinkPlugin(base: string): HastPluginDefinition {
     },
   };
 }
+
+/**
+ * 本文の画像を、最大で幅800px・高さ640pxに収める（動画と同じ。縦横比は保つ）。
+ * CSSは画像の縦横比を読めないので、作品のフォルダーの画像から幅と高さを読み、CSSの変数で渡す（.content-image）。
+ * Astro は hast の段階で画像に印を付け、そのときの属性で最適化した <img> を書き出す。
+ * 非同期の処理は印付けに間に合わないので、その前の mdast の段階で属性（data.hProperties）を付ける。
+ * 外部の画像など、読めない画像には付けない（ブラウザの既定の大きさのまま）。
+ */
+export const imageSizePlugin: MdastPluginDefinition = {
+  name: 'portfolio-image-size',
+  async image(node, ctx) {
+    const src = node.url;
+    if (!ctx.fileURL || /^[a-z][a-z0-9+.-]*:|^\/|^#/i.test(src)) return;
+    let size: { width: number; height: number };
+    try {
+      size = await imageMetadata(await readFile(new URL(decodeURI(src), ctx.fileURL)), src);
+    } catch {
+      return; // 見つからない画像は、Astro の画像の処理がビルドを止める
+    }
+    if (!size.width || !size.height) return;
+    const style = `--image-width: ${size.width}px; --image-ratio: ${size.width} / ${size.height}`;
+    // className でなく class と書く。Astro は画像の属性をそのまま <img> に書き出すので、className と書くと、その名前の属性が残る
+    return { ...node, data: { ...node.data, hProperties: { class: 'content-image', style } } };
+  },
+};

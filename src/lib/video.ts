@@ -157,9 +157,56 @@ export function videoProperties(view: VideoView): Record<string, string | number
   return props;
 }
 
-const HTML_NAMES: Record<string, string> = { className: 'class', ariaLabel: 'aria-label', dataVideo: 'data-video', playsInline: 'playsinline' };
+/**
+ * <video> を包む枠の属性。最大の幅・高さ（CSSの .video-frame）を縦横比から決めるため、縦横比を変数で渡す。
+ * data-video-frame は、src/scripts/videos.ts が中央の再生ボタンを出すかどうかを決めるのに使う
+ */
+export function videoFrameProperties(view: VideoView): Record<string, string> {
+  return { className: 'video-frame', style: `--video-ratio: ${view.width} / ${view.height}`, dataVideoFrame: view.mode };
+}
+
+/** 中央の再生ボタンの読み上げの名前 */
+export function playButtonLabel(view: VideoView): string {
+  return `${view.label}を再生`;
+}
+
+/**
+ * 本文の動画のhast（枠・<video>・再生ボタン）。ループの動画は自動で再生するので、再生ボタンを付けない。
+ * 再生ボタンはJSが動くときだけ使えるので、hidden で出しておき、src/scripts/videos.ts が見せる
+ */
+export function videoHast(view: VideoView) {
+  const children: unknown[] = [
+    { type: 'element', tagName: 'video', properties: videoProperties(view), children: [{ type: 'text', value: view.label }] },
+  ];
+  if (view.mode !== 'loop') {
+    children.push({
+      type: 'element',
+      tagName: 'button',
+      properties: { type: 'button', className: 'video-play', ariaLabel: playButtonLabel(view), hidden: true },
+      children: [{ type: 'element', tagName: 'span', properties: { className: 'video-play__icon', ariaHidden: 'true' }, children: [] }],
+    });
+  }
+  return { type: 'element', tagName: 'div', properties: videoFrameProperties(view), children };
+}
+
+const HTML_NAMES: Record<string, string> = {
+  className: 'class',
+  ariaLabel: 'aria-label',
+  dataVideo: 'data-video',
+  dataVideoFrame: 'data-video-frame',
+  playsInline: 'playsinline',
+};
+
+function toHtmlNames(props: Record<string, string | number | boolean>) {
+  return Object.fromEntries(Object.entries(props).map(([k, v]) => [HTML_NAMES[k] ?? k, v]));
+}
 
 /** videoProperties を、.astro の要素に渡せる属性の名前にする */
 export function videoHtmlAttributes(view: VideoView): Record<string, string | number | boolean> {
-  return Object.fromEntries(Object.entries(videoProperties(view)).map(([k, v]) => [HTML_NAMES[k] ?? k, v]));
+  return toHtmlNames(videoProperties(view));
+}
+
+/** videoFrameProperties を、.astro の要素に渡せる属性の名前にする */
+export function videoFrameHtmlAttributes(view: VideoView): Record<string, string | number | boolean> {
+  return toHtmlNames(videoFrameProperties(view));
 }

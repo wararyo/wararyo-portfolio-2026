@@ -3,7 +3,14 @@ import { pathToFileURL } from 'node:url';
 import { markdownToHtml } from 'satteri';
 import { describe, expect, it } from 'vitest';
 import { parseEmbedUrl } from '../../src/lib/markdown/embed.ts';
-import { embedPlugin, makeBaseLinkPlugin, makeDirectivePlugin, MARKDOWN_FEATURES, rawHtmlGuardPlugin } from '../../src/lib/markdown/plugins.ts';
+import {
+  embedPlugin,
+  imageSizePlugin,
+  makeBaseLinkPlugin,
+  makeDirectivePlugin,
+  MARKDOWN_FEATURES,
+  rawHtmlGuardPlugin,
+} from '../../src/lib/markdown/plugins.ts';
 import { readMp4Size } from '../../src/lib/video.ts';
 
 const worksDir = join(process.cwd(), 'fixtures', 'content', 'works');
@@ -14,7 +21,7 @@ async function render(md: string, base = '/', fileURL: URL | undefined = gadgetF
   const r = await markdownToHtml(md, {
     features: MARKDOWN_FEATURES,
     fileURL,
-    mdastPlugins: [makeDirectivePlugin(base)],
+    mdastPlugins: [makeDirectivePlugin(base), imageSizePlugin],
     hastPlugins: [rawHtmlGuardPlugin, embedPlugin, makeBaseLinkPlugin(base)],
   });
   return typeof r === 'string' ? r : r.html;
@@ -60,10 +67,25 @@ describe('本文の変換', () => {
   });
 });
 
+describe('本文の画像', () => {
+  it('作品のフォルダーの画像には、最大の幅・高さを決めるための幅と縦横比を渡す', async () => {
+    const html = await render('![説明](./demo-poster.png)');
+    expect(html).toContain('class="content-image"');
+    expect(html).toContain('style="--image-width: 320px; --image-ratio: 320 / 180"');
+  });
+
+  it('外部の画像と、見つからない画像には付けない', async () => {
+    expect(await render('![説明](https://example.com/a.png)')).not.toContain('content-image');
+    expect(await render('![説明](./none.png)')).not.toContain('content-image');
+  });
+});
+
 describe('本文の動画（::video）', () => {
   it('操作ボタンあり・自動では再生しない <video> になり、作品のフォルダーの動画を _videos/<slug>/ で指す', async () => {
     const html = await render('::video[動画の説明]{src=./demo.mp4 poster=./demo-poster.png}');
-    expect(html).toMatch(/^<video class="video video--default" src="\/_videos\/sample-gadget\/demo\.mp4\?v=[0-9a-f]{8}"/);
+    // 縦横比を渡す枠に包む（最大の幅・高さをCSSで決める）
+    expect(html).toMatch(/^<div class="video-frame" style="--video-ratio: 320 \/ 180" data-video-frame="default">/);
+    expect(html).toMatch(/<video class="video video--default" src="\/_videos\/sample-gadget\/demo\.mp4\?v=[0-9a-f]{8}"/);
     expect(html).toContain('width="320" height="180"');
     expect(html).toContain('aria-label="動画の説明"');
     expect(html).toMatch(/poster="\/_videos\/sample-gadget\/demo-poster\.png\?v=[0-9a-f]{8}"/);
@@ -71,6 +93,8 @@ describe('本文の動画（::video）', () => {
     expect(html).toContain('preload="metadata"');
     expect(html).not.toMatch(/\s(muted|loop|autoplay)[\s=>]/);
     expect(html).toContain('>動画の説明</video>');
+    // 中央の再生ボタンは、JSが見せるまで隠しておく
+    expect(html).toMatch(/<button type="button" class="video-play" aria-label="動画の説明を再生" hidden>/);
   });
 
   it('loop はミュート・ループ（自動再生は scripts/videos.ts が行う）', async () => {
@@ -80,6 +104,8 @@ describe('本文の動画（::video）', () => {
     expect(html).toMatch(/\sloop[\s>]/);
     expect(html).toContain('preload="none"');
     expect(html).not.toContain('autoplay');
+    expect(html).toContain('data-video-frame="loop"');
+    expect(html).not.toContain('video-play');
   });
 
   it('Private の公開先では base が付く', async () => {
