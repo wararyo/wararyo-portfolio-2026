@@ -50,6 +50,12 @@ describe('作品のスキーマ', () => {
     expect(schema.safeParse({ ...valid, embed: { type: 'youtube', id: 'a b' } }).success).toBe(false);
     expect(schema.safeParse({ ...valid, embed: { type: 'soundcloud', url: 'https://api.soundcloud.com/tracks/1' } }).success).toBe(true);
     expect(schema.safeParse({ ...valid, embed: { type: 'soundcloud', url: 'https://example.com/x' } }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, embed: { type: 'video', src: './demo.mp4' } }).success).toBe(true);
+    expect(schema.safeParse({ ...valid, embed: { type: 'video', src: './demo.mp4', poster: './p.png', mode: 'loop' } }).success).toBe(true);
+    expect(schema.safeParse({ ...valid, embed: { type: 'video', src: './demo.webm' } }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, embed: { type: 'video', src: '/demo.mp4' } }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, embed: { type: 'video', src: 'https://example.com/demo.mp4' } }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, embed: { type: 'video', src: './demo.mp4', mode: 'gif' } }).success).toBe(false);
   });
 
   it('summary は区切りを取り除き、区切り付きの元の文字列を summaryMarked に残す', () => {

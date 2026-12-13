@@ -74,7 +74,7 @@ const { Content } = await render(work);
       }
     </dl>
 
-    {work.data.embed && <Embed embed={work.data.embed} />}
+    {work.data.embed && <Embed embed={work.data.embed} slug={work.id} title={work.data.title} />}
 
     <div class="work__body prose">
       <Content />

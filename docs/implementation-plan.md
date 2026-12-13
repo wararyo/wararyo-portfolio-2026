@@ -38,8 +38,8 @@
 | TypeScript | 6.0系 | 最新は7.0.2だが、`@astrojs/check`（0.9.12）が対応しているかを確認してから上げる |
 | Three.js | r187（0.187） | プロトタイプと同じ |
 | コンテンツ | Astroのコンテンツコレクション（`glob`ローダー）+ `@astrojs/mdx` | 場所は環境変数`CONTENT_DIR`で受け取る。frontmatterをスキーマ（`astro/zod`）で検証する |
-| 本文の部品 | YouTube・SoundCloudの埋め込み（プレーヤーを最初から読み込む形。差分整理D43）、画像、ギャラリーなど | `.md`では記法から、`.mdx`では部品として使う |
-| Markdownの処理 | Astro 7の既定のSätteri（`@astrojs/markdown-satteri`）と、そのhastプラグイン | `src/lib/markdown/plugins.ts`。URLだけの行を埋め込みに置き換える、本文に直接書いたHTMLでビルドを止める、サイト内のリンクにbaseを付ける。Astro 7ではremark・rehypeではなくSätteriが既定になったため、`rehype-sanitize`は使わず、HTMLを書かせない方式にした（2026-12-05） |
+| 本文の部品 | YouTube・SoundCloudの埋め込み（プレーヤーを最初から読み込む形。差分整理D43）、自前で置く動画（`::video`。差分整理D44）、画像、ギャラリーなど | `.md`では記法から、`.mdx`では部品として使う |
+| Markdownの処理 | Astro 7の既定のSätteri（`@astrojs/markdown-satteri`）と、そのmdast・hastプラグイン | `src/lib/markdown/plugins.ts`。`::video`を`<video>`に置き換える（directiveの記法はSätteriの機能を使い、`remark-directive`は入れない）、URLだけの行を埋め込みに置き換える、本文に直接書いたHTMLでビルドを止める、サイト内のリンクにbaseを付ける。Astro 7ではremark・rehypeではなくSätteriが既定になったため、`rehype-sanitize`は使わず、HTMLを書かせない方式にした（2026-12-05） |
 | 画像 | `astro:assets` | コンテンツのリポジトリの画像を、ビルド時に最適化して自分のサーバーから配信する |
 | 単体テスト | Vitest | データの変換、絞り込みのロジック、公開先の振り分け |
 | E2Eテスト | Playwright | JSなし、モーダル、Archive、reduced-motion、WebGLのフォールバック |
@@ -147,7 +147,8 @@
 
 - **Privateの内容の漏れ:** `dist/public/`のHTML・JS・CSS・ファイル名に、Publicに載らない作品のslug・作品名、`private-featured/`の内容、PrivateのFeaturedのモデルのファイル名が含まれない。比べる対象は、コンテンツのリポジトリから組み立てる。
 - **下書きの漏れ:** どの公開先の出力にも、下書きの作品が含まれない。
-- **内部リンク:** すべての`href`・`src`が、出力の中の実在するファイルを指す。Privateのビルドでは、Privateの場所の外を指さない。
+- **動画の漏れ:** 自前で置く動画（`_videos/<slug>/`、差分整理D44）は、上の2つで確かめる。載せない作品のslugを含むパスと、載せない作品のファイルと中身が同じファイルがあれば失敗する。
+- **内部リンク:** すべての`href`・`src`・`srcset`・`poster`が、出力の中の実在するファイルを指す。Privateのビルドでは、Privateの場所の外を指さない。
 - **メタデータ:** すべてのページに、一意の`<title>`、`description`、canonical、OGP（title / description / image）がある。OGPの画像が実在する。
 - **sitemapとrobots:** Publicにはあり、Privateにはない。
 
@@ -220,6 +221,12 @@ WebGLもデザインもない状態で、サイトの構造とデータの流れ
 - 本文の中のサイト内へのリンクに、公開先の場所（base）を付ける（コンセプト6.2）。
 - 404ページは正規のURLを持たないので、canonicalを出さない。
 - faviconは現行サイトのものを当面使う。Homeと404のOGPの画像（`public/ogp.png`）は仮のもので、Phase 2で作り直す。
+- 自前で置く動画（差分整理D44）の仕組み:
+  - 動画は`astro:assets`で扱えないので、出力の`_videos/<slug>/<ファイル>`へそのままコピーする（`src/lib/video-integration.ts`）。コピーするのは、ビルドの出力のHTMLが参照しているファイルだけ。載せない作品は読み込みの段階で取り除いてあるので、その動画は参照されず、出力に入らない。開発サーバーでは、同じURLで作品のフォルダーから返す。
+  - URLには、ファイルの中身から作る短いハッシュをクエリ（`?v=`）で付ける。同じ名前のまま動画を差し替えても、ブラウザのキャッシュの古い動画が出ないようにするため。
+  - 読み込みでレイアウトがずれないよう、MP4から映像の幅と高さを読み、`<video>`の`width`・`height`に入れる（`src/lib/video.ts`。回転して見せる動画は縦横を入れ替える）。読めないファイルはビルドを止める。
+  - ポスター画像（再生前に出す静止画）は、frontmatterでは`astro:assets`で最適化する。本文の`::video`の`poster`は、動画と同じくそのままコピーする。
+  - 文の中の`:名前`（「注意:これ」「10:30」など）もdirectiveの記法として読まれ、そのままでは消えてしまう。そのため、元の文字に戻す。`::`・`:::`で`video`以外の名前を書くと、ビルドを止める。
 
 ### Phase 2: PCのデザイン
 

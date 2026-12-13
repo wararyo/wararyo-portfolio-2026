@@ -249,6 +249,29 @@ test.describe('作品のモーダル', () => {
     const main = page.locator('[data-work-modal] [data-embed-main] iframe');
     await expect(main).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/fixture0001?start=30');
   });
+
+  test('自前で置く動画: メインの動画は自動では再生せず、ループの動画は操作ボタンを消して消音で再生する', async ({ page }) => {
+    await page.goto('/#archive');
+    await page.locator('[data-archive-list] a[href="/product/sample-gadget/"]').click();
+    const main = page.locator('[data-work-modal] video[data-embed-main]');
+    await expect(main).toHaveJSProperty('paused', true);
+    await expect(main).toHaveJSProperty('controls', true);
+    const loop = page.locator('[data-work-modal] .work__body video[data-video="loop"]');
+    await loop.scrollIntoViewIfNeeded();
+    await expect(loop).toHaveJSProperty('muted', true);
+    await expect(loop).toHaveJSProperty('paused', false);
+    await expect(loop).toHaveJSProperty('controls', false);
+  });
+
+  test('自前で置く動画: 動きを減らす設定では、ループの動画も自動では再生せず操作ボタンを残す', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/product/sample-gadget/');
+    const loop = page.locator('.work__body video[data-video="loop"]');
+    await loop.scrollIntoViewIfNeeded();
+    await expect(loop).toHaveJSProperty('controls', true);
+    await page.waitForTimeout(300);
+    await expect(loop).toHaveJSProperty('paused', true);
+  });
 });
 
 test.describe('Contact', () => {

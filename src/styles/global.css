@@ -207,6 +207,18 @@ html:not(.js) .needs-js {
   border: 0;
 }
 
+/* ---- 自前で置く動画（差分整理D44） ---- */
+/* width・height の属性から縦横比が決まるので、読み込む前から場所を確保できる */
+
+.video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 24px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-tint);
+}
+
 /* ---- モーダルのパネル（Contact、作品のモーダル） ---- */
 /* 2つのモーダルで共通の見た目。大きさ・位置・「戻る」の置き方は、それぞれの部品（ContactDialog.astro、WorkModal.astro）で決める。
    display はここで指定しない（閉じた <dialog> を隠すブラウザの display: none を上書きしてしまうため） */

@@ -5,17 +5,30 @@ import { z } from 'astro/zod';
 import { CATEGORY_SLUGS } from '../../data/categories.ts';
 import { plainText } from '../line-break.ts';
 
-const embedSchema = z.discriminatedUnion('type', [
-  z.strictObject({
-    type: z.literal('youtube'),
-    id: z.string().regex(/^[\w-]{6,}$/, 'YouTubeの動画のIDの形が正しくない'),
-    start: z.number().int().nonnegative().optional(),
-  }),
-  z.strictObject({
-    type: z.literal('soundcloud'),
-    url: z.url().refine((u) => new URL(u).hostname.endsWith('soundcloud.com'), 'SoundCloudのURLにする'),
-  }),
-]);
+/** メインの埋め込み。動画（type: video）は自前で置く動画で、src は作品のフォルダーからの相対パス（差分整理D44） */
+function makeEmbedSchema<I extends z.ZodType>(image: () => I) {
+  return z.discriminatedUnion('type', [
+    z.strictObject({
+      type: z.literal('youtube'),
+      id: z.string().regex(/^[\w-]{6,}$/, 'YouTubeの動画のIDの形が正しくない'),
+      start: z.number().int().nonnegative().optional(),
+    }),
+    z.strictObject({
+      type: z.literal('soundcloud'),
+      url: z.url().refine((u) => new URL(u).hostname.endsWith('soundcloud.com'), 'SoundCloudのURLにする'),
+    }),
+    z.strictObject({
+      type: z.literal('video'),
+      src: z
+        .string()
+        .regex(/^(?![a-z][a-z0-9+.-]*:|\/)/i, '作品のフォルダーからの相対パスにする（例: ./demo.mp4）')
+        .regex(/\.mp4$/i, 'MP4（.mp4）のファイルにする'),
+      poster: image().optional(),
+      /** 省略: 操作ボタンあり・音あり。loop: ミュート・自動再生・ループ・操作ボタンなし */
+      mode: z.literal('loop').optional(),
+    }),
+  ]);
+}
 
 const linkSchema = z.strictObject({
   type: z.string().min(1),
@@ -35,7 +48,7 @@ export function makeWorkSchema<I extends z.ZodType>(image: () => I) {
       summary: z.string(),
       eyecatch: image(),
       eyecatchAlt: z.string().default(''),
-      embed: embedSchema.optional(),
+      embed: makeEmbedSchema(image).optional(),
       links: z.array(linkSchema).default([]),
       audience: z.array(z.string().min(1)).min(1).default(['public']),
       seoDescription: z.string().optional(),

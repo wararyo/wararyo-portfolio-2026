@@ -266,13 +266,13 @@ ROLE（担当範囲）とSTATUS（状態）は当面設けない。担当範囲�
 | `tags` | タグ |
 | `summary` | ひとことの説明（必須） |
 | `eyecatch`、`eyecatchAlt` | メインの画像と代替テキスト |
-| `embed` | メインの埋め込み。YouTubeは`{ type: youtube, id, start }`、SoundCloudは`{ type: soundcloud, url }` |
+| `embed` | メインの埋め込み。YouTubeは`{ type: youtube, id, start }`、SoundCloudは`{ type: soundcloud, url }`、自前で置く動画は`{ type: video, src, poster, mode }`（差分整理D44） |
 | `links` | 種類・表示名・URLの配列 |
 | `audience` | 載せる公開先のidの配列。既定は`public`のみ |
 | `seoDescription`、`ogImage` | なければ`summary`と`eyecatch`を使う |
 | `draft` | 下書き。本番の出力に含めない |
 
-本文中の動画は、YouTubeのURLだけの行として書き、ビルド時に埋め込みのプレーヤー（自動では再生しない`<iframe>`。差分整理D43）へ置き換える（`.md`のまま書けるようにするため）。本文（`.md`）に直接HTMLを書くとビルドを止める。部品が要る作品は`.mdx`にする。本文の中のサイト内へのリンク（`/music/…/`など）には、ビルド時に公開先の場所（base）を付ける。Contentfulから移した作品には、移行のための一時的な項目`excerpt`（旧サイトの紹介文）が残っている。`summary`と本文に反映したら消す。
+本文中の動画は、YouTubeのURLだけの行として書き、ビルド時に埋め込みのプレーヤー（自動では再生しない`<iframe>`。差分整理D43）へ置き換える（`.md`のまま書けるようにするため）。YouTubeに投稿しない動画は、作品のフォルダーにMP4を置き、`::video[説明]{src=./demo.mp4}`の記法で書く（差分整理D44）。本文（`.md`）に直接HTMLを書くとビルドを止める。部品が要る作品は`.mdx`にする。本文の中のサイト内へのリンク（`/music/…/`など）には、ビルド時に公開先の場所（base）を付ける。Contentfulから移した作品には、移行のための一時的な項目`excerpt`（旧サイトの紹介文）が残っている。`summary`と本文に反映したら消す。
 
 - Featuredの作品・紹介文・3Dモデルと、Capabilitiesはサイトのコードに書く（差分整理D28、D9）。PrivateのFeaturedは、コンテンツのリポジトリにデータと素材として置く（12.9）。
 - `role`、`status`、`outcome`、`gallery`は公開後に検討する（差分整理D12）。

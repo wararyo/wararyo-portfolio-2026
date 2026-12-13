@@ -40,6 +40,23 @@ test.describe('JavaScriptなしで閲覧できる', () => {
     await expect(page.locator('.work iframe[title="SoundCloudのプレーヤー"]')).toHaveAttribute('src', /^https:\/\/w\.soundcloud\.com\/player\//);
   });
 
+  test('自前で置く動画は、JSなしでも操作ボタンから再生でき、ファイルが配信されている', async ({ page, request }) => {
+    await page.goto('/product/sample-gadget/');
+    const main = page.locator('.work video[data-embed-main]');
+    await expect(main).toHaveAttribute('src', /^\/_videos\/sample-gadget\/demo\.mp4\?v=/);
+    await expect(main).toHaveAttribute('controls', '');
+    await expect(main).toHaveAttribute('poster', /^\/_astro\/.+\.webp$/);
+    // ループの動画も、JSがなければ操作ボタンを残す（自動では再生しない）
+    const loop = page.locator('.work__body video[data-video="loop"]');
+    await expect(loop).toHaveAttribute('controls', '');
+    await expect(loop).not.toHaveAttribute('autoplay');
+    for (const video of [main, loop]) {
+      const res = await request.get((await video.getAttribute('src'))!);
+      expect(res.status()).toBe(200);
+      expect(res.headers()['content-type']).toBe('video/mp4');
+    }
+  });
+
   test('下書きと限定公開の作品は開けない', async ({ page }) => {
     for (const path of ['/product/sample-draft/', '/product/sample-private/']) {
       const res = await page.goto(path);

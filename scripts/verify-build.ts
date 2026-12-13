@@ -5,7 +5,8 @@
 // dist/<id>/ を、CONTENT_DIR のコンテンツと突き合わせて確かめる。
 // - Privateの内容の漏れ: Public の出力に、Public に載らない作品や PrivateのFeatured の内容が入っていない
 // - 下書きの漏れ: どの出力にも、下書きの作品が入っていない
-// - 内部リンク: href・src・srcset が出力の中の実在するファイルを指す。Private は自分の場所の外を指さない
+// - 内部リンク: href・src・srcset・poster（動画のポスター画像）が出力の中の実在するファイルを指す。Private は自分の場所の外を指さない
+// - 動画（_videos/<slug>/）の漏れは、Privateの内容の漏れと下書きの漏れの検査で確かめる（載せない作品の slug を含むパス、元のファイルと同じ中身のファイル）
 // - メタデータ: title（重複なし）、description、canonical、OGP がある。OGPの画像が実在する
 // - sitemap・robots・.htaccess・noindex: Public と Private で正しく出し分けている
 
@@ -93,7 +94,7 @@ function checkNoLeak(outDir: string, label: string, works: Work[], extraStrings:
   }
 }
 
-const attrRe = /\s(href|src|srcset|content)="([^"]*)"/g;
+const attrRe = /\s(href|src|srcset|poster|content)="([^"]*)"/g;
 
 function checkHtml(outDir: string, id: string, base: string) {
   const htmlFiles = walk(outDir).filter((f) => f.endsWith('.html'));

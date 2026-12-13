@@ -10,3 +10,5 @@ audience: ["private-a"]
 ---
 
 この文字列がPublicの出力に含まれていたら検査は失敗する: FIXTURE-PRIVATE-MARKER
+
+::video[限定公開の作品の動画（テスト用）]{src=./private-clip.mp4}

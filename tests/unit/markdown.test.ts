@@ -1,10 +1,22 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { markdownToHtml } from 'satteri';
 import { describe, expect, it } from 'vitest';
 import { parseEmbedUrl } from '../../src/lib/markdown/embed.ts';
-import { embedPlugin, makeBaseLinkPlugin, rawHtmlGuardPlugin } from '../../src/lib/markdown/plugins.ts';
+import { embedPlugin, makeBaseLinkPlugin, makeDirectivePlugin, MARKDOWN_FEATURES, rawHtmlGuardPlugin } from '../../src/lib/markdown/plugins.ts';
+import { readMp4Size } from '../../src/lib/video.ts';
 
-async function render(md: string, base = '/') {
-  const r = await markdownToHtml(md, { hastPlugins: [rawHtmlGuardPlugin, embedPlugin, makeBaseLinkPlugin(base)] });
+const worksDir = join(process.cwd(), 'fixtures', 'content', 'works');
+// 本文の動画の場所は、作品のファイルの場所から決まる
+const gadgetFile = pathToFileURL(join(worksDir, 'sample-gadget', 'index.md'));
+
+async function render(md: string, base = '/', fileURL: URL | undefined = gadgetFile) {
+  const r = await markdownToHtml(md, {
+    features: MARKDOWN_FEATURES,
+    fileURL,
+    mdastPlugins: [makeDirectivePlugin(base)],
+    hastPlugins: [rawHtmlGuardPlugin, embedPlugin, makeBaseLinkPlugin(base)],
+  });
   return typeof r === 'string' ? r : r.html;
 }
 
@@ -45,5 +57,60 @@ describe('本文の変換', () => {
     expect(await render('[a](/music/x/)', '/p/abc/')).toContain('href="/p/abc/music/x/"');
     expect(await render('[a](https://example.com/)', '/p/abc/')).toContain('href="https://example.com/"');
     expect(await render('[a](/music/x/)', '/')).toContain('href="/music/x/"');
+  });
+});
+
+describe('本文の動画（::video）', () => {
+  it('操作ボタンあり・自動では再生しない <video> になり、作品のフォルダーの動画を _videos/<slug>/ で指す', async () => {
+    const html = await render('::video[動画の説明]{src=./demo.mp4 poster=./demo-poster.png}');
+    expect(html).toMatch(/^<video class="video video--default" src="\/_videos\/sample-gadget\/demo\.mp4\?v=[0-9a-f]{8}"/);
+    expect(html).toContain('width="320" height="180"');
+    expect(html).toContain('aria-label="動画の説明"');
+    expect(html).toMatch(/poster="\/_videos\/sample-gadget\/demo-poster\.png\?v=[0-9a-f]{8}"/);
+    expect(html).toContain('controls');
+    expect(html).toContain('preload="metadata"');
+    expect(html).not.toMatch(/\s(muted|loop|autoplay)[\s=>]/);
+    expect(html).toContain('>動画の説明</video>');
+  });
+
+  it('loop はミュート・ループ（自動再生は scripts/videos.ts が行う）', async () => {
+    const html = await render('::video[ループ]{src=./clip.mp4 loop}');
+    expect(html).toContain('data-video="loop"');
+    expect(html).toMatch(/\smuted[\s>]/);
+    expect(html).toMatch(/\sloop[\s>]/);
+    expect(html).toContain('preload="none"');
+    expect(html).not.toContain('autoplay');
+  });
+
+  it('Private の公開先では base が付く', async () => {
+    expect(await render('::video[a]{src=./clip.mp4}', '/p/abc/')).toMatch(/src="\/p\/abc\/_videos\/sample-gadget\/clip\.mp4\?v=/);
+  });
+
+  it('書き方の間違いはビルドを止める', async () => {
+    await expect(render('::video[a]{src=./none.mp4}')).rejects.toThrow(/見つからない/);
+    await expect(render('::video[a]{src=../sample-private/private-clip.mp4}')).rejects.toThrow(/フォルダーの外/);
+    await expect(render('::video[a]{src=./eyecatch.png}')).rejects.toThrow(/\.mp4/);
+    await expect(render('::video[a]{src=https://example.com/a.mp4}')).rejects.toThrow(/相対パス/);
+    await expect(render('::video{src=./clip.mp4}')).rejects.toThrow(/説明/);
+    await expect(render('::video[a]{src=./clip.mp4 autoplay}')).rejects.toThrow(/autoplay/);
+    await expect(render('::vidoe[a]{src=./clip.mp4}')).rejects.toThrow(/::vidoe/);
+    await expect(render(':::note\nx\n:::')).rejects.toThrow(/:::note/);
+  });
+
+  it('文の中の「:」は、記法として読まずに元の文字のまま残す', async () => {
+    expect(await render('時刻は10:30、注意:これは**文**。比:a[1]{x}')).toBe('<p>時刻は10:30、注意:これは<strong>文</strong>。比:a[1]{x}</p>\n');
+  });
+});
+
+describe('MP4の大きさの読み取り', () => {
+  it('映像のトラックの幅と高さを読む', () => {
+    expect(readMp4Size(join(worksDir, 'sample-gadget', 'demo.mp4'))).toEqual({ width: 320, height: 180 });
+    expect(readMp4Size(join(worksDir, 'sample-gadget', 'clip.mp4'))).toEqual({ width: 240, height: 240 });
+  });
+  it('回転して見せる動画（スマートフォンで縦に撮ったものなど）は、縦横を入れ替える', () => {
+    expect(readMp4Size(join(process.cwd(), 'tests', 'unit', 'fixtures', 'rotated.mp4'))).toEqual({ width: 96, height: 160 });
+  });
+  it('MP4でなければエラー', () => {
+    expect(() => readMp4Size(join(worksDir, 'sample-gadget', 'eyecatch.png'))).toThrow(/大きさを読めない/);
   });
 });

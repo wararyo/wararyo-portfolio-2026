@@ -1,20 +1,68 @@
 ---
 // 作品のメインの埋め込み（frontmatter の embed）。本文の埋め込みと同じ形で出す。
-// data-embed-main を付けたものだけが、作品のモーダルで自動再生の対象になる（差分整理D43）
-import { EMBED_IFRAME_ALLOW, embedView, type Embed } from '../../lib/markdown/embed.ts';
+// data-embed-main を付けたものだけが、作品のモーダルで自動再生の対象になる（差分整理D43）。
+// 自前で置く動画（type: video、差分整理D44）は、ループの動画を除いて同じく自動再生の対象にする
+import { join } from 'node:path';
+import { getImage } from 'astro:assets';
+import { EMBED_IFRAME_ALLOW, embedView } from '../../lib/markdown/embed.ts';
+import { getContentDir } from '../../lib/site-config.ts';
+import type { Work } from '../../lib/site-data.ts';
+import { readMp4Size, resolveWorkFile, VIDEO_EXTENSIONS, videoHtmlAttributes, workFileUrl } from '../../lib/video.ts';
 
 interface Props {
-  embed: Embed;
+  embed: NonNullable<Work['data']['embed']>;
+  /** 作品のslug（動画のファイルの場所を決める） */
+  slug: string;
+  /** 動画の代替テキストに使う作品名 */
+  title: string;
 }
-const view = embedView(Astro.props.embed);
+const { embed, slug, title } = Astro.props;
+
+let video: Record<string, string | number | boolean> | undefined;
+if (embed.type === 'video') {
+  const workDir = join(getContentDir(), 'works', slug);
+  const where = `works/${slug}: embed の`;
+  let rel: string;
+  let size: { width: number; height: number };
+  try {
+    rel = resolveWorkFile(workDir, embed.src, VIDEO_EXTENSIONS, '動画');
+    size = readMp4Size(join(workDir, rel));
+  } catch (e) {
+    throw new Error(`${where}${(e as Error).message}`);
+  }
+  // ポスター画像は、動画の幅（最大1920px）まで縮める
+  const poster = embed.poster
+    ? await getImage({ src: embed.poster, width: Math.min(embed.poster.width, size.width, 1920), format: 'webp' })
+    : undefined;
+  video = videoHtmlAttributes({
+    src: workFileUrl(import.meta.env.BASE_URL, slug, workDir, rel),
+    poster: poster?.src,
+    width: size.width,
+    height: size.height,
+    label: `${title}の動画`,
+    mode: embed.mode ?? 'default',
+  });
+}
+const view = embed.type === 'video' ? undefined : embedView(embed);
 ---
 
-<div class={`embed embed--${view.type}`} data-embed={view.type} data-embed-main data-embed-autoplay-src={view.autoplayUrl}>
-  <iframe
-    src={view.playerUrl}
-    title={view.title}
-    allow={EMBED_IFRAME_ALLOW}
-    allowfullscreen
-    referrerpolicy="strict-origin-when-cross-origin"
-    loading="lazy"></iframe>
-</div>
+{
+  video ? (
+    <video {...video} data-embed-main>
+      {video['aria-label']}
+    </video>
+  ) : (
+    view && (
+      <div class={`embed embed--${view.type}`} data-embed={view.type} data-embed-main data-embed-autoplay-src={view.autoplayUrl}>
+        <iframe
+          src={view.playerUrl}
+          title={view.title}
+          allow={EMBED_IFRAME_ALLOW}
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"
+          loading="lazy"
+        />
+      </div>
+    )
+  )
+}
