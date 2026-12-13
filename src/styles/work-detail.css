@@ -146,6 +146,77 @@
     padding-inline-start: 1.5em;
   }
 
+  /* 見出しへ移動したとき、見出しが画面の上端に貼り付かないよう、少し余白を空ける */
+  .prose :is(h2, h3) {
+    scroll-margin-top: 32px;
+  }
+
+  /* 作品のモーダルでは、画面の上に付いてくる「戻る」（WorkModal.astro）の下に見出しが来るようにする */
+  .work-modal .prose :is(h2, h3) {
+    scroll-margin-top: 88px;
+  }
+
+  /*
+   * 目次（差分整理D45）。画面の幅が1281px以上のときだけ、本文の幅を800pxにして、右に目次を置く。
+   * 目次はスクロールしても画面の上に付いてくる（position: sticky）。1280px以下では目次を出さず、本文の幅にも上限を付けない
+   * （lib/breakpoints.ts の TOC_MIN_WIDTH_PX）
+   */
+  .work__toc {
+    display: none;
+  }
+
+  @media (min-width: 1281px) {
+    .work__content {
+      display: grid;
+      grid-template-columns: 800px minmax(0, 1fr);
+      column-gap: 48px;
+      align-items: start;
+    }
+
+    .work__toc {
+      position: sticky;
+      top: 32px;
+      display: block;
+      max-height: calc(100vh - 64px);
+      overflow-y: auto;
+      margin-block-start: 24px;
+      padding-block: 4px;
+    }
+  }
+
+  .work__toc-title {
+    margin-block-end: 8px;
+    padding-inline-start: 16px;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--color-green);
+  }
+
+  .work__toc-list {
+    border-inline-start: 1px solid rgb(78 119 101 / 0.3);
+  }
+
+  .work__toc-item a {
+    display: block;
+    padding: 8px 8px 8px 16px;
+    color: inherit;
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
+    text-decoration: none;
+  }
+
+  .work__toc-item--h3 a {
+    padding-inline-start: 32px;
+  }
+
+  @media (hover: hover) {
+    .work__toc-item a:hover {
+      color: var(--color-green);
+      text-decoration: underline;
+    }
+  }
+
   /*
    * デスクトップより狭い画面（lib/breakpoints.ts、2026-12-11）。
    * 画像は元の比（16:9）で見せ、作品名の帯は画像に重ねず下に置く（重ねると狭い画像の大部分が隠れるため）。

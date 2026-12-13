@@ -283,6 +283,42 @@ test.describe('作品のモーダル', () => {
   });
 });
 
+test.describe('作品ページの目次', () => {
+  test('1281px以上では本文の幅を800pxにして右に目次を出し、1280px以下では出さない', async ({ page }) => {
+    await page.goto('/product/sample-product/');
+    const toc = page.getByRole('navigation', { name: '目次' });
+    await expect(toc).toBeVisible();
+    await expect(toc.getByRole('link')).toHaveText(['見出し', '作り方', '部品を選ぶ', 'ふりかえり']);
+    await expect(toc.getByRole('link', { name: '作り方' })).toHaveAttribute('href', '#作り方');
+    expect((await page.locator('.work__main').boundingBox())?.width).toBe(800);
+    await expect(toc).toHaveCSS('position', 'sticky');
+
+    await page.setViewportSize({ width: 1280, height: 960 });
+    await expect(toc).toBeHidden();
+    expect((await page.locator('.work__main').boundingBox())?.width).toBeGreaterThan(800);
+  });
+
+  test('見出しが2つ未満の作品には、目次を出さない', async ({ page }) => {
+    await page.goto('/product/sample-gadget/');
+    await expect(page.getByRole('navigation', { name: '目次' })).toHaveCount(0);
+  });
+
+  test('モーダルの中では、URLを変えずに見出しへ移動し、閉じるとHomeへ戻る', async ({ page }) => {
+    await page.goto('/#featured');
+    await page.locator('#featured a[href="/product/sample-product/"]').first().click();
+    const dialog = page.locator('[data-work-modal]');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('navigation', { name: '目次' }).getByRole('link', { name: 'ふりかえり' }).click();
+    const heading = dialog.getByRole('heading', { name: 'ふりかえり' });
+    await expect(heading).toBeInViewport();
+    await expect(heading).toBeFocused();
+    await expect(page).toHaveURL('/product/sample-product/');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL('/#featured');
+  });
+});
+
 test.describe('Contact', () => {
   test('開くとURLとタイトルが変わり、Escで閉じると元に戻ってフォーカスがボタンへ戻る', async ({ page }) => {
     await page.goto('/');

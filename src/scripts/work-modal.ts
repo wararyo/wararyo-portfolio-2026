@@ -121,6 +121,23 @@ export function setupWorkModal(): void {
       return;
     }
 
+    // モーダルの中のページ内リンク（目次など、差分整理D45）。URLの # を変えると履歴が積まれ、
+    // 戻るでモーダルが閉じてしまうので、URLは変えずに見出しへ移動する
+    const inPage = target.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (inPage && dialog.open && dialog.contains(inPage)) {
+      const id = decodeURIComponent(inPage.hash.slice(1));
+      const heading = id ? dialog.querySelector<HTMLElement>(`#${CSS.escape(id)}`) : null;
+      if (heading) {
+        event.preventDefault();
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        heading.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        // ページ内リンクと同じく、次の Tab がその見出しから進むようにする
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.focus({ preventScroll: true });
+      }
+      return;
+    }
+
     const link = target.closest<HTMLAnchorElement>('a[data-work-link]');
     if (!link || link.origin !== location.origin) return;
     event.preventDefault();

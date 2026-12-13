@@ -15,7 +15,10 @@ interface Props {
   works: Work[];
 }
 const { work, works } = Astro.props;
-const { Content } = await render(work);
+const { Content, headings } = await render(work);
+// 目次（差分整理D45）。本文の大見出し（h2）と小見出し（h3）を並べる。見出しが2つ未満なら出さない
+const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const showToc = tocItems.length >= 2;
 ---
 
 <div class="work-detail" data-work-detail>
@@ -74,10 +77,29 @@ const { Content } = await render(work);
       }
     </dl>
 
-    {work.data.embed && <Embed embed={work.data.embed} slug={work.id} title={work.data.title} />}
+    <div class:list={['work__content', { 'work__content--toc': showToc }]}>
+      <div class="work__main">
+        {work.data.embed && <Embed embed={work.data.embed} slug={work.id} title={work.data.title} />}
 
-    <div class="work__body prose">
-      <Content />
+        <div class="work__body prose">
+          <Content />
+        </div>
+      </div>
+
+      {
+        showToc && (
+          <nav class="work__toc" aria-label="目次" data-work-toc>
+            <p class="work__toc-title" lang="en">CONTENTS</p>
+            <ol class="work__toc-list" role="list">
+              {tocItems.map((h) => (
+                <li class:list={['work__toc-item', `work__toc-item--h${h.depth}`]}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
     </div>
   </article>
 
