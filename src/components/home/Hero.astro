@@ -44,6 +44,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   -->
   <div class="hero__stage-logo" data-hero-stage-logo>
     <Logo label="wararyo" />
+    <!--
+      イントロ画面（実装計画 5-3、差分整理2.1・D23）。導入で、WebGL の準備ができてから出す（hero-intro.ts）。
+      ロゴの箱の大きさを変えないよう（WebGL がロゴの位置を測るため）、ロゴの下へはみ出して置く
+    -->
+    <div class="hero__intro-screen needs-js" data-hero-intro-screen inert>
+      <button type="button" class="button button--primary" data-intro-choice="sound">音ありで続行</button>
+      <button type="button" class="button button--secondary" data-intro-choice="silent">音なしで続行</button>
+      <button type="button" class="text-button hero__intro-skip" data-intro-skip hidden>スキップ</button>
+    </div>
   </div>
 
   <!-- 「戻る」で切り替えた場面から戻るボタン（画面全体）。押すかEscで元に戻る -->
@@ -200,6 +209,47 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     visibility: visible;
   }
 
+  /*
+   * イントロ画面のボタン。ロゴの下に、ロゴの左端にそろえて置く。
+   * 開くとき（data-intro-screen="open"）は、ロゴが現れ始めるのを待ってからフェードで出す（ロゴは canvas のフェードインに1秒かかる）。
+   * 閉じるときはすぐに消す（選んだら群れが横切り始めるため）
+   */
+  .hero__intro-screen {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    width: max-content;
+    margin-block-start: 56px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: auto;
+  }
+
+  :global(html[data-intro-screen='open']) .hero__intro-screen {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.8s 1s;
+  }
+
+  .hero__intro-screen :global(.button) {
+    min-width: 192px;
+    white-space: nowrap;
+  }
+
+  .hero__intro-skip {
+    padding-inline: 16px;
+    font-size: var(--text-base);
+    font-weight: 700;
+  }
+
+  .hero__intro-skip[hidden] {
+    display: none;
+  }
+
   .hero__logo-only {
     position: absolute;
     inset: 0;
@@ -230,6 +280,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     opacity: 0;
     pointer-events: none;
     animation: hero-intro-failsafe 0.6s 8s forwards;
+  }
+
+  /* JS が動いていれば（hero-intro.ts が data-intro-screen を付ける）、イントロ画面で選ぶのを待つので、時間では見せない */
+  :global(html[data-intro-screen]) :is(.hero__content, .hero__logo-toggle, .hero__scroll) {
+    animation: none;
   }
 
   @keyframes hero-intro-failsafe {
@@ -371,6 +426,30 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     }
   }
 
+  /*
+   * 低い横長の画面（スマートフォンの横）のイントロ画面: ロゴを上げ、ボタンを小さくして、スキップを次の行へ折り返す。
+   * ロゴの右の、画面の右端までの幅に収める（ロゴの左端は画面の52%）
+   */
+  @media (max-width: 1024px) and (max-height: 560px) and (orientation: landscape) {
+    :global(html[data-intro]:not([data-intro='done'])) .hero__stage-logo {
+      top: 36lvh;
+    }
+
+    .hero__intro-screen {
+      gap: 8px;
+      width: calc(48vw - 16px);
+      margin-block-start: 24px;
+    }
+
+    /* 568×320 でも2つのボタンが1行に入る大きさ（幅 120px）にする */
+    .hero__intro-screen :global(.button) {
+      min-width: 0;
+      min-height: 44px;
+      padding-inline: 16px;
+      font-size: 0.875rem;
+    }
+  }
+
   /* 低い横長の画面（スマートフォンの横）では、文字と重なるので「SCROLL」を出さない */
   @media (max-width: 1024px) and (max-height: 560px) {
     .hero__content {
@@ -418,6 +497,34 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       left: 50%;
       width: min(70vw, 360px);
       translate: -50% 100%;
+    }
+
+    /*
+     * 導入の間は、ロゴをヒーローの下端ではなく Orb の下に置き、その下にイントロ画面のボタンを置く。
+     * ヒーローは文字の量で画面より高くなり（320×568 では約950px）、下端に合わせるとロゴもボタンも画面の外に出るため。
+     * Orb の中心の高さは HomeBackdrop.astro の .backdrop__still（縦長の画面）と同じ式。
+     * 文字の場面（done）ではロゴは消えているので、「戻る」の場面の位置へ戻しても見えない
+     */
+    :global(html[data-intro]:not([data-intro='done'])) .hero__stage-logo {
+      top: calc(max(50lvh - 256px, 25svh) + 96px + 12svh);
+      bottom: auto;
+      translate: -50% 0;
+    }
+
+    /* イントロ画面: ロゴの下の中央に置き、2つのボタンを同じ幅で並べ、スキップはその下に置く */
+    .hero__intro-screen {
+      left: 50%;
+      justify-content: center;
+      gap: 8px 16px;
+      width: calc(100vw - 2 * var(--page-inline));
+      margin-block-start: 32px;
+      translate: -50% 0;
+    }
+
+    .hero__intro-screen :global(.button) {
+      flex: 1 1 120px;
+      min-width: 0;
+      padding-inline: 16px;
     }
 
     .hero__scroll {

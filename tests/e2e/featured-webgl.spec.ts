@@ -25,10 +25,10 @@ const fakeFrameInterval = (page: Page, intervalMs: number) =>
       });
   }, intervalMs);
 
-/** ヒーローの導入をキーで飛ばす（Featured は導入が終わってから読み込む） */
+/** ヒーローの導入を飛ばす（Featured は導入が終わってから読み込む）。イントロ画面で選ぶ前は、スクロールで飛ばせる */
 async function skipIntro(page: Page) {
   const intro = await page.locator('html').getAttribute('data-intro');
-  if (intro !== null && intro !== 'done') await page.keyboard.press('Tab');
+  if (intro !== null && intro !== 'done') await page.evaluate(() => window.dispatchEvent(new Event('scroll')));
   await expect(page.locator('html')).not.toHaveAttribute('data-intro', /pending|crossing|clearing/);
 }
 

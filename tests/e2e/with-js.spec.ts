@@ -152,7 +152,7 @@ test.describe('作品のモーダル', () => {
   test('URLに # の付いた履歴へ戻って閉じても、背後のページは開く前の位置のまま', async ({ page }) => {
     // ヒーローの「作品を見る」で /#featured が履歴に積まれ、そこから Archive までスクロールして作品を開く
     await page.goto('/');
-    await page.locator('.hero .button--primary').click();
+    await page.getByRole('link', { name: '作品を見る' }).click();
     await expect(page).toHaveURL('/#featured');
     await waitForScrollToSettle(page);
     await page.mouse.move(720, 480);
@@ -341,7 +341,7 @@ test.describe('Contact', () => {
   test('URLに # の付いた履歴へ戻って閉じても、背後のページは開く前の位置のまま', async ({ page }) => {
     // 「作品を見る」で /#featured が履歴に積まれ、ヒーローまで戻ってから Contact を開く
     await page.goto('/');
-    await page.locator('.hero .button--primary').click();
+    await page.getByRole('link', { name: '作品を見る' }).click();
     await expect(page).toHaveURL('/#featured');
     await waitForScrollToSettle(page);
     expect(await scrollTop(page)).toBeGreaterThan(0);
@@ -398,6 +398,8 @@ test.describe('ヒーローのロゴだけの場面', () => {
     await expect(page.locator('[data-hero-content]')).toBeHidden();
     await expect(page.locator('[data-hero-logo-only]')).toBeVisible();
     await expect(page.locator('[data-hero-stage-logo]')).toBeVisible();
+    // ロゴの場面でも、導入でなければイントロ画面のボタンは出さない（WebGL がないので導入もない）
+    await expect(page.locator('[data-hero-intro-screen]')).toBeHidden();
     // 画面下部のグラデーションも、ロゴと一緒に出る（差分整理D37）
     await expect(page.locator('[data-backdrop-intro-glow]')).toHaveCSS('opacity', '1');
     await page.keyboard.press('Escape');

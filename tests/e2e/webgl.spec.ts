@@ -167,45 +167,132 @@ test.describe('ヒーローの WebGL', () => {
   });
 });
 
-// ヒーローの導入（実装計画 Phase 3 の H5）: ロゴだけの場面 → 群れの横断 → 文字の場面
+// ヒーローの導入（実装計画 Phase 3 の H5、5-3）: ロゴだけの場面（イントロ画面）→ 群れの横断 → 文字の場面
 test.describe('ヒーローの導入', () => {
   const html = 'html';
   const content = '[data-hero-content]';
   const stageLogo = '[data-hero-stage-logo]';
+  const screen = '[data-hero-intro-screen]';
+  const soundButton = '[data-intro-choice="sound"]';
+  const silentButton = '[data-intro-choice="silent"]';
+  const skipButton = '[data-intro-skip]';
 
-  test('ロゴだけの場面から始まり、群れが横切ると文字の場面になる', async ({ page }) => {
+  /** イントロ画面が開くのを待つ（WebGL の準備ができてから開く） */
+  const waitForScreen = (page: Page) => expect(page.locator(html)).toHaveAttribute('data-intro-screen', 'open');
+
+  test('イントロ画面で選ぶまで待ち、「音なしで続行」で群れが横切って文字の場面になる', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator(html)).toHaveAttribute('data-intro', /pending|crossing/);
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'pending');
     await expect(page.locator(stageLogo)).toBeVisible();
-    // 導入の間は、文字とボタンにフォーカスや読み上げが届かない（状態と inert を同時に読む。
-    // 並んで動くテストで WebGL の準備が遅れると、待ちすぎで先に文字の場面になることがあるため）
-    const during = await page.locator(content).evaluate((element) => ({
-      intro: document.documentElement.dataset.intro,
-      inert: (element as HTMLElement).inert,
-    }));
-    expect(during.inert).toBe(during.intro !== 'done');
+    // 導入の間は、文字とボタンにフォーカスや読み上げが届かない
+    expect(await page.locator(content).evaluate((element) => (element as HTMLElement).inert)).toBe(true);
     // ロゴの読み上げの名前は、ロゴの場面の大きなロゴに残る（文字の側の小さいロゴは inert で読み上げから外れる。
     // Playwright のロールの検索は inert を考えないので、場面のロゴの中で数える）
-    if (during.intro !== 'done') await expect(page.locator(stageLogo).getByRole('img', { name: 'wararyo' })).toHaveCount(1);
+    await expect(page.locator(stageLogo).getByRole('img', { name: 'wararyo' })).toHaveCount(1);
 
-    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    await waitForScreen(page);
+    await expect(page.locator(soundButton)).toBeVisible();
+    await expect(page.locator(silentButton)).toBeVisible();
+    // フォーカスが「音ありで続行」に当たった状態で開く（差分整理2.1）
+    await expect(page.locator(soundButton)).toBeFocused();
+    // イントロを見たことがなければ、スキップは出さない
+    await expect(page.locator(skipButton)).toBeHidden();
+    // 選ぶまでは、時間が経っても文字の場面にしない（JS が動かなかったときの仕組みで文字が出ないこと）
+    await page.waitForTimeout(2000);
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'pending');
+    await expect(page.locator(content)).toHaveCSS('opacity', '0');
+
+    await page.locator(silentButton).click();
+    await expect(page.locator(html)).not.toHaveAttribute('data-intro-screen');
+    await expect(page.locator(screen)).toBeHidden();
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
     await expect(page.locator(content)).toHaveCSS('opacity', '1');
     await expect(page.locator(stageLogo)).toBeHidden();
     expect(await page.locator(content).evaluate((element) => (element as HTMLElement).inert)).toBe(false);
     await expect(page.getByRole('img', { name: 'wararyo' })).toHaveCount(1);
   });
 
+  test('選んだら記録し、次からはスキップを出す。スキップではすぐに文字の場面になる', async ({ page }) => {
+    await page.goto('/');
+    await waitForScreen(page);
+    await page.locator(silentButton).click();
+    expect(await page.evaluate(() => localStorage.getItem('wararyo:intro-seen'))).toBe('1');
+
+    await page.reload();
+    await waitForScreen(page);
+    await expect(page.locator(skipButton)).toBeVisible();
+    await page.locator(skipButton).click();
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    await expect(page.locator(content)).toHaveCSS('opacity', '1');
+    // 横切る前に飛ばしたときは、ロゴを WebGL で描かない
+    await expect(page.locator(html)).not.toHaveAttribute('data-hero-logo');
+  });
+
+  test('選んだことを知らせる。スキップは「音なし」と同じ扱いで、知らせない', async ({ page }) => {
+    await page.addInitScript(() => {
+      const record: unknown[] = [];
+      (window as unknown as { __choices: unknown[] }).__choices = record;
+      document.addEventListener('hero-intro:choose', (event) => record.push((event as CustomEvent).detail));
+    });
+    await page.goto('/');
+    await waitForScreen(page);
+    await page.locator(soundButton).click();
+    expect(await page.evaluate(() => (window as unknown as { __choices: unknown[] }).__choices)).toEqual([{ sound: true }]);
+
+    await page.reload();
+    await waitForScreen(page);
+    await page.locator(skipButton).click();
+    expect(await page.evaluate(() => (window as unknown as { __choices: unknown[] }).__choices)).toEqual([]);
+  });
+
+  test('選ぶ前は、キーでは飛ばさず（ボタンの操作に使う）、スクロールで飛ばす', async ({ page }) => {
+    await page.goto('/');
+    await waitForScreen(page);
+    await page.keyboard.press('Tab');
+    await expect(page.locator(silentButton)).toBeFocused();
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'pending');
+    await page.mouse.wheel(0, 200);
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    // スクロールで飛ばしただけでは、イントロを見たことにしない
+    expect(await page.evaluate(() => localStorage.getItem('wararyo:intro-seen'))).toBeNull();
+  });
+
+  test('「音なしで続行」の後は、キーを押すとすぐに文字の場面になる', async ({ page }) => {
+    await page.goto('/');
+    await waitForScreen(page);
+    await page.locator(silentButton).click();
+    await expect(page.locator(html)).toHaveAttribute('data-intro', /crossing|clearing/);
+    await page.keyboard.press('Tab');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+  });
+
+  test('「音ありで続行」の後は、操作しても導入を飛ばさない', async ({ page }) => {
+    await page.goto('/');
+    await waitForScreen(page);
+    await page.locator(soundButton).click();
+    await page.keyboard.press('Tab');
+    await page.mouse.click(10, 10);
+    await page.mouse.wheel(0, 200);
+    // 操作の後も、導入は続いている（飛ばしていれば、すぐに done になる）。
+    // SwiftShader では横断に数秒かかるので、少し待っても横断の途中にいる
+    await page.waitForTimeout(500);
+    await expect(page.locator(html)).toHaveAttribute('data-intro', /crossing|clearing/);
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
+  });
+
   test('群れが横切る間はロゴを WebGL で描き、文字の場面になったら DOM のロゴに戻す', async ({ page }) => {
     await page.goto('/');
+    await waitForScreen(page);
+    await page.locator(silentButton).click();
     // 横切り始めてから、文字の場面へのフェードが終わるまで（1秒ほど）は WebGL で描く
     await expect(page.locator(html)).toHaveAttribute('data-hero-logo', 'webgl');
     await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '0');
-    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
     await expect(page.locator(html)).not.toHaveAttribute('data-hero-logo');
     await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '1');
   });
 
-  test('ロゴは WebGL で左から右へ現れ、現れ終わってから群れが横切る', async ({ page }) => {
+  test('ロゴは WebGL で左から右へ現れ、選んでから群れが横切る', async ({ page }) => {
     // 導入の節目のイベントを、読み込みの最初から記録する
     await page.addInitScript(() => {
       const record: string[] = [];
@@ -220,11 +307,15 @@ test.describe('ヒーローの導入', () => {
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'pending');
     await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '0');
     await expect(page.locator(stageLogo).getByRole('img', { name: 'wararyo' })).toHaveCount(1);
-    expect(await page.locator(content).evaluate((element) => (element as HTMLElement).inert)).toBe(true);
 
+    // ロゴが現れ終わってから選ぶ
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __heroEvents: string[] }).__heroEvents), { timeout: 30_000 }).toEqual([
+      'hero-intro:logo-revealed (pending)',
+    ]);
+    await page.locator(silentButton).click();
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
     const events = await page.evaluate(() => (window as unknown as { __heroEvents: string[] }).__heroEvents);
-    // ロゴが現れ終わってから群れが横切り、最も覆ったところでロゴを消し始め（clearing）、
+    // 選んでから群れが横切り、最も覆ったところでロゴを消し始め（clearing）、
     // 群れが画面の上へ抜けるまでは文字の場面にしない
     expect(events).toEqual([
       'hero-intro:logo-revealed (pending)',
@@ -248,22 +339,14 @@ test.describe('ヒーローの導入', () => {
     await expect(page.locator(stageLogo).locator('svg')).toHaveCSS('opacity', '1');
     // 画面下部のグラデーションも DOM の層で見せ、文字の場面で消す（差分整理D37）
     await expect(page.locator(introGlow)).toHaveCSS('opacity', '1');
+    await waitForScreen(page);
+    await page.locator(silentButton).click();
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done', { timeout: 30_000 });
     await expect(page.locator(content)).toHaveCSS('opacity', '1');
     await expect(page.locator(introGlow)).toHaveCSS('opacity', '0');
   });
 
-  test('キーを押すと、すぐに文字の場面になる', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator(html)).toHaveAttribute('data-intro', 'pending');
-    await page.keyboard.press('Tab');
-    await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
-    await expect(page.locator(content)).toHaveCSS('opacity', '1');
-    // 横切る前に飛ばしたときは、ロゴを WebGL で描かない
-    await expect(page.locator(html)).not.toHaveAttribute('data-hero-logo');
-  });
-
-  test('WebGL の準備が遅すぎれば、待たずに文字の場面になる', async ({ page }) => {
+  test('WebGL の準備が遅すぎれば、イントロ画面を出さずに文字の場面になる', async ({ page }) => {
     // three を含むモジュールの読み込みを遅らせる
     await page.route('**/start-hero.*.js', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 7000));
@@ -272,6 +355,7 @@ test.describe('ヒーローの導入', () => {
     await page.goto('/');
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'loading');
+    await expect(page.locator(screen)).toBeHidden();
   });
 
   test('WebGL を始められなければ、すぐに文字の場面になる', async ({ page }) => {
@@ -279,6 +363,7 @@ test.describe('ヒーローの導入', () => {
     await page.goto('/');
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback');
     await expect(page.locator(html)).toHaveAttribute('data-intro', 'done');
+    await expect(page.locator(screen)).toBeHidden();
   });
 });
 
@@ -292,6 +377,9 @@ test.describe('品質', () => {
     await fakeFrameInterval(page, 200);
     await page.goto('/');
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'ready');
+    // 品質は群れが横切り始めてから測るので、イントロ画面で選ぶ
+    await expect(page.locator('html')).toHaveAttribute('data-intro-screen', 'open');
+    await page.locator('[data-intro-choice="silent"]').click();
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl-quality', 'low', { timeout: 40_000 });
     await expect(page.locator(backdrop)).toHaveAttribute('data-webgl', 'fallback', { timeout: 40_000 });
     await expect(page.locator(canvas)).toHaveCount(0);

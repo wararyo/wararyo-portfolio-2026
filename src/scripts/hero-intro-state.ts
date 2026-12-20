@@ -1,12 +1,13 @@
 /*
  * ヒーローの導入の状態（DOM に依存しない純粋な遷移。単体テストする）。
  *
- * pending（ロゴだけの場面）→ crossing（群れが横切る）→ clearing（ロゴを消し、何も出さない間）→ done（ヒーローの文字）
+ * pending（ロゴだけの場面。イントロ画面のボタンで選ぶのを待つ）→ crossing（群れが横切る）
+ * → clearing（ロゴを消し、何も出さない間）→ done（ヒーローの文字）
  *
- * - pending → crossing: WebGL の準備ができ、ロゴを一定の時間見せた（start）
+ * - pending → crossing: イントロ画面で「音ありで続行」か「音なしで続行」を選んだ（start。実装計画 5-3）
  * - crossing → clearing: 群れが画面を最も覆った（peak）。ロゴを消し始める
  * - crossing・clearing → done: 群れが横切り終えた（crossed。画面の上へ抜けてから少し待つ）。文字を見せ始める
- * - どちらからでも done: 閲覧者の操作（skip）、WebGL の準備が遅すぎる（timeout）、WebGL が使えなくなった（failed）
+ * - どちらからでも done: 閲覧者の操作やスキップのボタン（skip）、WebGL の準備が遅すぎる（timeout）、WebGL が使えなくなった（failed）
  */
 
 export type HeroIntroState = 'pending' | 'crossing' | 'clearing' | 'done';
@@ -28,8 +29,30 @@ export function nextHeroIntroState(state: HeroIntroState, event: HeroIntroEvent)
   }
 }
 
+/** イントロ画面での選択。選ぶ前は null */
+export type IntroChoice = 'sound' | 'silent' | null;
+/** 導入を飛ばすきっかけになりうる操作。scroll はホイール・タッチでのスクロール・スクロールそのもの */
+export type IntroInput = 'key' | 'pointer' | 'scroll';
+
+/**
+ * 閲覧者の操作で、導入を飛ばして文字の場面にするか（差分整理D47）。
+ * - 選ぶ前: スクロールだけで飛ばす（キーとクリックは、イントロ画面のボタンを操作するのに使うため）
+ * - 「音なしで続行」の後: どの操作でも飛ばす（音を出さないので、映像を最後まで見せる理由がない）
+ * - 「音ありで続行」の後: 飛ばさない（映像を音楽に合わせるため）
+ */
+export function inputSkipsIntro(choice: IntroChoice, input: IntroInput): boolean {
+  if (choice === 'sound') return false;
+  if (choice === 'silent') return true;
+  return input === 'scroll';
+}
+
 /** ヒーローの導入と WebGL の間でやりとりするイベント（document に送る） */
 export const HERO_EVENTS = {
+  /**
+   * イントロ画面で、音あり・音なしを選んだ（hero-intro.ts が送る。detail は { sound: boolean }）。
+   * スキップのボタンでは送らない（スキップは「音なし」と同じ扱い。差分整理D47）
+   */
+  choose: 'hero-intro:choose',
   /** WebGL の初回の描画が済んだ（webgl-boot.ts が送る） */
   webglReady: 'hero-webgl:ready',
   /** WebGL をやめて静止画に戻った（webgl-boot.ts が送る） */
