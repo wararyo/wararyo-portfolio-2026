@@ -61,9 +61,10 @@ wararyoの新しいポートフォリオサイト（`work.wararyo.com`）の、�
 | `npm run build -- --audience <id>` | 指定した公開先だけをビルドする。`--base <path>`（baseを変える）、`--noindex`（検索エンジンに載せない）、`--out <name>`（出力を`dist/<name>/`にする）、`--verify`（検査する）を付けられる |
 | `npm run build:preview` | テスト公開。Publicの内容を、`/preview/`に置く形で、検索エンジンに載せずにビルドし（`dist/preview/`）、検査する |
 | `npm run verify` | ビルド後の検査だけを行う |
+| `npm run encode:audio -- --src <folder>` | BGMとSEの元のWAVを、配信用のOpusとAAC（`src/assets/audio/`）に変換する |
 | `npm run render:featured` | Featuredの3Dモデルから、レンダリング画像（`src/featured/<slug>/render.png`）を書き出す。先に`npm run dev`を動かしておく |
 | `npm run check` | 型チェック（`astro check`） |
 | `npm test` | 単体テスト（Vitest） |
-| `npm run test:e2e` | E2E（Playwright、JSなし・あり・WebGL（SwiftShader））。先に`npm run build:all`を実行しておく。4322番のポートを使う |
+| `npm run test:e2e` | E2E（Playwright、JSなし・あり・WebGL（SwiftShader）・音楽）。先に`npm run build:all`を実行しておく。4322番のポートを使う |
 
 本物のコンテンツで確かめるときは、`CONTENT_DIR`にコンテンツのリポジトリの場所を、公開までは`CONTENT_LENIENT=1`も指定する。

@@ -15,7 +15,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "encode:audio": "node scripts/encode-audio.ts"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.10",

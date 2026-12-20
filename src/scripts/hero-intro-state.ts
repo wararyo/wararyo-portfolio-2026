@@ -53,6 +53,13 @@ export const HERO_EVENTS = {
    * スキップのボタンでは送らない（スキップは「音なし」と同じ扱い。差分整理D47）
    */
   choose: 'hero-intro:choose',
+  /**
+   * 群れを横切らせてよい（音楽が送る。差分整理D47）。「音ありで続行」では、Intro の決まった時刻に合わせて群れを横切らせるため、
+   * hero-intro.ts はこれを待ってから群れを横切らせる
+   */
+  introCue: 'hero-intro:cue',
+  /** ヒーローの文字を見せ始めた（hero-intro.ts が送る。音楽はここで Hero を鳴らし始める） */
+  contentShown: 'hero-intro:content-shown',
   /** WebGL の初回の描画が済んだ（webgl-boot.ts が送る） */
   webglReady: 'hero-webgl:ready',
   /** WebGL をやめて静止画に戻った（webgl-boot.ts が送る） */

@@ -9,7 +9,9 @@
  * 「スキップ」（イントロを見たことがあるときだけ出す）では、すぐに文字を見せる。
  * 状態は <html data-intro> に、イントロ画面の状態は <html data-intro-screen> に出し、見た目は Hero.astro の CSS で変える。
  *
- * 音楽はここでは鳴らさない。選んだことを HERO_EVENTS.choose で知らせる（音楽は実装計画 5-4）。
+ * 音楽はここでは鳴らさない。選んだことを HERO_EVENTS.choose で、文字を見せ始めたことを HERO_EVENTS.contentShown で知らせる
+ * （音楽は scripts/music/）。「音ありで続行」では、映像を音楽に合わせるため、音楽の合図（HERO_EVENTS.introCue）を待ってから
+ * 群れを横切らせる（差分整理D47）。
  */
 import { HERO_EVENTS, type HeroIntroEvent, type HeroIntroState, type IntroChoice, type IntroInput, inputSkipsIntro, nextHeroIntroState } from './hero-intro-state.ts';
 import { hasSeenIntro, rememberIntroSeen } from './intro-memory.ts';
@@ -26,6 +28,11 @@ const HOLD_AFTER_CROSSING_MS = 800;
 const CROSSING_WAIT_LIMIT_MS = 8000;
 /** これより WebGL の準備が遅ければ、イントロ画面を出さずに文字を見せる（ミリ秒） */
 const READY_TIMEOUT_MS = 4000;
+/**
+ * 「音ありで続行」の後、音楽の合図（HERO_EVENTS.introCue）を待つ上限（ミリ秒）。
+ * 過ぎたら待たずに群れを横切らせる（Intro を読み込めなかったときなど）
+ */
+const CUE_WAIT_LIMIT_MS = 2000;
 
 export function startHeroIntro() {
   const root = document.documentElement;
@@ -76,6 +83,7 @@ export function startHeroIntro() {
       for (const element of hidden) element.inert = false;
       // 横切る前に飛ばしたときも、群れは横切ってから周回に入る（文字の後ろを通る）
       document.dispatchEvent(new CustomEvent(HERO_EVENTS.requestCrossing));
+      document.dispatchEvent(new CustomEvent(HERO_EVENTS.contentShown));
     }
   };
 
@@ -91,11 +99,17 @@ export function startHeroIntro() {
   };
 
   const choose = (sound: boolean) => {
-    if (state !== 'pending') return;
+    if (state !== 'pending' || choice !== null) return;
     choice = sound ? 'sound' : 'silent';
     rememberIntroSeen();
+    closeScreen();
+    if (sound) {
+      // 音楽が Intro を鳴らし始め、決まった時刻に合図を送る。合図を待ってから群れを横切らせる
+      listen(document, HERO_EVENTS.introCue, () => dispatch('start'), { once: true });
+      timers.push(window.setTimeout(() => dispatch('start'), CUE_WAIT_LIMIT_MS));
+    }
     document.dispatchEvent(new CustomEvent(HERO_EVENTS.choose, { detail: { sound } }));
-    dispatch('start');
+    if (!sound) dispatch('start');
   };
 
   const onReady = () => {

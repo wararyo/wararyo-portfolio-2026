@@ -1,0 +1,25 @@
+{
+  "sampleRate": 48000,
+  "files": {
+    "intro": {
+      "length": 282353,
+      "onset": 2050
+    },
+    "hero": {
+      "length": 451765,
+      "onset": 209
+    },
+    "main": {
+      "length": 1807060,
+      "onset": 4
+    },
+    "outro": {
+      "length": 451765,
+      "onset": 3
+    },
+    "cymbal": {
+      "length": 451766,
+      "onset": 73785
+    }
+  }
+}

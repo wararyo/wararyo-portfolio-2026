@@ -72,6 +72,21 @@ export default defineConfig({
         launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
       },
     },
+    {
+      // 音楽（実装計画 Phase 5）。導入（イントロ画面）は WebGL が使えるときだけなので、SwiftShader で動かす。
+      // 曲の遷移は小節単位で待つので時間がかかる。SwiftShader を取り合わないよう、Featured の後に流す
+      name: 'chromium-music',
+      testMatch: /music\.spec\.ts$/,
+      dependencies: ['chromium-webgl-featured'],
+      expect: { timeout: 15_000 },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 960 },
+        launchOptions: {
+          args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+        },
+      },
+    },
   ],
   webServer: {
     command: 'node node_modules/astro/bin/astro.mjs preview --port 4322',
