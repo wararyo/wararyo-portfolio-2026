@@ -18,7 +18,7 @@ interface Props {
 }
 
 const { title, description, path, ogImage, ogType = 'website', jsonLd, heroIntro = false } = Astro.props;
-const { isPrivate } = await getSiteData();
+const { noindex } = await getSiteData();
 const base = import.meta.env.BASE_URL;
 const canonical = path === null ? null : new URL(base.replace(/\/$/, '') + path, Astro.site).href;
 ---
@@ -51,7 +51,7 @@ const canonical = path === null ? null : new URL(base.replace(/\/$/, '') + path,
     <title>{title}</title>
     <meta name="description" content={description} />
     {canonical && <link rel="canonical" href={canonical} />}
-    {isPrivate && <meta name="robots" content="noindex, nofollow" />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#f9f9e7" />
     <link rel="icon" href={`${base}favicon.ico`} />
 

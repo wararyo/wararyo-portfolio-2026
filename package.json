@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "node scripts/build.ts",
     "build:all": "node scripts/build.ts --all",
+    "build:preview": "node scripts/build.ts --base /preview/ --noindex --out preview --verify",
     "verify": "node scripts/verify-build.ts",
     "render:featured": "node scripts/render-featured.ts",
     "preview": "astro preview",

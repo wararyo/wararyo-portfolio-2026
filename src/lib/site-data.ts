@@ -4,7 +4,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { CAPABILITIES } from '../data/capabilities.ts';
 import { reportIssues, validateAudience } from './content/validate.ts';
-import { getAudienceId, getContentDir, isLenient, listAudiences, loadAudience, PUBLIC_AUDIENCE } from './site-config.ts';
+import { getAudienceId, getContentDir, isLenient, isNoindexRequested, listAudiences, loadAudience, PUBLIC_AUDIENCE } from './site-config.ts';
 import { archiveWorks, filterForAudience, sortByDateDesc } from './works.ts';
 
 export type Work = CollectionEntry<'works'>;
@@ -14,6 +14,8 @@ export type FeaturedItem = { work: Work; card: FeaturedCardData | undefined; isP
 type SiteData = {
   audienceId: string;
   isPrivate: boolean;
+  /** 検索エンジンに載せないか（Private と、--noindex を指定したビルド） */
+  noindex: boolean;
   works: Work[];
   featured: FeaturedItem[];
   archive: Work[];
@@ -54,6 +56,7 @@ async function load(): Promise<SiteData> {
   return {
     audienceId,
     isPrivate: audienceId !== PUBLIC_AUDIENCE,
+    noindex: audienceId !== PUBLIC_AUDIENCE || isNoindexRequested(),
     works,
     featured,
     archive: archiveWorks(works, featuredWorks.map((w) => w.id)),

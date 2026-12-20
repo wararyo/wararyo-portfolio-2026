@@ -129,6 +129,7 @@
 | `CONTENT_DIR` | コンテンツのリポジトリの場所。未指定なら`fixtures/content/` | ローカル、コンテンツのリポジトリのCI |
 | `SITE_AUDIENCE` | `public`、または`audiences/`に定義した限定公開のid | ビルドのスクリプトが設定する |
 | `HTPASSWD_PATH` | サーバー上の`.htpasswd`の絶対パス | 同上 |
+| `SITE_BASE`、`SITE_NOINDEX`、`SITE_OUT_DIR` | base、検索エンジンに載せないか、出力のフォルダ（4.2） | ビルドのスクリプトが設定する |
 | `CONTENT_LENIENT` | `1`なら、コンテンツの不足（空の`summary`・`eyecatchAlt`、まだない作品への参照）をエラーではなく警告にする。公開までの作業中に使う | ローカル、コンテンツのリポジトリのCI |
 | `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_PATH`、SSHの秘密鍵 | サーバーへの送信（Phase 7から） | コンテンツのリポジトリのCIのsecretだけ |
 
@@ -140,6 +141,8 @@
 - Privateのビルドでは、Astroの`base`を`audiences/<id>.yaml`の`base`にし、すべてのリンクをその中に収める。全ページに`<meta name="robots" content="noindex, nofollow">`を入れ、sitemapを出さない。
 - Privateの`.htaccess`（Basic認証、`X-Robots-Tag`）は、ビルド時に`dist/<id>/`へ書き出す。
 - 下書き（`draft: true`）の作品は、開発サーバーでは表示し、ビルドの出力には含めない。
+- 1つの公開先をビルドするときは、`--base <path>`で公開先の設定と違うbaseに、`--noindex`で検索エンジンに載せない形（全ページに`noindex`、sitemapと`robots.txt`を出さない、`.htaccess`に`X-Robots-Tag`）に、`--out <name>`で出力を`dist/<name>/`にできる。`--verify`を付けると、同じ条件でビルド後の検査を行う。Basic認証は、Privateのときだけ`.htaccess`に書く。baseがルート以外の出力の`.htaccess`には、404のページと`RewriteEngine On`（上の階層の書き換えの規則を受け継がない）を書く。
+- **テスト公開（決定）:** 公開の前に本物のサーバーで表示を確かめるため、`npm run build:preview`で、Publicの内容を、いまのサイトの下の`/preview/`に置く形でビルドする（`--base /preview/ --noindex --out preview --verify`）。認証はかけない。Privateだけの画像の検査には`dist/<Privateのid>/`が要るので、先に`build:all`を実行しておく。
 
 ### 4.3 ビルド後の検査（`scripts/verify-build.ts`）
 
@@ -150,7 +153,7 @@
 - **動画の漏れ:** 自前で置く動画（`_videos/<slug>/`、差分整理D44）は、上の2つで確かめる。載せない作品のslugを含むパスと、載せない作品のファイルと中身が同じファイルがあれば失敗する。
 - **内部リンク:** すべての`href`・`src`・`srcset`・`poster`が、出力の中の実在するファイルを指す。Privateのビルドでは、Privateの場所の外を指さない。
 - **メタデータ:** すべてのページに、一意の`<title>`、`description`、canonical、OGP（title / description / image）がある。OGPの画像が実在する。
-- **sitemapとrobots:** Publicにはあり、Privateにはない。
+- **sitemapとrobots:** Publicにはあり、Privateと`--noindex`のビルドにはない。`--noindex`のビルドには、Privateと同じく`noindex`と`X-Robots-Tag`がある。
 
 ### 4.4 CI
 

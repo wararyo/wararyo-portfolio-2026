@@ -1,8 +1,15 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { AudienceConfigError, listAudiences, loadAudience } from '../../src/lib/site-config.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  AudienceConfigError,
+  getBaseOverride,
+  isNoindexRequested,
+  isSubBase,
+  listAudiences,
+  loadAudience,
+} from '../../src/lib/site-config.ts';
 
 const fixtures = join(process.cwd(), 'fixtures', 'content');
 let tmp: string | undefined;
@@ -41,5 +48,33 @@ describe('公開先の設定', () => {
   it('public.yaml がなければ失敗する', () => {
     const dir = contentWith({ 'p.yaml': 'base: /p/x/' });
     expect(() => listAudiences(dir)).toThrow(AudienceConfigError);
+  });
+});
+
+describe('ビルドの base と noindex の指定', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('ルート以外の base は、「/」で始まり「/」で終わるパスだけを受け付ける', () => {
+    expect(isSubBase('/preview/')).toBe(true);
+    expect(isSubBase('/a/b-c_1/')).toBe(true);
+    for (const bad of ['/', 'preview/', '/preview', '/a//b/', '/../x/', '/a b/']) expect(isSubBase(bad)).toBe(false);
+  });
+
+  it('SITE_BASE がなければ undefined。「/」とルート以外の正しいパスは受け付け、それ以外は失敗する', () => {
+    vi.stubEnv('SITE_BASE', '');
+    expect(getBaseOverride()).toBeUndefined();
+    vi.stubEnv('SITE_BASE', '/');
+    expect(getBaseOverride()).toBe('/');
+    vi.stubEnv('SITE_BASE', '/preview/');
+    expect(getBaseOverride()).toBe('/preview/');
+    vi.stubEnv('SITE_BASE', '/preview');
+    expect(() => getBaseOverride()).toThrow(AudienceConfigError);
+  });
+
+  it('SITE_NOINDEX が 1 のときだけ noindex にする', () => {
+    vi.stubEnv('SITE_NOINDEX', '');
+    expect(isNoindexRequested()).toBe(false);
+    vi.stubEnv('SITE_NOINDEX', '1');
+    expect(isNoindexRequested()).toBe(true);
   });
 });

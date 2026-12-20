@@ -1,6 +1,8 @@
 // ビルド後の検査（実装計画4.3）。1つでも失敗したら終了コード1で終わり、公開しない。
 //
 //   node scripts/verify-build.ts
+//   node scripts/verify-build.ts --audience <id> [--out <name>] [--base <path>] [--noindex]
+//       1つの出力（dist/<name>/）だけを、scripts/build.ts に渡したのと同じ条件で確かめる
 //
 // dist/<id>/ を、CONTENT_DIR のコンテンツと突き合わせて確かめる。
 // - Privateの内容の漏れ: Public の出力に、Public に載らない作品や PrivateのFeatured の内容が入っていない
@@ -8,13 +10,13 @@
 // - 内部リンク: href・src・srcset・poster（動画のポスター画像）が出力の中の実在するファイルを指す。Private は自分の場所の外を指さない
 // - 動画（_videos/<slug>/）の漏れは、Privateの内容の漏れと下書きの漏れの検査で確かめる（載せない作品の slug を含むパス、元のファイルと同じ中身のファイル）
 // - メタデータ: title（重複なし）、description、canonical、OGP がある。OGPの画像が実在する
-// - sitemap・robots・.htaccess・noindex: Public と Private で正しく出し分けている
+// - sitemap・robots・.htaccess・noindex: Public と Private（と --noindex のビルド）で正しく出し分けている
 
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, posix, relative, sep } from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import { getContentDir, listAudiences, loadAudience, PUBLIC_AUDIENCE, SITE_URL } from '../src/lib/site-config.ts';
+import { getContentDir, isSubBase, listAudiences, loadAudience, PUBLIC_AUDIENCE, SITE_URL } from '../src/lib/site-config.ts';
 
 type Work = { slug: string; title: string; category: string; audience: string[]; draft: boolean; bodyLines: string[] };
 
@@ -96,7 +98,7 @@ function checkNoLeak(outDir: string, label: string, works: Work[], extraStrings:
 
 const attrRe = /\s(href|src|srcset|poster|content)="([^"]*)"/g;
 
-function checkHtml(outDir: string, id: string, base: string) {
+function checkHtml(outDir: string, id: string, base: string, noindexExpected: boolean) {
   const htmlFiles = walk(outDir).filter((f) => f.endsWith('.html'));
   const titles = new Map<string, string>();
   const siteBase = new URL(base, SITE_URL).href;
@@ -123,8 +125,8 @@ function checkHtml(outDir: string, id: string, base: string) {
     if (ogImage) checkInternal(ogImage, where, 'og:image');
 
     const noindex = /<meta name="robots" content="noindex, nofollow"/.test(html);
-    if (id === PUBLIC_AUDIENCE && noindex) fail(`${where}: Public なのに noindex がある`);
-    if (id !== PUBLIC_AUDIENCE && !noindex) fail(`${where}: Private なのに noindex がない`);
+    if (!noindexExpected && noindex) fail(`${where}: 検索エンジンに載せる出力なのに noindex がある`);
+    if (noindexExpected && !noindex) fail(`${where}: 検索エンジンに載せない出力なのに noindex がない`);
 
     // 内部リンク
     for (const m of html.matchAll(attrRe)) {
@@ -241,49 +243,75 @@ const privateFeaturedDir = join(contentDir, 'private-featured');
 const privateFeaturedFiles = walk(privateFeaturedDir).map((f) => basename(f)).filter((n) => !n.startsWith('.'));
 const privateBases = audienceIds.filter((id) => id !== PUBLIC_AUDIENCE).map((id) => loadAudience(contentDir, id).base);
 
-for (const id of audienceIds) {
-  const audience = loadAudience(contentDir, id);
-  const outDir = join('dist', id);
+const args = process.argv.slice(2);
+const option = (name: string) => (args.includes(name) ? args[args.lastIndexOf(name) + 1] : undefined);
+const audienceArg = option('--audience');
+const baseArg = option('--base');
+if (baseArg !== undefined && baseArg !== '/' && !isSubBase(baseArg)) {
+  console.error(`--base が正しくない: ${baseArg}`);
+  process.exit(1);
+}
+if (audienceArg !== undefined && !audienceIds.includes(audienceArg)) {
+  console.error(`知らない公開先: ${audienceArg}`);
+  process.exit(1);
+}
+
+/** 確かめる出力。noindex: 検索エンジンに載せない（Private と --noindex）。auth: Basic認証をかける（Private） */
+type Target = { id: string; label: string; outDir: string; base: string; noindex: boolean; auth: boolean };
+const target = (id: string, out = id, base = loadAudience(contentDir, id).base, noindex = false): Target => ({
+  id,
+  label: out,
+  outDir: join('dist', out),
+  base,
+  noindex: noindex || id !== PUBLIC_AUDIENCE,
+  auth: id !== PUBLIC_AUDIENCE,
+});
+const targets: Target[] = audienceArg
+  ? [target(audienceArg, option('--out'), baseArg, args.includes('--noindex'))]
+  : audienceIds.map((id) => target(id));
+
+for (const { id, label, outDir, base, noindex, auth } of targets) {
   if (!existsSync(join(outDir, 'index.html'))) {
-    fail(`${id}: dist/${id}/ にビルドの出力がない`);
+    fail(`${label}: dist/${label}/ にビルドの出力がない`);
     continue;
   }
   const drafts = works.filter((w) => w.draft);
-  checkNoLeak(outDir, id, drafts, [], []);
+  checkNoLeak(outDir, label, drafts, [], []);
   // この公開先に載せない作品（下書き、ほかの Private だけの作品）の元の画像が、そのまま出力されていないか
   const notHere = works.filter((w) => w.draft || !(w.audience.includes(id) || w.audience.includes(PUBLIC_AUDIENCE)));
-  checkNoCopiedSources(outDir, id, notHere);
+  checkNoCopiedSources(outDir, label, notHere);
   if (id === PUBLIC_AUDIENCE) {
     const hidden = works.filter((w) => !w.draft && !w.audience.includes(PUBLIC_AUDIENCE));
-    checkNoLeak(outDir, id, hidden, [...privateBases, ...privateFeaturedStrings()], privateFeaturedFiles);
-    checkNoCopiedFiles(outDir, id, walk(privateFeaturedDir), 'PrivateのFeatured');
-    // Private だけの内容が使っている画像が、Public に出力されていないか
+    checkNoLeak(outDir, label, hidden, [...privateBases, ...privateFeaturedStrings()], privateFeaturedFiles);
+    checkNoCopiedFiles(outDir, label, walk(privateFeaturedDir), 'PrivateのFeatured');
+    // Private だけの内容が使っている画像が、Public に出力されていないか（Private の出力があるときだけ確かめられる）
     const publicFiles = walk(outDir).map((f) => basename(f));
     for (const privateId of audienceIds.filter((a) => a !== PUBLIC_AUDIENCE)) {
       const privateOut = join('dist', privateId);
+      if (!existsSync(privateOut)) console.warn(`${label}: dist/${privateId}/ がないので、${privateId} にだけ載せる画像の検査を省いた`);
       for (const prefix of privateOnlyAssetPrefixes(privateOut, hidden)) {
         const leaked = publicFiles.find((f) => f.startsWith(`${prefix}.`) || f.startsWith(`${prefix}_`));
-        if (leaked) fail(`${id}: _astro/${leaked} は、${privateId} にだけ載せる内容の画像（${prefix}）`);
+        if (leaked) fail(`${label}: _astro/${leaked} は、${privateId} にだけ載せる内容の画像（${prefix}）`);
       }
     }
-    if (!existsSync(join(outDir, 'sitemap.xml'))) fail(`${id}: sitemap.xml がない`);
-    if (!existsSync(join(outDir, 'robots.txt'))) fail(`${id}: robots.txt がない`);
-    if (existsSync(join(outDir, '.htaccess')) && /AuthType/.test(readFileSync(join(outDir, '.htaccess'), 'utf8'))) {
-      fail(`${id}: Public に Basic認証の .htaccess がある`);
-    }
-  } else {
-    if (existsSync(join(outDir, 'sitemap.xml'))) fail(`${id}: Private に sitemap.xml がある`);
-    if (existsSync(join(outDir, 'robots.txt'))) fail(`${id}: Private に robots.txt がある`);
-    const htaccess = join(outDir, '.htaccess');
-    if (!existsSync(htaccess)) fail(`${id}: .htaccess がない`);
-    else {
-      const text = readFileSync(htaccess, 'utf8');
-      if (!/AuthType Basic/.test(text) || !/Require valid-user/.test(text)) fail(`${id}: .htaccess に Basic認証の設定がない`);
-      if (!/X-Robots-Tag "noindex, nofollow"/.test(text)) fail(`${id}: .htaccess に X-Robots-Tag がない`);
-      if (/HTPASSWD_PATH\/is\/not\/set/.test(text)) console.warn(`${id}: .htaccess の AuthUserFile が仮の値（HTPASSWD_PATH を指定していない）。公開には使えない`);
-    }
   }
-  checkHtml(outDir, id, audience.base);
+  const htaccessFile = join(outDir, '.htaccess');
+  const htaccess = existsSync(htaccessFile) ? readFileSync(htaccessFile, 'utf8') : '';
+  if (noindex) {
+    if (existsSync(join(outDir, 'sitemap.xml'))) fail(`${label}: 検索エンジンに載せない出力なのに sitemap.xml がある`);
+    if (existsSync(join(outDir, 'robots.txt'))) fail(`${label}: 検索エンジンに載せない出力なのに robots.txt がある`);
+    if (!/X-Robots-Tag "noindex, nofollow"/.test(htaccess)) fail(`${label}: .htaccess に X-Robots-Tag がない`);
+  } else {
+    if (!existsSync(join(outDir, 'sitemap.xml'))) fail(`${label}: sitemap.xml がない`);
+    if (!existsSync(join(outDir, 'robots.txt'))) fail(`${label}: robots.txt がない`);
+  }
+  if (auth) {
+    if (!/AuthType Basic/.test(htaccess) || !/Require valid-user/.test(htaccess)) fail(`${label}: .htaccess に Basic認証の設定がない`);
+    if (/HTPASSWD_PATH\/is\/not\/set/.test(htaccess)) console.warn(`${label}: .htaccess の AuthUserFile が仮の値（HTPASSWD_PATH を指定していない）。公開には使えない`);
+  } else if (/AuthType/.test(htaccess)) {
+    fail(`${label}: Public に Basic認証の .htaccess がある`);
+  }
+  checkHtml(outDir, label, base, noindex);
 }
 
 if (errors.length) {
@@ -291,4 +319,4 @@ if (errors.length) {
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log(`\nビルド後の検査: すべて通った（公開先 ${audienceIds.join('、')}、作品 ${works.length}件）`);
+console.log(`\nビルド後の検査: すべて通った（${targets.map((t) => t.label).join('、')}、作品 ${works.length}件）`);

@@ -24,6 +24,24 @@ export function getAudienceId(): string {
   return process.env.SITE_AUDIENCE?.trim() || PUBLIC_AUDIENCE;
 }
 
+/** 本番のルート以外に置く base として正しいか（「/」で始まり「/」で終わる、ルート以外のパス） */
+export function isSubBase(base: string): boolean {
+  return /^\/[A-Za-z0-9/_-]+\/$/.test(base) && !base.includes('//');
+}
+
+/** 公開先の設定の base の代わりに使う base（SITE_BASE、scripts/build.ts の --base）。指定がなければ undefined */
+export function getBaseOverride(): string | undefined {
+  const base = process.env.SITE_BASE?.trim();
+  if (!base) return undefined;
+  if (base !== '/' && !isSubBase(base)) throw new AudienceConfigError(`SITE_BASE は「/」で始まり「/」で終わるパスにする: ${base}`);
+  return base;
+}
+
+/** 検索エンジンに載せないビルドか（SITE_NOINDEX=1、scripts/build.ts の --noindex）。Private は指定がなくても載せない */
+export function isNoindexRequested(): boolean {
+  return process.env.SITE_NOINDEX === '1';
+}
+
 /** コンテンツの不足（ひとことの説明や代替テキストが空、存在しない作品への参照）を、エラーではなく警告にするか */
 export function isLenient(): boolean {
   return process.env.CONTENT_LENIENT === '1';
@@ -56,7 +74,7 @@ export function loadAudience(contentDir: string, id: string): AudienceConfig {
 
   let base = '/';
   if (id !== PUBLIC_AUDIENCE) {
-    if (typeof raw.base !== 'string' || !/^\/[A-Za-z0-9/_-]+\/$/.test(raw.base) || raw.base === '/') {
+    if (typeof raw.base !== 'string' || !isSubBase(raw.base)) {
       throw new AudienceConfigError(`${where}: base は「/」で始まり「/」で終わる、ルート以外のパスにする`);
     }
     base = raw.base;

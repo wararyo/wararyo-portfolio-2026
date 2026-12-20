@@ -58,7 +58,8 @@ wararyoの新しいポートフォリオサイト（`work.wararyo.com`）の、�
 |---|---|
 | `npm run dev` | 開発サーバー。`CONTENT_DIR`を指定しなければ`fixtures/content/`で動く |
 | `npm run build:all` | すべての公開先をビルドし（`dist/<id>/`）、最後にビルド後の検査を行う |
-| `npm run build -- --audience <id>` | 指定した公開先だけをビルドする |
+| `npm run build -- --audience <id>` | 指定した公開先だけをビルドする。`--base <path>`（baseを変える）、`--noindex`（検索エンジンに載せない）、`--out <name>`（出力を`dist/<name>/`にする）、`--verify`（検査する）を付けられる |
+| `npm run build:preview` | テスト公開。Publicの内容を、`/preview/`に置く形で、検索エンジンに載せずにビルドし（`dist/preview/`）、検査する |
 | `npm run verify` | ビルド後の検査だけを行う |
 | `npm run render:featured` | Featuredの3Dモデルから、レンダリング画像（`src/featured/<slug>/render.png`）を書き出す。先に`npm run dev`を動かしておく |
 | `npm run check` | 型チェック（`astro check`） |
