@@ -118,8 +118,7 @@ export class LogoPlane {
       }),
     );
     this.mesh.name = 'hero-logo';
-    // 不透明な Ribbon の後、Dust の後に描く。手前の Ribbon には深度で隠される
-    this.mesh.renderOrder = 5;
+    // HeroScene が、画面下部のグラデーションの後に、別のシーンとして重ねる。手前の Ribbon には main の深度で隠される
     this.mesh.visible = false;
     this.mesh.frustumCulled = false;
   }

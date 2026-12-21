@@ -9,8 +9,8 @@ import type { LogoPlane } from './logo-plane.ts';
  *
  * 1. 画面へは、Constellation（いちばん最後に、すべての上に重ねる点と線）の後に描く（renderOverlay）。
  *    グラデーションを Constellation より手前に見せるため（2026-12-07）。板の深度をいちばん奥（遠い面の手前）にして深度テストをし、
- *    本番のパスで深度を書いたもの（Orb と群れ）のある画素だけを避ける。深度を書かない Dust（光の粒）とその Bloom、ロゴの板は、
- *    重なる画素ではグラデーションの奥になる。
+ *    本番のパスで深度を書いたもの（Orb と群れ）のある画素だけを避ける。深度を書かない Dust（光の粒）とその Bloom は、
+ *    重なる画素ではグラデーションの奥になる。導入のロゴの板は、グラデーションの後に重ねる（HeroScene.render）。
  * 2. 屈折のパスには、シーンの中の板（refractionMesh）として背景の直後に描く（Orb 越しに透けて見えるように）。
  *    three は不透明なものを先に、renderOrder の順に描くので、不透明の扱い（transparent: false）のまま自分で混ぜ方（CustomBlending）を
  *    決め、renderOrder をいちばん小さくする。本番のパスの間は隠す（HeroScene.render）。

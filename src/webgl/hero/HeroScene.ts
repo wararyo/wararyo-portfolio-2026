@@ -59,12 +59,18 @@ export interface HeroSceneOptions {
 /**
  * ヒーローのシーン。各要素の更新と、描く順番を受け持つ。
  * 描く順番: 屈折の RT → main（画面へ直接。MSAA を保つ）→ Bloom（加算で重ねる）→ Constellation（重ねる）
- * → 画面下部のグラデーション（導入のロゴの場面、intro-glow-plane.ts。main の深度で Orb と群れを避ける）。
+ * → 画面下部のグラデーション（導入のロゴの場面、intro-glow-plane.ts。main の深度で Orb と群れを避ける）
+ * → 導入のロゴ（logo-plane.ts。main の深度で、手前を横切る群れには隠される）。
  * 屈折の RT の中では、背景 → グラデーション → ほかのすべて の順に描く。
  * godray は WebGL では描かない（Hero.astro の CSS の画像を、canvas の上に加算で重ねる）。
  */
 export class HeroScene implements StageView {
   private readonly scene = new THREE.Scene();
+  /**
+   * 導入のロゴだけを入れるシーン。画面下部のグラデーションの後に重ねる。
+   * main に入れると、グラデーション（深度を書かないものの上に重なる）の奥になり、高さの低い画面でロゴが薄く見えたため
+   */
+  private readonly logoScene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
   /** Orb を中心にした座標。ポインターで傾ける */
   private readonly root = new THREE.Group();
@@ -155,7 +161,7 @@ export class HeroScene implements StageView {
           revealDurationMs: options.devParams.logoRevealMs,
         })
       : null;
-    if (this.logo) this.scene.add(this.logo.mesh);
+    if (this.logo) this.logoScene.add(this.logo.mesh);
     // グラデーションも root に入れない（画面に対して固定）
     this.glow = options.logoElement ? new IntroGlowPlane(options.logoElement) : null;
     if (this.glow) this.scene.add(this.glow.refractionMesh);
@@ -259,11 +265,8 @@ export class HeroScene implements StageView {
   }
 
   render(renderer: THREE.WebGLRenderer) {
-    // ロゴは Orb より手前にあり、屈折で映るものではないので、屈折のパスには描かない
-    const logoVisible = this.logo?.mesh.visible ?? false;
-    if (this.logo) this.logo.mesh.visible = false;
+    // ロゴは別のシーン（logoScene）にあるので、屈折のパスには映らない（Orb より手前にあり、屈折で映るものではない）
     this.refraction.render(renderer, this.scene, this.camera, this.drawingBufferSize, this.mist);
-    if (this.logo) this.logo.mesh.visible = logoVisible;
     renderer.setRenderTarget(null);
     // グラデーションは、本番のパスでは Constellation の後に重ねる（下）
     const glowVisible = this.glow?.refractionMesh.visible ?? false;
@@ -276,7 +279,21 @@ export class HeroScene implements StageView {
     this.constellation.render(renderer, this.camera, this.root, this.time);
     // 画面下部のグラデーションを Constellation より手前に重ねる（本番のパスの深度で、Orb と群れの画素は避ける）
     this.glow?.renderOverlay(renderer, this.camera);
+    // ロゴをグラデーションの後に重ねる。main の深度で深度テストをするので、ロゴより手前を横切る群れには隠され、
+    // 奥の Orb と周回する群れの上には重なる。深度を書かない Dust と Bloom は、ロゴと重なる画素ではロゴの奥になる
+    this.renderLogo(renderer);
     this.introDebug?.render(renderer, this.camera);
+  }
+
+  private renderLogo(renderer: THREE.WebGLRenderer) {
+    if (!this.logo?.mesh.visible) return;
+    const previousAutoClear = renderer.autoClear;
+    try {
+      renderer.autoClear = false;
+      renderer.render(this.logoScene, this.camera);
+    } finally {
+      renderer.autoClear = previousAutoClear;
+    }
   }
 
   compile(renderer: THREE.WebGLRenderer) {
@@ -286,6 +303,7 @@ export class HeroScene implements StageView {
     if (this.logo) this.logo.mesh.visible = true;
     if (this.glow) this.glow.refractionMesh.visible = true;
     renderer.compile(this.scene, this.camera);
+    renderer.compile(this.logoScene, this.camera);
     if (this.logo) this.logo.mesh.visible = logoVisible;
     if (this.glow) this.glow.refractionMesh.visible = glowVisible;
     this.glow?.compile(renderer, this.camera);
