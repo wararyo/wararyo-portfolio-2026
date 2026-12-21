@@ -6,6 +6,8 @@
 //   タイマーが大きく遅れて決める時刻を過ぎたら（タブが裏にあったときなど）、その境目では遷移せず、次の境目に回す。
 // - Main から移るときは、境目の1小節前から行き先の曲を「最後の1小節」から鳴らし、1小節かけて入れ替える。
 //   行き先の曲はループの終わりで頭に戻るので、境目でちょうどループの頭になる。
+// - 音のボタンでオフにしたとき（setEnabled）と、作品のモーダルで動画の再生が始まったとき（stopForMedia）は、
+//   鳴っている音をすべてフェードアウトして止める（差分整理D48・D49）。動画で止めたときは、モーダルを閉じるまで鳴らさない。
 
 import {
   type ConductorInputs,
@@ -35,6 +37,8 @@ export type Audible = Track | 'intro' | null;
 
 /** 等パワーのクロスフェードの曲線の点の数 */
 const FADE_CURVE_POINTS = 64;
+/** 音を止めるときのフェードアウトの長さ（秒。差分整理D48） */
+const MEDIA_FADE_SEC = 0.3;
 /** 境目を見張る間隔（ミリ秒） */
 const TICK_MS = 50;
 
@@ -49,8 +53,14 @@ export class MusicEngine {
   private silentFrom = 0;
   /** Hero を鳴らし始めてから true。それまでは、無音からの再開をしない */
   private started = false;
+  /** 音がオンか（音のボタン） */
+  private enabled = true;
+  /** 作品のモーダルで動画の再生が始まったので、モーダルを閉じるまで鳴らさない */
+  private holdForMedia = false;
+  /** 鳴っている、または予約した音（止めるときにまとめて止める） */
+  private readonly active = new Set<AudioBufferSourceNode>();
   private readonly buffers = new Map<MusicId, AudioBuffer>();
-  private readonly master: GainNode;
+  private master: GainNode;
   private readonly ticker: number;
   private resumeTimer = 0;
   private readonly notifyTimers = new Set<number>();
@@ -87,7 +97,8 @@ export class MusicEngine {
    * @returns 鳴らし始めたか（曲を読み込み終えていなければ false）
    */
   start(when = this.context.currentTime + START_LEAD_SEC) {
-    if (this.state.track !== null) return true;
+    // 音がオフのときと、動画で止めている間は鳴らさない（鳴らし直すのは、オンにしたときとモーダルを閉じたとき）
+    if (this.state.track !== null || !this.enabled || this.holdForMedia) return true;
     const next = startFromSilence(this.inputs, 0);
     const buffer = next.track && this.buffers.get(next.track);
     if (!next.track || !buffer) return false;
@@ -110,13 +121,68 @@ export class MusicEngine {
     if (open === this.inputs.modalOpen) return;
     this.inputs.modalOpen = open;
     this.state = open ? onModalOpen(this.state) : onModalClose(this.state);
+    if (!open) this.holdForMedia = false;
     if (open) window.clearTimeout(this.resumeTimer);
     else if (this.state.track === null) this.scheduleResume();
+  }
+
+  /** 音のオン／オフ（差分整理D49）。オフにしたらすべての音を止め、オンにしたら無音から鳴らし始めるときと同じ規則で鳴らす */
+  setEnabled(enabled: boolean) {
+    if (enabled === this.enabled) return;
+    this.enabled = enabled;
+    if (enabled) {
+      this.started = true;
+      this.start();
+    } else {
+      this.stopAll(MEDIA_FADE_SEC);
+    }
+  }
+
+  get isEnabled() {
+    return this.enabled;
+  }
+
+  /** 作品のモーダルで動画の再生が始まった（差分整理D48）。BGM を止め、モーダルを閉じるまで鳴らさない */
+  stopForMedia() {
+    if (!this.inputs.modalOpen || this.holdForMedia) return;
+    this.holdForMedia = true;
+    this.stopAll(MEDIA_FADE_SEC);
   }
 
   /** 状態を読む（開発とテスト用） */
   get snapshot() {
     return { state: { ...this.state }, inputs: { ...this.inputs }, beat: this.transport?.timeToBeat(this.context.currentTime) ?? null };
+  }
+
+  /** 鳴っている音と予約した音を、fade 秒でフェードアウトして止め、無音にする */
+  private stopAll(fade: number) {
+    const now = this.context.currentTime;
+    const old = this.master;
+    old.gain.cancelScheduledValues(now);
+    old.gain.setValueAtTime(old.gain.value, now);
+    old.gain.linearRampToValueAtTime(0, now + fade);
+    for (const source of this.active) {
+      try {
+        source.stop(now + fade);
+      } catch {
+        // すでに止まっている
+      }
+    }
+    this.active.clear();
+    window.setTimeout(() => old.disconnect(), (fade + 0.1) * 1000);
+    // これからの音は、新しい音量の入れ物を通す
+    this.master = this.context.createGain();
+    this.master.connect(this.context.destination);
+
+    window.clearTimeout(this.resumeTimer);
+    for (const timer of this.notifyTimers) window.clearTimeout(timer);
+    this.notifyTimers.clear();
+    this.state = SILENT;
+    this.current = null;
+    this.transport = null;
+    this.committedBoundary = -Infinity;
+    this.silentFrom = now + fade;
+    this.onAudible(null);
   }
 
   dispose() {
@@ -183,7 +249,7 @@ export class MusicEngine {
 
   /** 無音から、少し待って位置の曲に戻る（差分整理D46） */
   private scheduleResume() {
-    if (!this.started) return;
+    if (!this.started || !this.enabled || this.holdForMedia) return;
     window.clearTimeout(this.resumeTimer);
     // 無音になってから（曲を止める境目がまだ先なら、その境目から）RESUME_DELAY_SEC 待つ
     const now = this.context.currentTime;
@@ -204,7 +270,15 @@ export class MusicEngine {
     source.loopEnd = barsToSeconds(MUSIC_FILES[id].bars);
     source.connect(gain);
     source.start(when, offset);
-    source.addEventListener('ended', () => gain.disconnect(), { once: true });
+    this.active.add(source);
+    source.addEventListener(
+      'ended',
+      () => {
+        this.active.delete(source);
+        gain.disconnect();
+      },
+      { once: true },
+    );
     return { source, gain };
   }
 
@@ -213,7 +287,15 @@ export class MusicEngine {
     source.buffer = buffer;
     source.connect(this.master);
     source.start(when);
-    source.addEventListener('ended', () => source.disconnect(), { once: true });
+    this.active.add(source);
+    source.addEventListener(
+      'ended',
+      () => {
+        this.active.delete(source);
+        source.disconnect();
+      },
+      { once: true },
+    );
   }
 
   /** 聞こえ始める時刻に知らせる */

@@ -45,11 +45,12 @@ export type EmbedView = {
 export function embedView(embed: Embed): EmbedView {
   if (embed.type === 'youtube') {
     const base = `https://www.youtube-nocookie.com/embed/${embed.id}`;
-    const start = embed.start ? `start=${embed.start}` : '';
+    // enablejsapi=1: 再生の状態をメッセージで受け取り、作品のモーダルで再生が始まったら BGM を止める（scripts/media-playback.ts）
+    const params = `enablejsapi=1${embed.start ? `&start=${embed.start}` : ''}`;
     return {
       type: 'youtube',
-      playerUrl: start ? `${base}?${start}` : base,
-      autoplayUrl: `${base}?autoplay=1${start ? `&${start}` : ''}`,
+      playerUrl: `${base}?${params}`,
+      autoplayUrl: `${base}?autoplay=1&${params}`,
       title: 'YouTubeの動画',
     };
   }

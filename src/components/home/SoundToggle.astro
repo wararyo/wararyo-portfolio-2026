@@ -1,0 +1,54 @@
+---
+// 音のオン／オフのボタン（差分整理2.1・D49、実装計画 5-5）。
+// 導入（イントロ画面）があったときだけ、文字の場面になってから出す（scripts/music/start-music.ts）。
+// それ以外（JS なし、WebGL なし、reduced-motion）では音を鳴らさないので、出さない。
+// Figma のデザイン案にないので、見た目は仮。画面の右上に固定する（ヒーローの「戻る」と左右で対になる位置）。
+import Icon from '../common/Icon.astro';
+---
+
+<button type="button" class="sound-toggle" data-sound-toggle aria-pressed="false" hidden>
+  <span class="visually-hidden">音楽</span>
+  <Icon name="sound-on" class="sound-toggle__icon sound-toggle__icon--on" />
+  <Icon name="sound-off" class="sound-toggle__icon sound-toggle__icon--off" />
+</button>
+
+<style>
+  .sound-toggle {
+    position: fixed;
+    top: 16px;
+    right: var(--page-inline);
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(249 249 231 / 0.64);
+    backdrop-filter: blur(8px);
+    color: var(--color-green);
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+
+  .sound-toggle[hidden] {
+    display: none;
+  }
+
+  /* 2つのアイコンを重ね、押されているか（音がオンか）で出し分ける */
+  .sound-toggle :global(.sound-toggle__icon) {
+    grid-area: 1 / 1;
+  }
+
+  .sound-toggle[aria-pressed='true'] :global(.sound-toggle__icon--off),
+  .sound-toggle[aria-pressed='false'] :global(.sound-toggle__icon--on) {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .sound-toggle:hover {
+      background: rgb(249 249 231 / 0.88);
+    }
+  }
+</style>

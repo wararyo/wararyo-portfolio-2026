@@ -160,3 +160,89 @@ test.describe('音楽', () => {
     expect((silent.time - outro.time) / 1000).toBeCloseTo(LOOP_SEC, 0);
   });
 });
+
+// 音のボタンと、作品の動画との関係（実装計画 5-5、差分整理D48・D49）
+test.describe('音のボタンと動画', () => {
+  const toggle = '[data-sound-toggle]';
+
+  test('音のボタンは文字の場面になってから出し、オフですべて止め、オンで位置の曲から鳴らし直す', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator(toggle)).toBeHidden();
+    await chooseSound(page);
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'hero', { timeout: 30_000 });
+    await expect(page.locator(toggle)).toBeVisible();
+    await expect(page.locator(toggle)).toHaveAttribute('aria-pressed', 'true');
+
+    await page.locator(toggle).click();
+    await expect(page.locator(toggle)).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'silent');
+    // オフの間は、境目が来ても鳴らさない
+    await page.waitForTimeout(STEP_SEC * 1000 + 500);
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'silent');
+
+    await page.locator(toggle).click();
+    await expect(page.locator(toggle)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'hero');
+  });
+
+  test('「音なしで続行」の後でも、音のボタンでオンにできる', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator(html)).toHaveAttribute('data-intro-screen', 'open');
+    await page.locator('[data-intro-choice="silent"]').click();
+    await expect(page.locator(toggle)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(toggle)).toHaveAttribute('aria-pressed', 'false');
+    await page.locator(toggle).click();
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'hero');
+  });
+
+  test('作品のモーダルでは、メインの動画を音ありで自動再生し、再生が始まったら BGM を止め、閉じたら戻る', async ({ page }) => {
+    await page.goto('/');
+    await chooseSound(page);
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'hero', { timeout: 30_000 });
+
+    await page.evaluate(() => document.querySelector('#archive')!.scrollIntoView({ behavior: 'instant' }));
+    await page.locator('[data-archive-list] a[href="/game/sample-music-game/"]').click();
+    await expect(page.locator('[data-work-modal]')).toHaveAttribute('open', '');
+    // 音がオンなので、メインの YouTube は自動再生の URL に差し替わる（差分整理D43）
+    const main = page.locator('[data-work-modal] [data-embed-main] iframe');
+    await expect(main).toHaveAttribute('src', /autoplay=1/);
+
+    // プレーヤーから「再生中」のメッセージが届いたことにする（テストでは YouTube を読み込めないため）
+    await main.evaluate((iframe) => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://www.youtube-nocookie.com',
+          source: (iframe as HTMLIFrameElement).contentWindow,
+          data: JSON.stringify({ event: 'onStateChange', info: 1 }),
+        }),
+      );
+    });
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'silent', { timeout: 2000 });
+    // モーダルを開いている間は、鳴らし直さない
+    await page.waitForTimeout(STEP_SEC * 1000 + 500);
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'silent');
+
+    // 閉じたら、少し待ってから位置の曲（Archive なので Outro）に戻る
+    await page.keyboard.press('Escape');
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'outro', { timeout: 5000 });
+  });
+
+  test('ほかの iframe から届いたメッセージでは止めない', async ({ page }) => {
+    await page.goto('/');
+    await chooseSound(page);
+    await expect(page.locator(html)).toHaveAttribute('data-music', 'hero', { timeout: 30_000 });
+    await page.evaluate(() => document.querySelector('#archive')!.scrollIntoView({ behavior: 'instant' }));
+    await page.locator('[data-archive-list] a[href="/game/sample-music-game/"]').click();
+    await expect(page.locator('[data-work-modal]')).toHaveAttribute('open', '');
+    const before = await page.locator(html).getAttribute('data-music');
+    // 送り主がモーダルの中の iframe でなければ、同じ形のメッセージでも無視する
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source: window, data: JSON.stringify({ event: 'onStateChange', info: 1 }) }),
+      );
+    });
+    await page.waitForTimeout(1000);
+    expect(await page.locator(html).getAttribute('data-music')).not.toBe('silent');
+    expect(before).not.toBe('silent');
+  });
+});

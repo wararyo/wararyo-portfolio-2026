@@ -46,8 +46,8 @@ describe('本文の変換', () => {
   it('URLだけの行は、自動では再生しないプレーヤーになる', async () => {
     const html = await render('https://www.youtube.com/watch?v=abcdefg&t=30');
     expect(html).toContain('data-embed="youtube"');
-    expect(html).toMatch(/<iframe[^>]*src="https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefg\?start=30"/);
-    expect(html).toContain('data-embed-autoplay-src="https://www.youtube-nocookie.com/embed/abcdefg?autoplay=1&amp;start=30"');
+    expect(html).toMatch(/<iframe[^>]*src="https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefg\?enablejsapi=1&amp;start=30"/);
+    expect(html).toContain('data-embed-autoplay-src="https://www.youtube-nocookie.com/embed/abcdefg?autoplay=1&amp;enablejsapi=1&amp;start=30"');
     expect(html).toContain('allow="autoplay; encrypted-media; picture-in-picture; fullscreen"');
   });
 

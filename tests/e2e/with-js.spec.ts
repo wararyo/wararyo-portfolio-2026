@@ -242,12 +242,12 @@ test.describe('作品のモーダル', () => {
     await page.goto('/game/sample-music-game/');
     const players = page.locator('.work iframe');
     await expect(players).toHaveCount(2); // メインの埋め込みと、本文の中の埋め込み
-    await expect(players.first()).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/fixture0001?start=30');
+    await expect(players.first()).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/fixture0001?enablejsapi=1&start=30');
 
     await page.goto('/#archive');
     await page.locator('[data-archive-list] a[href="/game/sample-music-game/"]').click();
     const main = page.locator('[data-work-modal] [data-embed-main] iframe');
-    await expect(main).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/fixture0001?start=30');
+    await expect(main).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/fixture0001?enablejsapi=1&start=30');
   });
 
   test('自前で置く動画: メインの動画は自動では再生せず、ループの動画は操作ボタンを消して消音で再生する', async ({ page }) => {
@@ -388,6 +388,17 @@ test.describe('Contact', () => {
     await expect(page.locator('[data-contact-dialog]')).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('お問い合わせ');
     await expect(page.getByRole('link', { name: 'トップへ' })).toHaveAttribute('href', '/');
+  });
+});
+
+// 音（実装計画 Phase 5）。このプロジェクトは WebGL を切っているので、導入（イントロ画面）がなく、音も鳴らさない（差分整理D49）
+test.describe('音', () => {
+  test('WebGL が使えなければ、音のボタンを出さず、音楽も動かない', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-sound-toggle]')).toBeHidden();
+    await expect(page.locator('html')).not.toHaveAttribute('data-music');
   });
 });
 
