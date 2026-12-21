@@ -29,7 +29,7 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
 ---
 
 <div class="backdrop" data-backdrop aria-hidden="true">
-  <Picture class="backdrop__still backdrop__still--default" src={concept} alt="" formats={['avif', 'webp']} widths={[984, 1968]} sizes="(max-width: 1024px) and (orientation: portrait) min(984px, 159vw), (max-width: 1024px) and (orientation: landscape) min(984px, 128vw), 984px" loading="eager" />
+  <Picture class="backdrop__still backdrop__still--default" src={concept} alt="" formats={['avif', 'webp']} widths={[984, 1968]} sizes="(max-width: 1024px) and (max-aspect-ratio: 5/4) min(984px, 159vw), (max-width: 1024px) min(984px, 128vw), 984px" loading="eager" />
   <!-- 導入をしないときは表示しないので読み込まない（display: none の lazy の画像は読み込まれない） -->
   <Picture
     class="backdrop__still backdrop__still--before-intro"
@@ -37,7 +37,7 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
     alt=""
     formats={['avif', 'webp']}
     widths={[984, 1968]}
-    sizes="(max-width: 1024px) and (orientation: portrait) min(984px, 159vw), (max-width: 1024px) and (orientation: landscape) min(984px, 128vw), 984px"
+    sizes="(max-width: 1024px) and (max-aspect-ratio: 5/4) min(984px, 159vw), (max-width: 1024px) min(984px, 128vw), 984px"
     loading="lazy"
   />
   <div class="backdrop__intro-glow" data-backdrop-intro-glow>
@@ -168,20 +168,21 @@ const glowBackStyle = [`height: ${glowBackHeight}px`, `background: ${introGlowBa
   }
 
   /*
-   * デスクトップより狭い縦長の画面（lib/breakpoints.ts の MEDIA.heroStacked）: Orb を少し右側に置き、幅に合わせて縮める
+   * デスクトップより狭い、縦長か正方形に近い画面（lib/breakpoints.ts の MEDIA.heroStacked）: Orb を少し右側に置き、幅に合わせて縮める
    * hero__contentの高さが512px程度なので、heroを除いた領域の天地中央付近にOrbが来るようにする
    */
-  @media (max-width: 1024px) and (orientation: portrait) {
+  @media (max-width: 1024px) and (aspect-ratio < 5/4) {
     .backdrop__still {
       translate: -50% -50%;
       top: max(50cqh - 256px, 25svh);
       left: 58%;
-      width: min(984px, 120cqw);
+      /* 正方形に近い画面では、幅に合わせると Orb が画面の高さに対して大きすぎるので、高さでも抑える */
+      width: min(984px, 120cqw, 110cqh);
     }
   }
 
   /* デスクトップより狭い横長の画面（MEDIA.heroCompactWide）: Orb の位置はデスクトップと同じで、高さと幅に合わせて縮める */
-  @media (max-width: 1024px) and (orientation: landscape) {
+  @media (max-width: 1024px) and (aspect-ratio >= 5/4) {
     .backdrop__still {
       width: min(984px, 180cqh, 120cqw);
     }
