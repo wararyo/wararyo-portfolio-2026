@@ -124,5 +124,5 @@ function htaccessFor({ base, noindex, auth }: { base: string; noindex: boolean; 
       '',
     );
   }
-  return lines.length ? ['自動生成ファイルにつき、手で直さないこと', ...lines].join('\n') : undefined;
+  return lines.length ? ['# 自動生成ファイルにつき、手で直さないこと', ...lines].join('\n') : undefined;
 }
